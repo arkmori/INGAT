@@ -7,14 +7,15 @@ namespace Ingat.App.ViewModels.Desktop;
 
 public sealed class MainWindowViewModel : ViewModelBase
 {
-    private const double DefaultIconX = 10;
-    private const double DefaultIconStartY = 10;
-    private const double DefaultIconRowStep = 100;
+    // Used until the real desktop size is known
+    private const int UnboundedCells = 1000;
 
     private readonly WindowManagerService _windows;
     private readonly DesktopAppLauncher _launcher;
     private readonly NoteService _note;
     private readonly IDesktopLayoutStore _layoutStore;
+    private int _columns = UnboundedCells;
+    private int _rows = UnboundedCells;
     private string _clockText;
     private bool _isProgramsMenuOpen;
     private bool _isBusy;
@@ -29,8 +30,9 @@ public sealed class MainWindowViewModel : ViewModelBase
         _clockText = DateTime.Now.ToString("HH:mm");
 
         Icons = new ObservableCollection<DesktopIconViewModel>(
-            DesktopApps.All.Select(d => new DesktopIconViewModel(d, SelectIcon, OpenApp, SaveLayout)));
+            DesktopApps.All.Select(d => new DesktopIconViewModel(d, SelectIcon, OpenApp, DropIcon)));
         ApplySavedLayout();
+        ArrangeAll();
 
         ToggleProgramsMenuCommand = new RelayCommand(() => IsProgramsMenuOpen = !IsProgramsMenuOpen);
         DismissNoteCommand = new RelayCommand(() => _note.Dismiss());
@@ -69,20 +71,15 @@ public sealed class MainWindowViewModel : ViewModelBase
         IsProgramsMenuOpen = false;
     }
 
-    /// <summary>Keeps every icon inside the visible desktop area.</summary>
-    public void ConstrainIcons(double width, double height)
+    /// <summary>Called when the desktop area resizes. Re-snaps icons so they all fit on the grid.</summary>
+    public void UpdateDesktopSize(double width, double height)
     {
-        double maxX = Math.Max(0, width - DesktopIconViewModel.IconWidth);
-        double maxY = Math.Max(0, height - DesktopIconViewModel.IconHeight);
-
-        foreach (var icon in Icons)
-        {
-            icon.X = Math.Clamp(icon.X, 0, maxX);
-            icon.Y = Math.Clamp(icon.Y, 0, maxY);
-        }
+        _columns = DesktopGrid.ColumnCount(width);
+        _rows = DesktopGrid.RowCount(height);
+        ArrangeAll();
     }
 
-    // Restores saved positions, or lines icons up in a left column
+    // Restores saved positions, or lines icons up in the first column
     private void ApplySavedLayout()
     {
         var saved = _layoutStore.Load();
@@ -98,13 +95,78 @@ public sealed class MainWindowViewModel : ViewModelBase
             }
             else
             {
-                icon.X = DefaultIconX;
-                icon.Y = DefaultIconStartY + i * DefaultIconRowStep;
+                icon.X = DesktopGrid.XOf(0);
+                icon.Y = DesktopGrid.YOf(i);
             }
         }
     }
 
-    private void SaveLayout(DesktopIconViewModel moved)
+    // Snaps every icon to a grid cell, giving each icon its own cell
+    private void ArrangeAll()
+    {
+        var occupied = new HashSet<(int, int)>();
+        foreach (var icon in Icons) PlaceIcon(icon, occupied);
+    }
+
+    // Called when a drag ends: snap the dropped icon, then save
+    private void DropIcon(DesktopIconViewModel moved)
+    {
+        var occupied = Icons
+            .Where(i => !ReferenceEquals(i, moved))
+            .Select(i => (DesktopGrid.ColumnOf(i.X), DesktopGrid.RowOf(i.Y)))
+            .ToHashSet();
+
+        PlaceIcon(moved, occupied);
+        SaveLayout();
+    }
+
+    private void PlaceIcon(DesktopIconViewModel icon, HashSet<(int, int)> occupied)
+    {
+        int column = Math.Min(DesktopGrid.ColumnOf(icon.X), _columns - 1);
+        int row = Math.Min(DesktopGrid.RowOf(icon.Y), _rows - 1);
+
+        var cell = FindFreeCell(column, row, occupied);
+        occupied.Add(cell);
+
+        icon.X = DesktopGrid.XOf(cell.Column);
+        icon.Y = DesktopGrid.YOf(cell.Row);
+    }
+
+    // Wanted cell if free, otherwise the nearest free cell inside the grid
+    private (int Column, int Row) FindFreeCell(int wantedColumn, int wantedRow, HashSet<(int, int)> occupied)
+    {
+        for (int radius = 0; radius <= Math.Max(_columns, _rows); radius++)
+        {
+            (int Column, int Row)? best = null;
+            int bestDistance = int.MaxValue;
+
+            for (int dc = -radius; dc <= radius; dc++)
+            {
+                for (int dr = -radius; dr <= radius; dr++)
+                {
+                    if (Math.Max(Math.Abs(dc), Math.Abs(dr)) != radius) continue;
+
+                    int column = wantedColumn + dc;
+                    int row = wantedRow + dr;
+                    if (column < 0 || row < 0 || column >= _columns || row >= _rows) continue;
+                    if (occupied.Contains((column, row))) continue;
+
+                    int distance = dc * dc + dr * dr;
+                    if (distance < bestDistance)
+                    {
+                        best = (column, row);
+                        bestDistance = distance;
+                    }
+                }
+            }
+
+            if (best is not null) return best.Value;
+        }
+
+        return (wantedColumn, wantedRow);
+    }
+
+    private void SaveLayout()
     {
         _layoutStore.Save(Icons.ToDictionary(i => i.Definition.App.ToString(), i => new IconPosition(i.X, i.Y)));
     }

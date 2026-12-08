@@ -25,16 +25,16 @@ public class MainWindowViewModelTests
     }
 
     [Fact]
-    public void Icons_StartInALeftColumn_WhenNothingIsSaved()
+    public void Icons_StartInTheFirstGridColumn_WhenNothingIsSaved()
     {
         var vm = Create();
 
-        Assert.All(vm.Icons, i => Assert.Equal(10, i.X));
-        Assert.Equal(new[] { 10.0, 110.0, 210.0, 310.0 }, vm.Icons.Select(i => i.Y));
+        Assert.All(vm.Icons, i => Assert.Equal(8, i.X));
+        Assert.Equal(new[] { 8.0, 112.0, 216.0, 320.0 }, vm.Icons.Select(i => i.Y));
     }
 
     [Fact]
-    public void SavedPositions_AreRestoredOnStartup()
+    public void SavedPositions_AreRestored_SnappedToTheGrid()
     {
         var store = new InMemoryDesktopLayoutStore();
         store.Saved["Play"] = new IconPosition(300, 220);
@@ -42,38 +42,56 @@ public class MainWindowViewModelTests
         var vm = Create(store);
 
         var play = vm.Icons.First(i => i.Title == "PLAY");
-        Assert.Equal(300, play.X);
-        Assert.Equal(220, play.Y);
+        Assert.Equal(296, play.X);
+        Assert.Equal(216, play.Y);
     }
 
     [Fact]
-    public void CompletingAMove_SavesEveryIconPosition()
+    public void DroppingBetweenCells_SnapsToTheNearestCell_AndSaves()
     {
         var store = new InMemoryDesktopLayoutStore();
         var vm = Create(store);
+        vm.UpdateDesktopSize(1000, 600);
         var about = vm.Icons.First(i => i.Title == "About");
 
-        about.X = 400;
-        about.Y = 150;
+        about.X = 130;
+        about.Y = 40;
         about.CompleteMove();
 
+        Assert.Equal(104, about.X);
+        Assert.Equal(8, about.Y);
         Assert.Equal(1, store.SaveCount);
         Assert.Equal(4, store.Saved.Count);
-        Assert.Equal(new IconPosition(400, 150), store.Saved["About"]);
+        Assert.Equal(new IconPosition(104, 8), store.Saved["About"]);
     }
 
     [Fact]
-    public void ConstrainIcons_PullsIconsBackInsideTheDesktop()
+    public void DroppingOnAnOccupiedCell_MovesToTheNearestFreeCell()
+    {
+        var vm = Create();
+        vm.UpdateDesktopSize(1000, 600);
+        var about = vm.Icons.First(i => i.Title == "About");
+
+        about.X = 10;
+        about.Y = 12;
+        about.CompleteMove();
+
+        Assert.Equal(104, about.X);
+        Assert.Equal(8, about.Y);
+    }
+
+    [Fact]
+    public void UpdateDesktopSize_PullsIconsBackInsideTheGrid()
     {
         var vm = Create();
         var play = vm.Icons.First(i => i.Title == "PLAY");
         play.X = 5000;
         play.Y = 5000;
 
-        vm.ConstrainIcons(1000, 600);
+        vm.UpdateDesktopSize(1000, 600);
 
-        Assert.Equal(1000 - DesktopIconViewModel.IconWidth, play.X);
-        Assert.Equal(600 - DesktopIconViewModel.IconHeight, play.Y);
+        Assert.Equal(872, play.X);
+        Assert.Equal(424, play.Y);
     }
 
     [Fact]
@@ -129,5 +147,6 @@ public class MainWindowViewModelTests
 
         Assert.Single(vm.Windows);
         Assert.Equal("play", vm.Windows[0].Key);
+        Assert.Equal("Browser", vm.Windows[0].Title);
     }
 }

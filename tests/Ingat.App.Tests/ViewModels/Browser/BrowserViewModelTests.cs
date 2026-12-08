@@ -16,10 +16,10 @@ public class BrowserViewModelTests
         var browser = Create();
 
         Assert.Equal(new[] { "INGAT", "Emails" }, browser.Tabs.Select(t => t.Title));
-        Assert.Equal("https://ingat/system.com", browser.Tabs[0].Url);
+        Assert.Equal("https://ingat.system.com", browser.Tabs[0].Url);
         Assert.Equal("https://ingatmail.com", browser.Tabs[1].Url);
         Assert.True(browser.Tabs[0].IsActive);
-        Assert.Equal("https://ingat/system.com", browser.AddressText);
+        Assert.Equal("https://ingat.system.com", browser.AddressText);
     }
 
     [Fact]
@@ -45,6 +45,7 @@ public class BrowserViewModelTests
 
         Assert.Equal(3, browser.Tabs.Count);
         Assert.Equal("Inventory", browser.ActiveTab!.Title);
+        Assert.Equal("https://ingat.inventory.com", browser.AddressText);
     }
 
     [Fact]

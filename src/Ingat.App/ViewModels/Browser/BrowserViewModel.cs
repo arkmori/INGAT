@@ -19,7 +19,7 @@ public sealed class BrowserViewModel : ViewModelBase
         ToggleNewTabMenuCommand = new RelayCommand(() => IsNewTabMenuOpen = !IsNewTabMenuOpen);
         OpenInventoryCommand = new RelayCommand(OpenInventory);
 
-        var system = AddTab(SystemKey, "INGAT", "https://ingat/system.com", systemPage, false);
+        var system = AddTab(SystemKey, "INGAT", "https://ingat.system.com", systemPage, false);
         AddTab(EmailsKey, "Emails", "https://ingatmail.com", emailPage, false);
         SelectTab(system);
     }
@@ -75,7 +75,7 @@ public sealed class BrowserViewModel : ViewModelBase
     {
         var existing = Tabs.FirstOrDefault(t => t.Key == InventoryKey);
         if (existing is null)
-            existing = AddTab(InventoryKey, "Inventory", "https://ingat/inventory.com", new InventoryViewModel(), true);
+            existing = AddTab(InventoryKey, "Inventory", "https://ingat.inventory.com", new InventoryViewModel(), true);
 
         SelectTab(existing);
     }

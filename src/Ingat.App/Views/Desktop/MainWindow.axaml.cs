@@ -25,10 +25,10 @@ public partial class MainWindow : Window
             vm.ClickDesktop();
     }
 
-    // Pulls icons back into view when the desktop area shrinks
+    // Tells the ViewModel the desktop size so icons stay on the grid
     private void OnDesktopSizeChanged(object? sender, SizeChangedEventArgs e)
     {
         if (e.NewSize.Width <= 0 || e.NewSize.Height <= 0) return;
-        (DataContext as MainWindowViewModel)?.ConstrainIcons(e.NewSize.Width, e.NewSize.Height);
+        (DataContext as MainWindowViewModel)?.UpdateDesktopSize(e.NewSize.Width, e.NewSize.Height);
     }
 }

@@ -93,7 +93,7 @@ public sealed class DesktopAppLauncher
             new RelayCommand(() => Launch(DesktopApp.HowToPlay)));
         var browser = new BrowserViewModel(welcome, new EmailViewModel(_note));
 
-        _windows.Open(BrowserKey, "Browser" + Suffix, def.IconUri, browser, 880, 600);
+        _windows.Open(BrowserKey, "Browser", def.IconUri, browser, 880, 600);
     }
 
     private void StartNewRun() =>
