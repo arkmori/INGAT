@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>Ingat.App</AssemblyName>
+    <RootNamespace>Ingat.App</RootNamespace>
+    <!-- Reflection bindings keep Phase 1 simple; we can switch to compiled bindings later. -->
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.2.3" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.2.3" />
+    <PackageReference Include="Avalonia.Themes.Simple" Version="11.2.3" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Embedded UI assets (icons + converted cursor PNGs). The ORIGINAL .cur/.ani files are kept
+         on disk, untouched, under Assets/Cursors/Original but are not embedded. -->
+    <AvaloniaResource Include="Assets\**" Exclude="Assets\Cursors\Original\**" />
+    <None Include="Assets\Cursors\Original\**" />
+  </ItemGroup>
+
+</Project>
