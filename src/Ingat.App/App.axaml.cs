@@ -8,8 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Ingat.App;
 
-// "global::Avalonia.Application" on purpose: the Ingat.Application layer has a namespace called
-// Ingat.Application, which would otherwise hide Avalonia's Application type inside namespace Ingat.App.
+// "global::Avalonia.Application" on purpose: the Ingat.Application namespace would otherwise hide Avalonia's type.
 public partial class App : global::Avalonia.Application
 {
     public IServiceProvider Services { get; private set; } = default!;
@@ -31,12 +30,13 @@ public partial class App : global::Avalonia.Application
         base.OnFrameworkInitializationCompleted();
     }
 
-    // Composition root. Phase 2+ will add the Application services and the
-    // Infrastructure registrations (IngatDbContext, repositories) here.
+    // Composition root. Phase 2+ will add the Application and Infrastructure registrations here.
     private static IServiceProvider ConfigureServices()
     {
         var services = new ServiceCollection();
         services.AddSingleton<WindowManagerService>();
+        services.AddSingleton<NoteService>();
+        services.AddSingleton<IDesktopLayoutStore, JsonDesktopLayoutStore>();
         services.AddSingleton<DesktopAppLauncher>();
         services.AddSingleton<MainWindowViewModel>();
         return services.BuildServiceProvider();

@@ -2,20 +2,37 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vmwin="using:Ingat.App.ViewModels.Windows"
              xmlns:vmonb="using:Ingat.App.ViewModels.Onboarding"
+             xmlns:vmbrw="using:Ingat.App.ViewModels.Browser"
              xmlns:onboarding="using:Ingat.App.Views.Onboarding"
+             xmlns:browser="using:Ingat.App.Views.Browser"
              xmlns:shared="using:Ingat.App.Views.Shared"
              x:Class="Ingat.App.App"
              RequestedThemeVariant="Light">
 
-  <!-- Maps each window-content ViewModel to its View (MVVM: VM never references a View). -->
-  <Application.DataTemplates>
-    <DataTemplate DataType="vmonb:WelcomeViewModel"><onboarding:WelcomeView /></DataTemplate>
-    <DataTemplate DataType="vmwin:TextWindowViewModel"><shared:TextWindowView /></DataTemplate>
-    <DataTemplate DataType="vmwin:MessageBoxViewModel"><shared:MessageBoxView /></DataTemplate>
-  </Application.DataTemplates>
+	<!-- Maps each window-content ViewModel to its View -->
+	<Application.DataTemplates>
+		<DataTemplate DataType="vmonb:WelcomeViewModel">
+			<onboarding:WelcomeView />
+		</DataTemplate>
+		<DataTemplate DataType="vmwin:TextWindowViewModel">
+			<shared:TextWindowView />
+		</DataTemplate>
+		<DataTemplate DataType="vmwin:MessageBoxViewModel">
+			<shared:MessageBoxView />
+		</DataTemplate>
+		<DataTemplate DataType="vmbrw:BrowserViewModel">
+			<browser:BrowserView />
+		</DataTemplate>
+		<DataTemplate DataType="vmbrw:EmailViewModel">
+			<browser:EmailView />
+		</DataTemplate>
+		<DataTemplate DataType="vmbrw:InventoryViewModel">
+			<browser:InventoryView />
+		</DataTemplate>
+	</Application.DataTemplates>
 
-  <Application.Styles>
-    <SimpleTheme />
-    <StyleInclude Source="avares://Ingat.App/Themes/RetroTheme.axaml" />
-  </Application.Styles>
+	<Application.Styles>
+		<SimpleTheme />
+		<StyleInclude Source="avares://Ingat.App/Themes/RetroTheme.axaml" />
+	</Application.Styles>
 </Application>

@@ -1,4 +1,5 @@
 using Ingat.App.ViewModels;
+using Ingat.App.ViewModels.Browser;
 using Ingat.App.ViewModels.Desktop;
 using Ingat.App.ViewModels.Onboarding;
 using Ingat.App.ViewModels.Windows;
@@ -9,41 +10,40 @@ namespace Ingat.App.Services;
 public sealed class DesktopAppLauncher
 {
     private const string Suffix = " - I.N.G.A.T.";
-    private readonly WindowManagerService _windows;
+    private const string BrowserKey = "play";
 
-    public DesktopAppLauncher(WindowManagerService windows) => _windows = windows;
+    private readonly WindowManagerService _windows;
+    private readonly NoteService _note;
+
+    public DesktopAppLauncher(WindowManagerService windows, NoteService note)
+    {
+        _windows = windows;
+        _note = note;
+    }
 
     public void Launch(DesktopApp app)
     {
-        var def = DesktopApps.All.First(d => d.App == app);
+        var def = DesktopApps.Get(app);
         switch (app)
         {
-            case DesktopApp.Start:
-                var welcome = new WelcomeViewModel(
-                    new RelayCommand(StartNewRun),
-                    new RelayCommand(() => Launch(DesktopApp.RunHistory)),
-                    new RelayCommand(() => Launch(DesktopApp.HowToPlay)));
-                _windows.Open("start", "Start INGAT" + Suffix, def.IconUri, welcome, 720, 600);
+            case DesktopApp.Play:
+                OpenBrowser(def);
+                break;
+
+            case DesktopApp.Settings:
+                _windows.Open("settings", "Settings" + Suffix, def.IconUri, new TextWindowViewModel("Settings", new[]
+                {
+                    "No options are available yet."
+                }), 480, 260, canResize: false);
                 break;
 
             case DesktopApp.RunHistory:
-                _windows.Open("history", "Run History" + Suffix, def.IconUri, new TextWindowViewModel("Run History", new[]
+                _windows.Open("history", "History" + Suffix, def.IconUri, new TextWindowViewModel("Run History", new[]
                 {
                     "No runs are recorded yet.",
                     "Once the simulation engine is built, every completed run will be listed here with its shift scores, " +
                     "password recall result and each decision. You will be able to export them to CSV from this window."
                 }), 560, 320);
-                break;
-
-            case DesktopApp.ReadMe:
-                _windows.Open("readme", "Read me first" + Suffix, def.IconUri, new TextWindowViewModel("Read me first", new[]
-                {
-                    "Welcome to the workstation. You are the new IT assistant, and your job is to spot digital threats before they cause harm.",
-                    "Double-click an icon on the desktop to open it. Drag a window by its title bar, resize it from its edges, " +
-                    "minimize it to the taskbar, or press Esc to close the active window.",
-                    "Everything in this program is fictional and runs offline on this computer. The practice password you create " +
-                    "later is never saved anywhere."
-                }), 560, 380);
                 break;
 
             case DesktopApp.HowToPlay:
@@ -61,7 +61,7 @@ public sealed class DesktopAppLauncher
                 _windows.Open("about", "About" + Suffix, def.IconUri, new TextWindowViewModel("About I.N.G.A.T.", new[]
                 {
                     "Cybersecurity awareness simulation game. Standalone Windows desktop prototype for ITSD81.",
-                    "Prototype 0.1 (Phase 1: retro desktop shell).",
+                    "Prototype 0.1 (Phase 1: retro desktop shell and browser).",
                     "Built with C#, .NET 8, Avalonia UI, MVVM, Entity Framework Core and SQLite.",
                     "Mouse cursors: Jeelh Retro Cursors."
                 }), 480, 320, canResize: false);
@@ -75,6 +75,25 @@ public sealed class DesktopAppLauncher
         var window = _windows.Open("msg-" + Guid.NewGuid(), title, box.IconUri, box, 400, 170,
             canMinimize: false, canResize: false);
         box.Close = () => _windows.Close(window);
+    }
+
+    // The browser hosts the INGAT system page and the mail page as tabs
+    private void OpenBrowser(DesktopAppDefinition def)
+    {
+        var existing = _windows.Windows.FirstOrDefault(w => w.Key == BrowserKey);
+        if (existing is not null)
+        {
+            _windows.Activate(existing);
+            return;
+        }
+
+        var welcome = new WelcomeViewModel(
+            new RelayCommand(StartNewRun),
+            new RelayCommand(() => Launch(DesktopApp.RunHistory)),
+            new RelayCommand(() => Launch(DesktopApp.HowToPlay)));
+        var browser = new BrowserViewModel(welcome, new EmailViewModel(_note));
+
+        _windows.Open(BrowserKey, "Browser" + Suffix, def.IconUri, browser, 880, 600);
     }
 
     private void StartNewRun() =>

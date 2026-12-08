@@ -24,4 +24,11 @@ public partial class MainWindow : Window
         if (ReferenceEquals(e.Source, sender) && DataContext is MainWindowViewModel vm)
             vm.ClickDesktop();
     }
+
+    // Pulls icons back into view when the desktop area shrinks
+    private void OnDesktopSizeChanged(object? sender, SizeChangedEventArgs e)
+    {
+        if (e.NewSize.Width <= 0 || e.NewSize.Height <= 0) return;
+        (DataContext as MainWindowViewModel)?.ConstrainIcons(e.NewSize.Width, e.NewSize.Height);
+    }
 }

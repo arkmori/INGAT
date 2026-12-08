@@ -1,0 +1,69 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Ingat.App.Views.Browser.BrowserView"
+             Background="#C0C0C0">
+  <Grid RowDefinitions="Auto,Auto,*">
+
+    <!-- Tab strip -->
+    <Border Grid.Row="0" Background="#C0C0C0" Padding="6,6,6,0">
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
+
+        <ItemsControl ItemsSource="{Binding Tabs}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Border Classes="tab" Classes.active="{Binding IsActive}">
+                <StackPanel Orientation="Horizontal">
+                  <Button Classes="plain" Padding="14,6,10,6" Command="{Binding SelectCommand}">
+                    <TextBlock Text="{Binding Title}" />
+                  </Button>
+                  <Button Classes="tabclose" Command="{Binding CloseCommand}" IsVisible="{Binding CanClose}">
+                    <Path Data="M0,0 L7,7 M7,0 L0,7" Stroke="Black" StrokeThickness="1.5" />
+                  </Button>
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- New tab button sits right after the last tab -->
+        <Button Name="PlusButton" Classes="newtab" Command="{Binding ToggleNewTabMenuCommand}">
+          <Path Data="M0,5 L10,5 M5,0 L5,10" Stroke="Black" StrokeThickness="2" />
+        </Button>
+
+        <!-- New tab menu: only Inventory is available -->
+        <Popup IsOpen="{Binding IsNewTabMenuOpen, Mode=TwoWay}"
+               PlacementTarget="{Binding #PlusButton}"
+               Placement="BottomEdgeAlignedLeft"
+               IsLightDismissEnabled="True">
+          <Border Classes="raised" Padding="3" MinWidth="150">
+            <Button Classes="plain menuitem" Command="{Binding OpenInventoryCommand}">
+              <TextBlock Text="Inventory" />
+            </Button>
+          </Border>
+        </Popup>
+
+      </StackPanel>
+    </Border>
+
+    <!-- Address bar (plain text, never an actual link) -->
+    <Border Grid.Row="1" Background="#C0C0C0" Padding="6,6">
+      <Grid ColumnDefinitions="Auto,*">
+        <TextBlock Grid.Column="0" Text="Address:" VerticalAlignment="Center" Margin="2,0,8,0" />
+        <Border Grid.Column="1" Classes="sunken" Background="White" Padding="8,5">
+          <TextBlock Text="{Binding AddressText}" FontFamily="Consolas, Courier New, monospace"
+                     TextTrimming="CharacterEllipsis" />
+        </Border>
+      </Grid>
+    </Border>
+
+    <!-- Page area -->
+    <Border Grid.Row="2" Classes="sunken" Margin="6,0,6,6" Padding="3">
+      <Border Background="White" ClipToBounds="True">
+        <ContentControl Content="{Binding ActiveTab.Content}" />
+      </Border>
+    </Border>
+  </Grid>
+</UserControl>

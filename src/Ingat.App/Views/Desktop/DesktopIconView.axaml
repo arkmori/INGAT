@@ -3,15 +3,16 @@
              xmlns:conv="using:Ingat.App.Converters"
              x:Class="Ingat.App.Views.Desktop.DesktopIconView"
              Width="88" Background="Transparent"
-             PointerPressed="OnPressed" DoubleTapped="OnDoubleTapped">
-  <StackPanel Margin="0,6" HorizontalAlignment="Center">
-    <Image Source="{Binding IconUri, Converter={x:Static conv:AssetImageConverter.Instance}}"
-           Width="40" Height="40" HorizontalAlignment="Center"
-           RenderOptions.BitmapInterpolationMode="None" />
-    <Border Classes="iconlabel" Classes.selected="{Binding IsSelected}"
-            HorizontalAlignment="Center" Margin="0,5,0,0" Padding="4,1">
-      <TextBlock Text="{Binding Title}" Foreground="White" FontSize="13" FontWeight="SemiBold"
-                 TextAlignment="Center" TextWrapping="Wrap" MaxWidth="78" />
-    </Border>
-  </StackPanel>
+             PointerPressed="OnPressed" PointerMoved="OnMoved" PointerReleased="OnReleased"
+             DoubleTapped="OnDoubleTapped">
+	<StackPanel Margin="0,6" HorizontalAlignment="Center">
+		<Image Source="{Binding IconUri, Converter={x:Static conv:AssetImageConverter.Instance}}"
+			   Width="40" Height="40" HorizontalAlignment="Center"
+			   RenderOptions.BitmapInterpolationMode="None" />
+		<Border Classes="iconlabel" Classes.selected="{Binding IsSelected}"
+				HorizontalAlignment="Center" Margin="0,5,0,0" Padding="4,1">
+			<TextBlock Text="{Binding Title}" Foreground="White" FontSize="13" FontWeight="SemiBold"
+					   TextAlignment="Center" TextWrapping="Wrap" MaxWidth="78" />
+		</Border>
+	</StackPanel>
 </UserControl>
