@@ -1,0 +1,19 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ingat.App.ViewModels"
+             xmlns:views="using:Ingat.App.Views"
+             x:Class="Ingat.App.App"
+             RequestedThemeVariant="Light">
+
+  <!-- Maps each window-content ViewModel to its View (MVVM: VM never references a View). -->
+  <Application.DataTemplates>
+    <DataTemplate DataType="vm:WelcomeViewModel"><views:WelcomeView /></DataTemplate>
+    <DataTemplate DataType="vm:TextWindowViewModel"><views:TextWindowView /></DataTemplate>
+    <DataTemplate DataType="vm:MessageBoxViewModel"><views:MessageBoxView /></DataTemplate>
+  </Application.DataTemplates>
+
+  <Application.Styles>
+    <SimpleTheme />
+    <StyleInclude Source="avares://Ingat.App/Themes/RetroTheme.axaml" />
+  </Application.Styles>
+</Application>

@@ -1,0 +1,129 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:cur="using:Ingat.App.Cursors">
+
+  <!--
+    Win95/98-style look. Bevels are drawn with inset BoxShadows (zero blur) so every
+    raised/sunken surface uses the same four colours: white, light gray, dark gray, black.
+    Raised : inset 1 1 0 0 #FFFFFF, inset -1 -1 0 0 #000000, inset 2 2 0 0 #DFDFDF, inset -2 -2 0 0 #808080
+    Sunken : inset 1 1 0 0 #808080, inset -1 -1 0 0 #FFFFFF, inset 2 2 0 0 #000000, inset -2 -2 0 0 #DFDFDF
+  -->
+
+  <!-- Surfaces -->
+  <Style Selector="Border.raised">
+    <Setter Property="Background" Value="#C0C0C0" />
+    <Setter Property="BoxShadow" Value="inset 1 1 0 0 #FFFFFF, inset -1 -1 0 0 #000000, inset 2 2 0 0 #DFDFDF, inset -2 -2 0 0 #808080" />
+  </Style>
+  <Style Selector="Border.sunken">
+    <Setter Property="Background" Value="#C0C0C0" />
+    <Setter Property="BoxShadow" Value="inset 1 1 0 0 #808080, inset -1 -1 0 0 #FFFFFF, inset 2 2 0 0 #000000, inset -2 -2 0 0 #DFDFDF" />
+  </Style>
+
+  <!-- Window title bar -->
+  <Style Selector="Border.titlebar">
+    <Setter Property="Background" Value="#808080" />
+  </Style>
+  <Style Selector="Border.titlebar.active">
+    <Setter Property="Background" Value="#000080" />
+  </Style>
+
+  <!-- Classic beveled button -->
+  <Style Selector="Button">
+    <Setter Property="Background" Value="#C0C0C0" />
+    <Setter Property="Foreground" Value="Black" />
+    <Setter Property="Padding" Value="14,6" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="{x:Static cur:RetroCursors.Hand}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="Bevel" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"
+                BoxShadow="inset 1 1 0 0 #FFFFFF, inset -1 -1 0 0 #000000, inset 2 2 0 0 #DFDFDF, inset -2 -2 0 0 #808080">
+          <ContentPresenter Name="Presenter"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Foreground="{TemplateBinding Foreground}"
+                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <!-- Default button: extra black outline, like "Set it up" in the reference -->
+  <Style Selector="Button.default /template/ Border#Bevel">
+    <Setter Property="BoxShadow" Value="inset 0 0 0 1 #000000, inset 2 2 0 0 #FFFFFF, inset -2 -2 0 0 #808080, inset 3 3 0 0 #DFDFDF" />
+  </Style>
+  <Style Selector="Button:pressed /template/ Border#Bevel">
+    <Setter Property="BoxShadow" Value="inset 1 1 0 0 #000000, inset -1 -1 0 0 #FFFFFF, inset 2 2 0 0 #808080, inset -2 -2 0 0 #DFDFDF" />
+    <Setter Property="Padding" Value="15,7,13,5" />
+  </Style>
+  <Style Selector="Button:disabled">
+    <Setter Property="Foreground" Value="#808080" />
+    <Setter Property="Cursor" Value="{x:Static cur:RetroCursors.Unavailable}" />
+  </Style>
+
+  <!-- Flat text button (links, menu rows, sticky note) -->
+  <Style Selector="Button.plain">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="Row" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+          <ContentPresenter Name="Presenter"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Foreground="{TemplateBinding Foreground}"
+                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+
+  <!-- Menu rows (Programs menu) -->
+  <Style Selector="Button.menuitem">
+    <Setter Property="Padding" Value="10,6,28,6" />
+  </Style>
+  <Style Selector="Button.menuitem:pointerover /template/ Border#Row">
+    <Setter Property="Background" Value="#000080" />
+  </Style>
+  <Style Selector="Button.menuitem:pointerover /template/ ContentPresenter#Presenter">
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+
+  <!-- Title bar buttons (minimize / close) -->
+  <Style Selector="Button.titlebtn">
+    <Setter Property="Width" Value="24" />
+    <Setter Property="Height" Value="22" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+
+  <!-- Taskbar window buttons -->
+  <Style Selector="Button.taskbtn">
+    <Setter Property="Padding" Value="12,4" />
+    <Setter Property="MinWidth" Value="90" />
+    <Setter Property="Margin" Value="0,0,3,0" />
+  </Style>
+  <Style Selector="Button.taskbtn.active /template/ Border#Bevel">
+    <Setter Property="BoxShadow" Value="inset 1 1 0 0 #000000, inset -1 -1 0 0 #FFFFFF, inset 2 2 0 0 #808080, inset -2 -2 0 0 #DFDFDF" />
+    <Setter Property="Background" Value="#E0E0E0" />
+  </Style>
+  <Style Selector="Button.taskbtn.active">
+    <Setter Property="FontWeight" Value="Bold" />
+  </Style>
+
+  <!-- Desktop icon label -->
+  <Style Selector="Border.iconlabel">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="Border.iconlabel.selected">
+    <Setter Property="Background" Value="#000080" />
+  </Style>
+
+  <!-- Text inputs get the I-beam cursor (used from Phase 3 on) -->
+  <Style Selector="TextBox">
+    <Setter Property="Cursor" Value="{x:Static cur:RetroCursors.IBeam}" />
+  </Style>
+
+</Styles>
