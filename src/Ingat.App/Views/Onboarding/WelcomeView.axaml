@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Ingat.App.Views.Onboarding.WelcomeView">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="26,22,18,24" Spacing="14">
+
+      <TextBlock Text="{Binding Heading}" FontSize="36" FontWeight="Bold" />
+      <TextBlock Text="{Binding Tagline}" FontSize="15" Foreground="#555555" TextWrapping="Wrap" MaxWidth="560" />
+
+      <ItemsControl ItemsSource="{Binding Cards}" Margin="0,6,0,0">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Border Background="#C0C0C0" BorderBrush="#808080" BorderThickness="1,1,0,0"
+                    Margin="0,0,8,8" Padding="16,14" MinHeight="120">
+              <StackPanel Spacing="6">
+                <TextBlock Text="{Binding Title}" FontWeight="Bold" FontSize="15" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Body}" Foreground="#555555" TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <StackPanel Orientation="Horizontal" Spacing="26" Margin="0,4,0,0">
+        <Button Classes="default" Content="Start new run" FontWeight="Bold" Padding="26,11"
+                Command="{Binding StartCommand}" />
+        <Button Classes="plain" Content="Read the manual" VerticalAlignment="Center"
+                Command="{Binding ManualCommand}" />
+        <Button Classes="plain" Content="Run History" VerticalAlignment="Center"
+                Command="{Binding HistoryCommand}" />
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

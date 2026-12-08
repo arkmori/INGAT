@@ -2,13 +2,15 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Ingat.App.Services;
-using Ingat.App.ViewModels;
-using Ingat.App.Views;
+using Ingat.App.ViewModels.Desktop;
+using Ingat.App.Views.Desktop;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Ingat.App;
 
-public partial class App : Application
+// "global::Avalonia.Application" on purpose: the Ingat.Application layer has a namespace called
+// Ingat.Application, which would otherwise hide Avalonia's Application type inside namespace Ingat.App.
+public partial class App : global::Avalonia.Application
 {
     public IServiceProvider Services { get; private set; } = default!;
 
@@ -29,8 +31,8 @@ public partial class App : Application
         base.OnFrameworkInitializationCompleted();
     }
 
-    // Dependency injection composition root. Later phases register
-    // IngatDbContext and the four application services here.
+    // Composition root. Phase 2+ will add the Application services and the
+    // Infrastructure registrations (IngatDbContext, repositories) here.
     private static IServiceProvider ConfigureServices()
     {
         var services = new ServiceCollection();

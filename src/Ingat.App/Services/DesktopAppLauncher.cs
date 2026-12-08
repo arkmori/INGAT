@@ -1,4 +1,7 @@
 using Ingat.App.ViewModels;
+using Ingat.App.ViewModels.Desktop;
+using Ingat.App.ViewModels.Onboarding;
+using Ingat.App.ViewModels.Windows;
 
 namespace Ingat.App.Services;
 

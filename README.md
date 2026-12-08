@@ -4,8 +4,7 @@ Cybersecurity-awareness simulation game, ITSD81 final project.
 Authoritative scope: `(INGAT) ITSD81 Final Project Scope Reconciliation` (v1.2). If anything disagrees, the scope sheet wins.
 
 ## Requirements
-- .NET SDK 8.0 or later (`dotnet --version`)
-- Windows 10/11 (Visual Studio 2022, VS Code or Rider all work)
+- .NET SDK 8.0 or later (`dotnet --version`), Windows 10/11
 
 ## Run it
 ```
@@ -15,30 +14,44 @@ dotnet run --project src/Ingat.App
 dotnet test
 ```
 
-## Project layout
+## Architecture (layered, feature-based)
 ```
-src/Ingat.App
-  Assets/Icons            pixel-art desktop icons (PNG)
-  Assets/Cursors/Original the ORIGINAL Jeelh .cur/.ani files (untouched)
-  Assets/Cursors/Png      the same cursors converted to PNG (Avalonia can't load .cur/.ani)
-  Cursors/RetroCursors.cs loads each cursor with its exact hotspot
-  Themes/RetroTheme.axaml Win95/98 look: bevels, buttons, title bars, taskbar
-  Services/               WindowManagerService, DesktopAppLauncher  (later: the 4 approved game services)
-  ViewModels/             MainWindowViewModel + window/icon/content ViewModels
-  Views/                  MainWindow, RetroWindowView, DesktopIconView, WelcomeView, ...
-tests/Ingat.Tests         xUnit
+Ingat.App  ──►  Ingat.Application  ──►  Ingat.Domain
+    │                                        ▲
+    └──────►  Ingat.Infrastructure  ─────────┘   (Infrastructure also references Application)
+```
+Dependencies only point inward. Domain references nothing. Application never references Infrastructure or Avalonia.
+
+| Project | Responsibility | Status |
+|---|---|---|
+| `Ingat.Domain` | Entities (Run, ShiftResult, Decision, PasswordRecall, ScenarioItem, ScenarioOption), enums, business rules | empty, Phase 2 |
+| `Ingat.Application` | Features: Onboarding, PracticeAccount, Simulation, Scoring, RunHistory, Export. Services (ScenarioSeedAndTriggerService, SimulationScoringService, RunPersistenceService, CsvExportService), DTOs, interfaces, validation | empty, Phases 2-5 |
+| `Ingat.Infrastructure` | IngatDbContext, EF configurations, migrations, seeding, repositories, SQLite `ingat_data.db`, atomic file writing | empty, Phase 2 |
+| `Ingat.App` | Avalonia UI: retro desktop shell, Views/ViewModels by feature, cursors, converters, DI composition root | Phase 1 done |
+
+### Ingat.App layout
+```
+Assets/Icons, Assets/Cursors/Original (untouched .cur/.ani), Assets/Cursors/Png (converted)
+Themes/RetroTheme.axaml
+Views/      Desktop (MainWindow, DesktopIconView) | Windows (RetroWindowView) | Onboarding (WelcomeView)
+            Shared (TextWindowView, MessageBoxView) | Simulation | Results | History (later phases)
+ViewModels/ same feature folders; ViewModelBase + RelayCommand at the root
+Services/   WindowManagerService, DesktopAppLauncher (UI-shell services)
+Cursors/    RetroCursors     Converters/  AssetImageConverter
 ```
 
-## Cursor notes
-- `Normal Select` = pointer, `Select` = hand (buttons), `Text Select` = I-beam (text boxes),
-  `Unavailable` = disabled controls, `Move` = while dragging a title bar,
-  `Verticle/Horizontal/Diagonal Resize` = window edges and corner, `Busy` = busy state.
-- `.ani` files (Busy, Working In Background) are animated. Avalonia cursors are static, so the first frame is used.
-- To switch to the light set change `Root` in `RetroCursors.cs` from `Dark` to `Light`.
+### Tests (one project per layer)
+`tests/Ingat.Domain.Tests`, `Ingat.Application.Tests`, `Ingat.Infrastructure.Tests`, `Ingat.App.Tests` (10 shell tests today).
+
+## Rules
+- No business logic in Views, code-behind or ViewModels. ViewModels call Application services.
+- The practice password lives in memory only. Never saved to SQLite, CSV or logs.
+- Scenarios are read-only during gameplay (seeded at startup, idempotent).
+- `Ingat.Application` is also a C# namespace: in `Ingat.App` code, write `global::Avalonia.Application` when you mean Avalonia's type.
 
 ## Phase status
-- [x] Phase 1: retro desktop shell (icons, windows, taskbar, Programs menu, clock, note, cursors)
-- [ ] Phase 2: IngatDbContext, 6 entities, ScenarioSeedAndTriggerService (idempotent seed + validation)
-- [ ] Phase 3: onboarding, practice account + password recall, SimulationRunView
+- [x] Phase 1: retro desktop shell + layered solution structure
+- [ ] Phase 2: Domain entities, IngatDbContext, ScenarioSeedAndTriggerService (idempotent seed + validation)
+- [ ] Phase 3: onboarding, practice account + password recall, simulation screens
 - [ ] Phase 4: SimulationScoringService, RunPersistenceService (transaction per shift)
-- [ ] Phase 5: RunHistoryExportView, CsvExportService, win-x64 publish
+- [ ] Phase 5: Run History screen, CsvExportService, win-x64 publish

@@ -20,6 +20,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Ingat.Application\Ingat.Application.csproj" />
+    <ProjectReference Include="..\Ingat.Infrastructure\Ingat.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Embedded UI assets (icons + converted cursor PNGs). The ORIGINAL .cur/.ani files are kept
          on disk, untouched, under Assets/Cursors/Original but are not embedded. -->
     <AvaloniaResource Include="Assets\**" Exclude="Assets\Cursors\Original\**" />
