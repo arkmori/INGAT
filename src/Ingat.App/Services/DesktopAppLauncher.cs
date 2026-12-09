@@ -95,6 +95,6 @@ public sealed class DesktopAppLauncher
 
         var browser = new BrowserViewModel(new GameViewModel(_accounts, _logistics), new EmailViewModel(_note), _logistics);
 
-        _windows.Open(BrowserKey, "Browser", def.IconUri, browser, 880, 600);
+        _windows.Open(BrowserKey, "Browser", def.IconUri, browser, 1000, 660);
     }
 }
