@@ -49,6 +49,14 @@ public sealed record InventoryEntryDto(
 {
     public bool IsFlagged => Flags.Count > 0;
     public string BadgesText => string.Join("  |  ", Badges);
+
+    // The order number on this entry (PO-xxxx or SO-xxxx)
+    public string OrderNumber { get; init; } = "";
+
+    // True when an order with this number is waiting for the player's decision
+    public bool IsLinkedToPendingOrder { get; init; }
+
+    public string LinkText => IsLinkedToPendingOrder ? $"Order {OrderNumber} is waiting for your decision" : "";
 }
 
 public sealed record StockLineDto(

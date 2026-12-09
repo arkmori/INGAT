@@ -25,6 +25,7 @@ public sealed class LogisticsRunService
 
     private readonly ILogisticsSeed _seed;
     private readonly InventoryProjection _inventory;
+    private readonly Dictionary<string, string> _orderNumberByEntry;
     private readonly Dictionary<string, Decision> _decisions = new();
     private readonly List<FlagRecord> _flags = new();
     private readonly List<ShiftResultDto> _results = new();
@@ -33,6 +34,7 @@ public sealed class LogisticsRunService
     {
         _seed = seed;
         _inventory = new InventoryProjection(seed);
+        _orderNumberByEntry = seed.Entries.ToDictionary(e => e.Id, e => e.OrderNumber);
         CurrentShift = 1;
     }
 
@@ -97,8 +99,9 @@ public sealed class LogisticsRunService
     public IReadOnlyList<InventoryEntryDto> GetEntries(InventoryFilter? filter = null)
     {
         filter ??= InventoryFilter.None;
+        var pending = PendingOrderNumbers();
         return _inventory.ActiveEntries(CurrentShift)
-            .Select(WithFlags)
+            .Select(e => WithFlags(e, pending))
             .Where(e => Matches(filter, e))
             .ToList();
     }
@@ -106,7 +109,7 @@ public sealed class LogisticsRunService
     public InventoryEntryDto? FindEntry(string entryId)
     {
         var entry = _inventory.Find(entryId, CurrentShift);
-        return entry is null ? null : WithFlags(entry);
+        return entry is null ? null : WithFlags(entry, PendingOrderNumbers());
     }
 
     public IReadOnlyList<StockLineDto> GetStockSummary() => _inventory.StockSummary(CurrentShift);
@@ -254,8 +257,24 @@ public sealed class LogisticsRunService
         return labels.Count == 0 ? "none" : string.Join(", ", labels);
     }
 
-    private InventoryEntryDto WithFlags(InventoryEntryDto entry) =>
-        entry with { Flags = GetFlags(RecordKind.InventoryEntry, entry.Id) };
+    // The order numbers of the orders that wait for a decision right now
+    private HashSet<string> PendingOrderNumbers() =>
+        _seed.Orders
+            .Where(o => IsDecidable(o) && !_decisions.ContainsKey(o.Id))
+            .Select(o => o.OrderNumber)
+            .ToHashSet(StringComparer.Ordinal);
+
+    // Adds the player's flags and marks the entry if an order with its number is waiting for a decision
+    private InventoryEntryDto WithFlags(InventoryEntryDto entry, HashSet<string> pendingOrderNumbers)
+    {
+        string orderNumber = _orderNumberByEntry.GetValueOrDefault(entry.Id, "");
+        return entry with
+        {
+            Flags = GetFlags(RecordKind.InventoryEntry, entry.Id),
+            OrderNumber = orderNumber,
+            IsLinkedToPendingOrder = orderNumber.Length > 0 && pendingOrderNumbers.Contains(orderNumber)
+        };
+    }
 
     private static bool Matches(InventoryFilter f, InventoryEntryDto e) =>
         (IsAll(f.Direction) || e.DirectionText == f.Direction) &&

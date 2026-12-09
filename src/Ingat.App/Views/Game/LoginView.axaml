@@ -1,58 +1,58 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="Ingat.App.Views.Game.LoginView"
-             Background="#008080">
-  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+             Background="#3A6EA5">
+	<ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
 
-    <!-- Log on dialog -->
-    <Border Classes="raised" Width="440" Padding="3" Margin="20"
-            HorizontalAlignment="Center" VerticalAlignment="Center">
-      <StackPanel>
+		<!-- Log on dialog -->
+		<Border Classes="raised" Width="440" Padding="3" Margin="20"
+				HorizontalAlignment="Center" VerticalAlignment="Center">
+			<StackPanel>
 
-        <Border Classes="wintitle" Height="26" Padding="8,0">
-          <TextBlock Text="Log On to INGAT" Foreground="White" FontWeight="Bold" FontSize="13"
-                     VerticalAlignment="Center" />
-        </Border>
+				<Border Classes="wintitle" Height="26" Padding="8,0">
+					<TextBlock Text="Log On to INGAT" Foreground="White" FontWeight="Bold" FontSize="13"
+							   VerticalAlignment="Center" />
+				</Border>
 
-        <StackPanel Margin="16,16,16,12" Spacing="14">
+				<StackPanel Margin="16,16,16,12" Spacing="14">
 
-          <Grid ColumnDefinitions="Auto,*">
-            <Image Grid.Column="0" Source="avares://Ingat.App/Assets/Icons/shield.png" Width="32" Height="32"
-                   VerticalAlignment="Top" Margin="0,0,14,0"
-                   RenderOptions.BitmapInterpolationMode="None" />
-            <TextBlock Grid.Column="1" TextWrapping="Wrap"
-                       Text="Type a user name and password to log on. New User? Create Account." />
-          </Grid>
+					<Grid ColumnDefinitions="Auto,*">
+						<Image Grid.Column="0" Source="avares://Ingat.App/Assets/Icons/shield.png" Width="32" Height="32"
+							   VerticalAlignment="Top" Margin="0,0,14,0"
+							   RenderOptions.BitmapInterpolationMode="None" />
+						<TextBlock Grid.Column="1" TextWrapping="Wrap"
+								   Text="Type a user name and password to log on. New User? Create Account." />
+					</Grid>
 
-          <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto">
-            <TextBlock Grid.Row="0" Grid.Column="0" Text="User name:" VerticalAlignment="Center" />
-            <Border Grid.Row="0" Grid.Column="1" Classes="sunken" Background="White" Padding="2" Margin="0,0,0,10">
-              <TextBox x:Name="UsernameBox" Classes="retro" Text="{Binding Username}" MaxLength="20" />
-            </Border>
+					<Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto">
+						<TextBlock Grid.Row="0" Grid.Column="0" Text="User name:" VerticalAlignment="Center" />
+						<Border Grid.Row="0" Grid.Column="1" Classes="sunken" Background="White" Padding="2" Margin="0,0,0,10">
+							<TextBox x:Name="UsernameBox" Classes="retro" Text="{Binding Username}" MaxLength="20" />
+						</Border>
 
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="Password:" VerticalAlignment="Center" />
-            <Border Grid.Row="1" Grid.Column="1" Classes="sunken" Background="White" Padding="2">
-              <TextBox x:Name="PasswordBox" Classes="retro" Text="{Binding Password}" PasswordChar="*" MaxLength="64" />
-            </Border>
-          </Grid>
+						<TextBlock Grid.Row="1" Grid.Column="0" Text="Password:" VerticalAlignment="Center" />
+						<Border Grid.Row="1" Grid.Column="1" Classes="sunken" Background="White" Padding="2">
+							<TextBox x:Name="PasswordBox" Classes="retro" Text="{Binding Password}" PasswordChar="*" MaxLength="64" />
+						</Border>
+					</Grid>
 
-          <TextBlock IsVisible="{Binding HasError}" Text="{Binding ErrorMessage}" Foreground="#B00000"
-                     FontWeight="SemiBold" TextWrapping="Wrap" />
-          <TextBlock IsVisible="{Binding HasInfo}" Text="{Binding InfoMessage}" Foreground="#006000"
-                     FontWeight="SemiBold" TextWrapping="Wrap" />
+					<TextBlock IsVisible="{Binding HasError}" Text="{Binding ErrorMessage}" Foreground="#B00000"
+							   FontWeight="SemiBold" TextWrapping="Wrap" />
+					<TextBlock IsVisible="{Binding HasInfo}" Text="{Binding InfoMessage}" Foreground="#006000"
+							   FontWeight="SemiBold" TextWrapping="Wrap" />
 
-          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
-            <Button Classes="default" Content="Log in" FontWeight="Bold" MinWidth="110"
-                    Command="{Binding LoginCommand}" />
-            <Button Content="Create account" MinWidth="130" Command="{Binding CreateAccountCommand}" />
-          </StackPanel>
+					<StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+						<Button Classes="default" Content="Log in" FontWeight="Bold" MinWidth="110"
+								Command="{Binding LoginCommand}" />
+						<Button Content="Create account" MinWidth="130" Command="{Binding CreateAccountCommand}" />
+					</StackPanel>
 
-          <Border BorderBrush="#808080" BorderThickness="0,1,0,0" Padding="0,10,0,0">
-            <TextBlock Text="Practice accounts are fictional. Never use a real password here."
-                       FontSize="12" Foreground="#555555" TextWrapping="Wrap" />
-          </Border>
-        </StackPanel>
-      </StackPanel>
-    </Border>
-  </ScrollViewer>
+					<Border BorderBrush="#808080" BorderThickness="0,1,0,0" Padding="0,10,0,0">
+						<TextBlock Text="Your admin account. Do not forget your credentials."
+								   FontSize="12" Foreground="#555555" TextWrapping="Wrap" />
+					</Border>
+				</StackPanel>
+			</StackPanel>
+		</Border>
+	</ScrollViewer>
 </UserControl>
