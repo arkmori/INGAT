@@ -1,6 +1,8 @@
 using Ingat.App.Services;
 using Ingat.App.Tests.TestDoubles;
 using Ingat.App.ViewModels.Desktop;
+using Ingat.Application.Services;
+using Ingat.Infrastructure.Repositories;
 using Xunit;
 
 namespace Ingat.App.Tests.ViewModels.Desktop;
@@ -11,7 +13,8 @@ public class MainWindowViewModelTests
     {
         var wm = new WindowManagerService();
         var note = new NoteService();
-        return new MainWindowViewModel(wm, new DesktopAppLauncher(wm, note), note,
+        var accounts = new AccountService(new InMemoryAccountRepository(), new Pbkdf2PasswordHasher(1000));
+        return new MainWindowViewModel(wm, new DesktopAppLauncher(wm, note, accounts), note,
             store ?? new InMemoryDesktopLayoutStore());
     }
 

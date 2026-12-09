@@ -3,8 +3,12 @@
              xmlns:vmwin="using:Ingat.App.ViewModels.Windows"
              xmlns:vmonb="using:Ingat.App.ViewModels.Onboarding"
              xmlns:vmbrw="using:Ingat.App.ViewModels.Browser"
+             xmlns:vmgame="using:Ingat.App.ViewModels.Game"
+             xmlns:vmpages="using:Ingat.App.ViewModels.Game.Pages"
              xmlns:onboarding="using:Ingat.App.Views.Onboarding"
              xmlns:browser="using:Ingat.App.Views.Browser"
+             xmlns:game="using:Ingat.App.Views.Game"
+             xmlns:pages="using:Ingat.App.Views.Game.Pages"
              xmlns:shared="using:Ingat.App.Views.Shared"
              x:Class="Ingat.App.App"
              RequestedThemeVariant="Light">
@@ -29,10 +33,37 @@
 		<DataTemplate DataType="vmbrw:InventoryViewModel">
 			<browser:InventoryView />
 		</DataTemplate>
+
+		<DataTemplate DataType="vmgame:GameViewModel">
+			<game:GameView />
+		</DataTemplate>
+		<DataTemplate DataType="vmgame:LoginViewModel">
+			<game:LoginView />
+		</DataTemplate>
+		<DataTemplate DataType="vmgame:CreateAccountViewModel">
+			<game:CreateAccountView />
+		</DataTemplate>
+		<DataTemplate DataType="vmgame:MainShellViewModel">
+			<game:MainShellView />
+		</DataTemplate>
+
+		<DataTemplate DataType="vmpages:HomePageViewModel">
+			<pages:HomePageView />
+		</DataTemplate>
+		<DataTemplate DataType="vmpages:TicketsPageViewModel">
+			<pages:TicketsPageView />
+		</DataTemplate>
+		<DataTemplate DataType="vmpages:OrdersPageViewModel">
+			<pages:OrdersPageView />
+		</DataTemplate>
+		<DataTemplate DataType="vmpages:LogsReportsPageViewModel">
+			<pages:LogsReportsPageView />
+		</DataTemplate>
 	</Application.DataTemplates>
 
 	<Application.Styles>
 		<SimpleTheme />
 		<StyleInclude Source="avares://Ingat.App/Themes/RetroTheme.axaml" />
+		<StyleInclude Source="avares://Ingat.App/Themes/GameTheme.axaml" />
 	</Application.Styles>
 </Application>

@@ -1,0 +1,6 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Ingat.App.Views.Game.GameView">
+  <ContentControl Content="{Binding CurrentScreen}"
+                  HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+</UserControl>

@@ -1,0 +1,47 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- Win98-style title bar with the navy to blue gradient -->
+  <Style Selector="Border.wintitle">
+    <Setter Property="Background">
+      <LinearGradientBrush StartPoint="0%,50%" EndPoint="100%,50%">
+        <GradientStop Color="#000080" Offset="0" />
+        <GradientStop Color="#1084D0" Offset="1" />
+      </LinearGradientBrush>
+    </Setter>
+  </Style>
+
+  <!-- Text box: place it inside a sunken Border with a white background -->
+  <Style Selector="TextBox.retro">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Foreground" Value="Black" />
+    <Setter Property="CaretBrush" Value="Black" />
+    <Setter Property="SelectionBrush" Value="#000080" />
+    <Setter Property="SelectionForegroundBrush" Value="White" />
+    <Setter Property="Padding" Value="6,5" />
+    <Setter Property="MinHeight" Value="28" />
+  </Style>
+
+  <!-- Sidebar navigation buttons -->
+  <Style Selector="Button.navitem">
+    <Setter Property="Padding" Value="10,6" />
+    <Setter Property="Margin" Value="0,0,0,6" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+  </Style>
+  <Style Selector="Button.navitem.active /template/ Border#Bevel">
+    <Setter Property="BoxShadow" Value="inset 1 1 0 0 #000000, inset -1 -1 0 0 #FFFFFF, inset 2 2 0 0 #808080, inset -2 -2 0 0 #DFDFDF" />
+    <Setter Property="Background" Value="#E0E0E0" />
+  </Style>
+  <Style Selector="Button.navitem.active">
+    <Setter Property="FontWeight" Value="Bold" />
+  </Style>
+
+  <!-- Status bar segments -->
+  <Style Selector="Border.statuspanel">
+    <Setter Property="BoxShadow" Value="inset 1 1 0 0 #808080, inset -1 -1 0 0 #FFFFFF" />
+    <Setter Property="Padding" Value="8,3" />
+    <Setter Property="Margin" Value="0,0,2,0" />
+  </Style>
+
+</Styles>

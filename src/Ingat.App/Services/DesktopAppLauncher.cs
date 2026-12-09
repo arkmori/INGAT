@@ -1,24 +1,27 @@
 using Ingat.App.ViewModels;
 using Ingat.App.ViewModels.Browser;
 using Ingat.App.ViewModels.Desktop;
-using Ingat.App.ViewModels.Onboarding;
+using Ingat.App.ViewModels.Game;
 using Ingat.App.ViewModels.Windows;
+using Ingat.Application.Services;
 
 namespace Ingat.App.Services;
 
 /// <summary>Knows what each desktop icon opens. Keeps that logic out of Views and the main ViewModel.</summary>
 public sealed class DesktopAppLauncher
 {
-    private const string Suffix = " - I.N.G.A.T.";
+    private const string Suffix = " - INGAT";
     private const string BrowserKey = "play";
 
     private readonly WindowManagerService _windows;
     private readonly NoteService _note;
+    private readonly AccountService _accounts;
 
-    public DesktopAppLauncher(WindowManagerService windows, NoteService note)
+    public DesktopAppLauncher(WindowManagerService windows, NoteService note, AccountService accounts)
     {
         _windows = windows;
         _note = note;
+        _accounts = accounts;
     }
 
     public void Launch(DesktopApp app)
@@ -77,7 +80,7 @@ public sealed class DesktopAppLauncher
         box.Close = () => _windows.Close(window);
     }
 
-    // The browser hosts the INGAT system page and the mail page as tabs
+    // The browser hosts the INGAT game page and the mail page as tabs
     private void OpenBrowser(DesktopAppDefinition def)
     {
         var existing = _windows.Windows.FirstOrDefault(w => w.Key == BrowserKey);
@@ -87,16 +90,8 @@ public sealed class DesktopAppLauncher
             return;
         }
 
-        var welcome = new WelcomeViewModel(
-            new RelayCommand(StartNewRun),
-            new RelayCommand(() => Launch(DesktopApp.RunHistory)),
-            new RelayCommand(() => Launch(DesktopApp.HowToPlay)));
-        var browser = new BrowserViewModel(welcome, new EmailViewModel(_note));
+        var browser = new BrowserViewModel(new GameViewModel(_accounts), new EmailViewModel(_note));
 
         _windows.Open(BrowserKey, "Browser", def.IconUri, browser, 880, 600);
     }
-
-    private void StartNewRun() =>
-        ShowMessage("I.N.G.A.T.",
-            "The simulation engine (tutorial, shifts, scoring) is built in the next phases. This button will start a new run.");
 }

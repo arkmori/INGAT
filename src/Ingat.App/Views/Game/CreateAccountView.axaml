@@ -1,0 +1,55 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Ingat.App.Views.Game.CreateAccountView"
+             Background="#008080">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+
+    <!-- Create account dialog -->
+    <Border Classes="raised" Width="460" Padding="3" Margin="20"
+            HorizontalAlignment="Center" VerticalAlignment="Center">
+      <StackPanel>
+
+        <Border Classes="wintitle" Height="26" Padding="8,0">
+          <TextBlock Text="Create a New Account" Foreground="White" FontWeight="Bold" FontSize="13"
+                     VerticalAlignment="Center" />
+        </Border>
+
+        <StackPanel Margin="16,16,16,12" Spacing="14">
+
+          <TextBlock TextWrapping="Wrap" Text="{Binding RulesText}" Foreground="#333333" />
+
+          <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto,Auto">
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="User name:" VerticalAlignment="Center" />
+            <Border Grid.Row="0" Grid.Column="1" Classes="sunken" Background="White" Padding="2" Margin="0,0,0,10">
+              <TextBox x:Name="UsernameBox" Classes="retro" Text="{Binding Username}" MaxLength="20" />
+            </Border>
+
+            <TextBlock Grid.Row="1" Grid.Column="0" Text="Password:" VerticalAlignment="Center" />
+            <Border Grid.Row="1" Grid.Column="1" Classes="sunken" Background="White" Padding="2" Margin="0,0,0,10">
+              <TextBox Classes="retro" Text="{Binding Password}" PasswordChar="*" MaxLength="64" />
+            </Border>
+
+            <TextBlock Grid.Row="2" Grid.Column="0" Text="Confirm password:" VerticalAlignment="Center" />
+            <Border Grid.Row="2" Grid.Column="1" Classes="sunken" Background="White" Padding="2">
+              <TextBox Classes="retro" Text="{Binding ConfirmPassword}" PasswordChar="*" MaxLength="64" />
+            </Border>
+          </Grid>
+
+          <TextBlock IsVisible="{Binding HasError}" Text="{Binding ErrorMessage}" Foreground="#B00000"
+                     FontWeight="SemiBold" TextWrapping="Wrap" />
+
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+            <Button Classes="default" Content="Create account" FontWeight="Bold" MinWidth="130"
+                    Command="{Binding CreateCommand}" />
+            <Button Content="Cancel" MinWidth="110" Command="{Binding CancelCommand}" />
+          </StackPanel>
+
+          <Border BorderBrush="#808080" BorderThickness="0,1,0,0" Padding="0,10,0,0">
+            <TextBlock Text="Practice accounts are fictional. Never use a real password here."
+                       FontSize="12" Foreground="#555555" TextWrapping="Wrap" />
+          </Border>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+  </ScrollViewer>
+</UserControl>

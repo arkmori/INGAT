@@ -1,0 +1,67 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:Ingat.App.Converters"
+             x:Class="Ingat.App.Views.Game.MainShellView"
+             Background="#C0C0C0">
+  <Grid RowDefinitions="Auto,*,Auto">
+
+    <!-- Banner -->
+    <Border Grid.Row="0" Classes="wintitle" Padding="12,8">
+      <StackPanel Orientation="Horizontal" Spacing="10">
+        <Image Source="avares://Ingat.App/Assets/Icons/shield.png" Width="32" Height="32"
+               RenderOptions.BitmapInterpolationMode="None" />
+        <TextBlock Text="I.N.G.A.T. Workstation" Foreground="White" FontWeight="Bold" FontSize="18"
+                   VerticalAlignment="Center" />
+      </StackPanel>
+    </Border>
+
+    <!-- Sidebar and page area -->
+    <Grid Grid.Row="1" ColumnDefinitions="200,*" Margin="6">
+
+      <Border Grid.Column="0" Classes="raised" Padding="8" Margin="0,0,6,0">
+        <Grid RowDefinitions="*,Auto">
+          <ItemsControl Grid.Row="0" ItemsSource="{Binding NavItems}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Button Classes="navitem" Classes.active="{Binding IsSelected}"
+                        Command="{Binding SelectCommand}" HorizontalAlignment="Stretch">
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Image Source="{Binding IconUri, Converter={x:Static conv:AssetImageConverter.Instance}}"
+                           Width="32" Height="32" RenderOptions.BitmapInterpolationMode="None" />
+                    <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <Button Grid.Row="1" Content="Logout" HorizontalAlignment="Stretch" Command="{Binding LogoutCommand}" />
+        </Grid>
+      </Border>
+
+      <Border Grid.Column="1" Classes="sunken" Padding="3">
+        <Border Background="White" ClipToBounds="True">
+          <ContentControl Content="{Binding CurrentPage}"
+                          HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+        </Border>
+      </Border>
+    </Grid>
+
+    <!-- Status bar -->
+    <Border Grid.Row="2" Padding="6,0,6,6">
+      <Grid ColumnDefinitions="*,2*,Auto">
+        <Border Grid.Column="0" Classes="statuspanel">
+          <TextBlock Text="{Binding CurrentPage.Title}" />
+        </Border>
+        <Border Grid.Column="1" Classes="statuspanel">
+          <TextBlock>
+            <Run Text="Logged in as: " /><Run Text="{Binding Username}" FontWeight="Bold" />
+          </TextBlock>
+        </Border>
+        <Border Grid.Column="2" Classes="statuspanel" MinWidth="90" Margin="0">
+          <TextBlock Text="{Binding StatusText}" />
+        </Border>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>

@@ -1,0 +1,8 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Ingat.App.Views.Game.Pages.OrdersPageView">
+  <StackPanel Margin="26,22" Spacing="10">
+    <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="Bold" />
+    <TextBlock Text="{Binding Placeholder}" Foreground="#555555" />
+  </StackPanel>
+</UserControl>

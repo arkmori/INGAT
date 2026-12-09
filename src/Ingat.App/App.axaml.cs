@@ -4,6 +4,9 @@ using Avalonia.Markup.Xaml;
 using Ingat.App.Services;
 using Ingat.App.ViewModels.Desktop;
 using Ingat.App.Views.Desktop;
+using Ingat.Application.Interfaces;
+using Ingat.Application.Services;
+using Ingat.Infrastructure.Repositories;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Ingat.App;
@@ -30,10 +33,15 @@ public partial class App : global::Avalonia.Application
         base.OnFrameworkInitializationCompleted();
     }
 
-    // Composition root. Phase 2+ will add the Application and Infrastructure registrations here.
+    // Composition root. The SQLite repository will replace the in-memory one here later.
     private static IServiceProvider ConfigureServices()
     {
         var services = new ServiceCollection();
+
+        services.AddSingleton<IAccountRepository, InMemoryAccountRepository>();
+        services.AddSingleton<IPasswordHasher>(_ => new Pbkdf2PasswordHasher());
+        services.AddSingleton<AccountService>();
+
         services.AddSingleton<WindowManagerService>();
         services.AddSingleton<NoteService>();
         services.AddSingleton<IDesktopLayoutStore, JsonDesktopLayoutStore>();
