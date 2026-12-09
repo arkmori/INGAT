@@ -1,173 +1,268 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="Ingat.App.Views.Game.Pages.OrdersPageView">
-  <Grid RowDefinitions="Auto,*">
+	<Grid RowDefinitions="Auto,Auto,*">
 
-    <!-- Header: shift, how many orders are waiting, End shift -->
-    <Border Grid.Row="0" BorderBrush="#C0C0C0" BorderThickness="0,0,0,1" Padding="18,12">
-      <Grid ColumnDefinitions="*,Auto">
-        <StackPanel Spacing="3">
-          <TextBlock Text="{Binding Title}" FontSize="24" FontWeight="Bold" />
-          <TextBlock Text="{Binding ShiftLabel}" Foreground="#555555" />
-          <TextBlock Text="{Binding PendingText}" IsVisible="{Binding IsWorking}" />
-        </StackPanel>
-        <Button Grid.Column="1" Classes="default" Content="End shift" FontWeight="Bold" Padding="20,8"
-                Command="{Binding EndShiftCommand}" IsVisible="{Binding IsWorking}" VerticalAlignment="Top" />
-      </Grid>
-    </Border>
+		<!-- Header: shift, how many orders are waiting, new flag reasons, End shift -->
+		<Border Grid.Row="0" BorderBrush="#C0C0C0" BorderThickness="0,0,0,1" Padding="18,12">
+			<Grid ColumnDefinitions="*,Auto">
+				<StackPanel Spacing="3">
+					<TextBlock Text="{Binding Title}" FontSize="24" FontWeight="Bold" />
+					<TextBlock Text="{Binding ShiftLabel}" Foreground="#555555" />
+					<TextBlock Text="{Binding PendingText}" IsVisible="{Binding IsWorking}" />
+					<TextBlock Text="{Binding NewReasonsText}" IsVisible="{Binding HasNewReasons}"
+							   Foreground="#000080" TextWrapping="Wrap" />
+				</StackPanel>
+				<Button Grid.Column="1" Classes="default" Content="End shift" FontWeight="Bold" Padding="20,8"
+						Command="{Binding EndShiftCommand}" IsVisible="{Binding IsWorking}" VerticalAlignment="Top" />
+			</Grid>
+		</Border>
 
-    <!-- Working: filters and order cards -->
-    <Grid Grid.Row="1" RowDefinitions="Auto,*" IsVisible="{Binding IsWorking}">
-      <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="18,10,18,6">
-        <Button Classes="viewtab" Classes.selected="{Binding IsAllSelected}" Content="All"
-                Command="{Binding FilterCommand}" CommandParameter="All" />
-        <Button Classes="viewtab" Classes.selected="{Binding IsPendingSelected}" Content="Pending"
-                Command="{Binding FilterCommand}" CommandParameter="Pending" />
-        <Button Classes="viewtab" Classes.selected="{Binding IsAcceptedSelected}" Content="Accepted"
-                Command="{Binding FilterCommand}" CommandParameter="Accepted" />
-        <Button Classes="viewtab" Classes.selected="{Binding IsDeniedSelected}" Content="Denied"
-                Command="{Binding FilterCommand}" CommandParameter="Denied" />
-      </StackPanel>
+		<!-- Mane-san's walkthrough (Shift 1 only) -->
+		<Border Grid.Row="1" IsVisible="{Binding IsTutorialVisible}" Background="#FFFFC0" BorderBrush="#000000"
+				BorderThickness="1" Margin="18,10,18,0" Padding="12,8">
+			<StackPanel Spacing="4">
+				<TextBlock Text="Mane-san: how to check an order" FontWeight="Bold" />
+				<ItemsControl ItemsSource="{Binding TutorialSteps}">
+					<ItemsControl.ItemTemplate>
+						<DataTemplate>
+							<TextBlock Classes="step" Classes.current="{Binding IsCurrent}" Text="{Binding Text}" Margin="0,0,0,2" />
+						</DataTemplate>
+					</ItemsControl.ItemTemplate>
+				</ItemsControl>
+			</StackPanel>
+		</Border>
 
-      <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="18,4,18,18">
-          <ItemsControl ItemsSource="{Binding Rows}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <Border BorderBrush="#808080" BorderThickness="1" Background="White" Padding="14,10" Margin="0,0,0,10">
-                  <StackPanel Spacing="5">
+		<!-- Working: filters and order cards -->
+		<Grid Grid.Row="2" RowDefinitions="Auto,*" IsVisible="{Binding IsListVisible}">
+			<StackPanel Grid.Row="0" Orientation="Horizontal" Margin="18,10,18,6">
+				<Button Classes="viewtab" Classes.selected="{Binding IsAllSelected}" Content="All"
+						Command="{Binding FilterCommand}" CommandParameter="All" />
+				<Button Classes="viewtab" Classes.selected="{Binding IsPendingSelected}" Content="Pending"
+						Command="{Binding FilterCommand}" CommandParameter="Pending" />
+				<Button Classes="viewtab" Classes.selected="{Binding IsAcceptedSelected}" Content="Accepted"
+						Command="{Binding FilterCommand}" CommandParameter="Accepted" />
+				<Button Classes="viewtab" Classes.selected="{Binding IsDeniedSelected}" Content="Denied"
+						Command="{Binding FilterCommand}" CommandParameter="Denied" />
+			</StackPanel>
 
-                    <Grid ColumnDefinitions="Auto,*,Auto">
-                      <StackPanel Orientation="Horizontal" Spacing="10">
-                        <TextBlock Text="{Binding Order.OrderNumber}" FontSize="17" FontWeight="Bold" />
-                        <TextBlock Text="{Binding Order.TypeText}" Foreground="#555555" VerticalAlignment="Center" />
-                      </StackPanel>
-                      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
-                        <TextBlock Text="{Binding Order.StatusText}" FontWeight="Bold"
-                                   Classes.pending="{Binding IsPending}"
-                                   Classes.accepted="{Binding IsAccepted}"
-                                   Classes.denied="{Binding IsDenied}" />
-                      </StackPanel>
-                    </Grid>
+			<ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+				<StackPanel Margin="18,4,18,18">
+					<ItemsControl ItemsSource="{Binding Rows}">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate>
+								<Border BorderBrush="#808080" BorderThickness="1" Background="White" Padding="14,10" Margin="0,0,0,10">
+									<StackPanel Spacing="5">
 
-                    <TextBlock Text="{Binding Order.Company}" FontSize="15" />
-                    <TextBlock Foreground="#333333" TextWrapping="Wrap">
-                      <Run Text="{Binding Order.ItemName}" />
-                      <Run Text=" - " />
-                      <Run Text="{Binding Order.QuantityText}" />
-                      <Run Text=" at " />
-                      <Run Text="{Binding Order.UnitPriceText}" />
-                    </TextBlock>
-                    <TextBlock Text="{Binding Order.Route}" Foreground="#333333" />
-                    <TextBlock Classes="warn" Foreground="#000080" Text="{Binding FlagSummary}"
-                               IsVisible="{Binding HasFlags}" TextWrapping="Wrap" />
+										<Grid ColumnDefinitions="Auto,*,Auto">
+											<StackPanel Orientation="Horizontal" Spacing="10">
+												<TextBlock Text="{Binding Order.OrderNumber}" FontSize="17" FontWeight="Bold" />
+												<TextBlock Text="{Binding Order.TypeText}" Foreground="#555555" VerticalAlignment="Center" />
+											</StackPanel>
+											<StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+												<TextBlock Text="{Binding Order.StatusText}" FontWeight="Bold"
+														   Classes.pending="{Binding IsPending}"
+														   Classes.accepted="{Binding IsAccepted}"
+														   Classes.denied="{Binding IsDenied}" />
+											</StackPanel>
+										</Grid>
 
-                    <!-- Buttons -->
-                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
-                      <Button Classes="default" Content="Accept" Command="{Binding AcceptCommand}"
-                              IsVisible="{Binding Order.CanDecide}" Padding="18,5" />
-                      <Button Content="Deny" Command="{Binding DenyCommand}"
-                              IsVisible="{Binding Order.CanDecide}" Padding="18,5" />
-                      <Button Content="Flag" Command="{Binding ToggleFlagPanelCommand}"
-                              IsVisible="{Binding Order.CanFlag}" Padding="18,5" />
-                      <Button Content="Details" Command="{Binding ToggleDetailsCommand}" Padding="18,5" />
-                    </StackPanel>
+										<TextBlock Text="{Binding Order.Company}" FontSize="15" />
+										<TextBlock Foreground="#333333" TextWrapping="Wrap">
+											<Run Text="{Binding Order.ItemName}" />
+											<Run Text=" - " />
+											<Run Text="{Binding Order.QuantityText}" />
+											<Run Text=" at " />
+											<Run Text="{Binding Order.UnitPriceText}" />
+										</TextBlock>
+										<TextBlock Text="{Binding Order.Route}" Foreground="#333333" />
+										<TextBlock Classes="warn" Foreground="#000080" Text="{Binding FlagSummary}"
+												   IsVisible="{Binding HasFlags}" TextWrapping="Wrap" />
 
-                    <!-- Details -->
-                    <Border IsVisible="{Binding IsDetailsOpen}" Background="#F4F4F4" BorderBrush="#C0C0C0"
-                            BorderThickness="1" Padding="12,8" Margin="0,4,0,0">
-                      <ItemsControl ItemsSource="{Binding DetailFields}">
-                        <ItemsControl.ItemTemplate>
-                          <DataTemplate>
-                            <Grid ColumnDefinitions="150,*" Margin="0,0,0,3">
-                              <TextBlock Grid.Column="0" Text="{Binding Label}" Foreground="#555555" />
-                              <TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" />
-                            </Grid>
-                          </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                      </ItemsControl>
-                    </Border>
+										<!-- Buttons -->
+										<WrapPanel Margin="0,4,0,0">
+											<Button Content="Check in inventory" Command="{Binding CheckCommand}"
+													IsVisible="{Binding Order.CanFlag}" Padding="18,5" Margin="0,0,8,4" />
+											<Button Classes="default" Content="Accept" Command="{Binding AcceptCommand}"
+													IsVisible="{Binding Order.CanDecide}" Padding="18,5" Margin="0,0,8,4" />
+											<Button Content="Deny" Command="{Binding DenyCommand}"
+													IsVisible="{Binding Order.CanDecide}" Padding="18,5" Margin="0,0,8,4" />
+											<Button Content="Flag" Command="{Binding ToggleFlagPanelCommand}"
+													IsVisible="{Binding Order.CanFlag}" Padding="18,5" Margin="0,0,8,4" />
+											<Button Content="Details" Command="{Binding ToggleDetailsCommand}" Padding="18,5" Margin="0,0,8,4" />
+										</WrapPanel>
 
-                    <!-- Flag reasons -->
-                    <Border IsVisible="{Binding IsFlagPanelOpen}" Background="#F4F4F4" BorderBrush="#C0C0C0"
-                            BorderThickness="1" Padding="12,8" Margin="0,4,0,0">
-                      <StackPanel Spacing="6">
-                        <TextBlock Text="Pick every reason that applies. Click again to take a flag back."
-                                   Foreground="#555555" TextWrapping="Wrap" />
-                        <ItemsControl ItemsSource="{Binding FlagOptions}">
-                          <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
-                          </ItemsControl.ItemsPanel>
-                          <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                              <Button Classes="flagopt" Classes.selected="{Binding IsSelected}"
-                                      Content="{Binding Label}" Command="{Binding ToggleCommand}"
-                                      IsEnabled="{Binding CanToggle}" ToolTip.Tip="{Binding Tooltip}" />
-                            </DataTemplate>
-                          </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                      </StackPanel>
-                    </Border>
-                  </StackPanel>
-                </Border>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+										<!-- Details -->
+										<Border IsVisible="{Binding IsDetailsOpen}" Background="#F4F4F4" BorderBrush="#C0C0C0"
+												BorderThickness="1" Padding="12,8" Margin="0,4,0,0">
+											<ItemsControl ItemsSource="{Binding DetailFields}">
+												<ItemsControl.ItemTemplate>
+													<DataTemplate>
+														<Grid ColumnDefinitions="150,*" Margin="0,0,0,3">
+															<TextBlock Grid.Column="0" Text="{Binding Label}" Foreground="#555555" />
+															<TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" />
+														</Grid>
+													</DataTemplate>
+												</ItemsControl.ItemTemplate>
+											</ItemsControl>
+										</Border>
 
-          <TextBlock IsVisible="{Binding IsEmpty}" Text="No orders match this filter." Foreground="#555555" Margin="0,8" />
-        </StackPanel>
-      </ScrollViewer>
-    </Grid>
+										<!-- Flag reasons -->
+										<Border IsVisible="{Binding IsFlagPanelOpen}" Background="#F4F4F4" BorderBrush="#C0C0C0"
+												BorderThickness="1" Padding="12,8" Margin="0,4,0,0">
+											<StackPanel Spacing="6">
+												<TextBlock Text="Pick every reason that applies. Click again to take a flag back."
+														   Foreground="#555555" TextWrapping="Wrap" />
+												<ItemsControl ItemsSource="{Binding FlagOptions}">
+													<ItemsControl.ItemsPanel>
+														<ItemsPanelTemplate>
+															<WrapPanel />
+														</ItemsPanelTemplate>
+													</ItemsControl.ItemsPanel>
+													<ItemsControl.ItemTemplate>
+														<DataTemplate>
+															<Button Classes="flagopt" Classes.selected="{Binding IsSelected}"
+																	Content="{Binding Label}" Command="{Binding ToggleCommand}"
+																	IsEnabled="{Binding CanToggle}" ToolTip.Tip="{Binding Tooltip}" />
+														</DataTemplate>
+													</ItemsControl.ItemTemplate>
+												</ItemsControl>
+											</StackPanel>
+										</Border>
+									</StackPanel>
+								</Border>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
 
-    <!-- Shift results -->
-    <ScrollViewer Grid.Row="1" IsVisible="{Binding IsReviewing}"
-                  HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-      <StackPanel Margin="18,14,18,22" Spacing="10">
-        <TextBlock Text="{Binding ResultTitle}" FontSize="22" FontWeight="Bold" />
-        <TextBlock Text="{Binding ResultScoreText}" FontSize="16" />
+					<TextBlock IsVisible="{Binding IsEmpty}" Text="No orders match this filter." Foreground="#555555" Margin="0,8" />
+				</StackPanel>
+			</ScrollViewer>
+		</Grid>
 
-        <ItemsControl ItemsSource="{Binding ResultItems}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate>
-              <Border BorderBrush="#808080" BorderThickness="1" Padding="12,8" Margin="0,0,0,8">
-                <StackPanel Spacing="3">
-                  <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock><Run Text="{Binding Label}" FontWeight="Bold" /><Run Text="  " /><Run Text="{Binding Kind}" Foreground="#555555" /></TextBlock>
-                    <TextBlock Grid.Column="1" Text="{Binding RatingText}" FontWeight="Bold"
-                               Classes.best="{Binding IsBest}"
-                               Classes.acceptable="{Binding IsAcceptable}"
-                               Classes.unsafe="{Binding IsUnsafe}" />
-                  </Grid>
-                  <TextBlock Text="{Binding YourAction}" Foreground="#333333" TextWrapping="Wrap" />
-                  <TextBlock Text="{Binding Correction}" IsVisible="{Binding HasCorrection}"
-                             TextWrapping="Wrap" Margin="0,4,0,0" />
-                </StackPanel>
-              </Border>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+		<!-- Working: the side-by-side check of one order -->
+		<ScrollViewer Grid.Row="2" IsVisible="{Binding IsCheckVisible}"
+					  HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+			<StackPanel Margin="18,12,18,22" Spacing="10">
+				<Button Content="Back to orders" Command="{Binding Check.BackCommand}"
+						HorizontalAlignment="Left" Padding="18,5" />
 
-        <Button Classes="default" Content="{Binding ContinueText}" Command="{Binding ContinueCommand}"
-                HorizontalAlignment="Left" Padding="20,8" FontWeight="Bold" />
-      </StackPanel>
-    </ScrollViewer>
+				<TextBlock Text="{Binding Check.Title}" FontSize="22" FontWeight="Bold" />
+				<TextBlock Text="{Binding Check.Subtitle}" Foreground="#555555" TextWrapping="Wrap" />
 
-    <!-- End of the run -->
-    <ScrollViewer Grid.Row="1" IsVisible="{Binding IsComplete}"
-                  HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-      <StackPanel Margin="18,14,18,22" Spacing="8">
-        <TextBlock Text="Week complete" FontSize="22" FontWeight="Bold" />
-        <TextBlock Text="{Binding FinalScoreText}" FontSize="18" />
-        <ItemsControl ItemsSource="{Binding ShiftScoreLines}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate>
-              <TextBlock Text="{Binding}" Margin="0,0,0,3" />
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-        <TextBlock Text="Log out and log in again to start a new run."
-                   Foreground="#555555" Margin="0,8,0,0" TextWrapping="Wrap" />
-      </StackPanel>
-    </ScrollViewer>
-  </Grid>
+				<!-- Was the order number found in the inventory? -->
+				<Border IsVisible="{Binding Check.EntryFound}" Background="#E3F1E3" BorderBrush="#808080"
+						BorderThickness="1" Padding="10,6">
+					<TextBlock Text="{Binding Check.Summary}" FontWeight="Bold" Foreground="#006000" TextWrapping="Wrap" />
+				</Border>
+				<Border IsVisible="{Binding !Check.EntryFound}" Background="#F6DEDE" BorderBrush="#808080"
+						BorderThickness="1" Padding="10,6">
+					<TextBlock Text="{Binding Check.Summary}" FontWeight="Bold" Foreground="#B00000" TextWrapping="Wrap" />
+				</Border>
+
+				<!-- Order on the left, inventory record on the right -->
+				<Border Background="#C0C0C0" Padding="10,5">
+					<Grid ColumnDefinitions="150,*,*">
+						<TextBlock Grid.Column="0" Text="Compare" FontWeight="Bold" />
+						<TextBlock Grid.Column="1" Text="The order request" FontWeight="Bold" />
+						<TextBlock Grid.Column="2" Text="The inventory record" FontWeight="Bold" />
+					</Grid>
+				</Border>
+				<ItemsControl ItemsSource="{Binding Check.Rows}">
+					<ItemsControl.ItemTemplate>
+						<DataTemplate>
+							<Border BorderBrush="#C0C0C0" BorderThickness="0,0,0,1" Padding="10,7">
+								<Grid ColumnDefinitions="150,*,*">
+									<TextBlock Grid.Column="0" Text="{Binding Label}" Foreground="#555555" />
+									<TextBlock Grid.Column="1" Text="{Binding OrderValue}" TextWrapping="Wrap" Margin="0,0,10,0" />
+									<TextBlock Grid.Column="2" Text="{Binding EntryValue}" TextWrapping="Wrap" />
+								</Grid>
+							</Border>
+						</DataTemplate>
+					</ItemsControl.ItemTemplate>
+				</ItemsControl>
+
+				<!-- Decide and flag without leaving the screen -->
+				<Border Background="#F4F4F4" BorderBrush="#808080" BorderThickness="1" Padding="14,10" Margin="0,6,0,0">
+					<StackPanel Spacing="8">
+						<StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding Check.Row.Order.CanDecide}">
+							<Button Classes="default" Content="Accept" Command="{Binding Check.Row.AcceptCommand}" Padding="22,6" />
+							<Button Content="Deny" Command="{Binding Check.Row.DenyCommand}" Padding="22,6" />
+						</StackPanel>
+
+						<TextBlock Text="Flag a problem (optional). Pick every reason that applies." FontWeight="Bold" TextWrapping="Wrap" />
+						<ItemsControl ItemsSource="{Binding Check.Row.FlagOptions}">
+							<ItemsControl.ItemsPanel>
+								<ItemsPanelTemplate>
+									<WrapPanel />
+								</ItemsPanelTemplate>
+							</ItemsControl.ItemsPanel>
+							<ItemsControl.ItemTemplate>
+								<DataTemplate>
+									<Button Classes="flagopt" Classes.selected="{Binding IsSelected}"
+											Content="{Binding Label}" Command="{Binding ToggleCommand}"
+											IsEnabled="{Binding CanToggle}" ToolTip.Tip="{Binding Tooltip}" />
+								</DataTemplate>
+							</ItemsControl.ItemTemplate>
+						</ItemsControl>
+					</StackPanel>
+				</Border>
+			</StackPanel>
+		</ScrollViewer>
+
+		<!-- Shift results -->
+		<ScrollViewer Grid.Row="2" IsVisible="{Binding IsReviewing}"
+					  HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+			<StackPanel Margin="18,14,18,22" Spacing="10">
+				<TextBlock Text="{Binding ResultTitle}" FontSize="22" FontWeight="Bold" />
+				<TextBlock Text="{Binding ResultScoreText}" FontSize="16" />
+
+				<ItemsControl ItemsSource="{Binding ResultItems}">
+					<ItemsControl.ItemTemplate>
+						<DataTemplate>
+							<Border BorderBrush="#808080" BorderThickness="1" Padding="12,8" Margin="0,0,0,8">
+								<StackPanel Spacing="3">
+									<Grid ColumnDefinitions="*,Auto">
+										<TextBlock>
+											<Run Text="{Binding Label}" FontWeight="Bold" />
+											<Run Text="  " />
+											<Run Text="{Binding Kind}" Foreground="#555555" />
+										</TextBlock>
+										<TextBlock Grid.Column="1" Text="{Binding RatingText}" FontWeight="Bold"
+												   Classes.best="{Binding IsBest}"
+												   Classes.acceptable="{Binding IsAcceptable}"
+												   Classes.unsafe="{Binding IsUnsafe}" />
+									</Grid>
+									<TextBlock Text="{Binding YourAction}" Foreground="#333333" TextWrapping="Wrap" />
+									<TextBlock Text="{Binding Correction}" IsVisible="{Binding HasCorrection}"
+											   TextWrapping="Wrap" Margin="0,4,0,0" />
+								</StackPanel>
+							</Border>
+						</DataTemplate>
+					</ItemsControl.ItemTemplate>
+				</ItemsControl>
+
+				<Button Classes="default" Content="{Binding ContinueText}" Command="{Binding ContinueCommand}"
+						HorizontalAlignment="Left" Padding="20,8" FontWeight="Bold" />
+			</StackPanel>
+		</ScrollViewer>
+
+		<!-- End of the run -->
+		<ScrollViewer Grid.Row="2" IsVisible="{Binding IsComplete}"
+					  HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+			<StackPanel Margin="18,14,18,22" Spacing="8">
+				<TextBlock Text="Week complete" FontSize="22" FontWeight="Bold" />
+				<TextBlock Text="{Binding FinalScoreText}" FontSize="18" />
+				<ItemsControl ItemsSource="{Binding ShiftScoreLines}">
+					<ItemsControl.ItemTemplate>
+						<DataTemplate>
+							<TextBlock Text="{Binding}" Margin="0,0,0,3" />
+						</DataTemplate>
+					</ItemsControl.ItemTemplate>
+				</ItemsControl>
+				<TextBlock Text="Log out and log in again to start a new run."
+						   Foreground="#555555" Margin="0,8,0,0" TextWrapping="Wrap" />
+			</StackPanel>
+		</ScrollViewer>
+	</Grid>
 </UserControl>

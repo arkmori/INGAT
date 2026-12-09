@@ -6,8 +6,11 @@ using Ingat.Domain.Enums;
 
 namespace Ingat.App.ViewModels.Game.Pages;
 
+/// <summary>One line of the Shift 1 walkthrough. The current one is shown in bold.</summary>
+public sealed record TutorialStepItem(string Text, bool IsCurrent);
+
 /// <summary>
-/// The Orders page: order requests that wait for a decision. The player compares them with the Inventory tab,
+/// The Orders page: order requests that wait for a decision. The player checks each one against the inventory,
 /// accepts or denies, optionally flags, and ends the shift. All rules live in <see cref="LogisticsRunService"/>.
 /// </summary>
 public sealed class OrdersPageViewModel : PageViewModelBase, IDisposable
@@ -18,6 +21,7 @@ public sealed class OrdersPageViewModel : PageViewModelBase, IDisposable
     private readonly RelayCommand _endShiftCommand;
     private readonly Dictionary<string, OrderRowViewModel> _rowsById = new();
     private string _filter = All;
+    private OrderCheckViewModel? _check;
 
     public OrdersPageViewModel(LogisticsRunService logistics) : base("Orders")
     {
@@ -50,6 +54,53 @@ public sealed class OrdersPageViewModel : PageViewModelBase, IDisposable
     public bool IsAcceptedSelected => _filter == Accepted;
     public bool IsDeniedSelected => _filter == Denied;
 
+    // The side-by-side check of one order. Null while the player is looking at the list.
+    public OrderCheckViewModel? Check
+    {
+        get => _check;
+        private set
+        {
+            if (SetProperty(ref _check, value)) NotifyScreen();
+        }
+    }
+
+    public bool IsChecking => Check is not null;
+    public bool IsListVisible => IsWorking && !IsChecking;
+    public bool IsCheckVisible => IsWorking && IsChecking;
+
+    // Flag reasons the player meets for the first time in this shift
+    public string NewReasonsText
+    {
+        get
+        {
+            var labels = _logistics.NewFlagReasons.Select(f => f.Label).ToList();
+            return labels.Count == 0 ? "" : $"New flag reasons this shift: {string.Join(", ", labels)}.";
+        }
+    }
+
+    public bool HasNewReasons => IsWorking && NewReasonsText.Length > 0;
+
+    // Mane-san's walkthrough in Shift 1. The step in bold follows what the player is doing.
+    public bool IsTutorialVisible => IsWorking && _logistics.CurrentShift == 1;
+
+    public IReadOnlyList<TutorialStepItem> TutorialSteps
+    {
+        get
+        {
+            string first = Rows.FirstOrDefault(r => r.Order.CanDecide)?.Order.OrderNumber ?? "the first order";
+            int current = IsChecking
+                ? 2
+                : Rows.Any(r => r.Order.DecidedInShift == _logistics.CurrentShift) ? 3 : 1;
+
+            return new[]
+            {
+                new TutorialStepItem($"1. Pick an order and click Check in inventory. Start with {first}.", current == 1),
+                new TutorialStepItem("2. Read both columns: the order is on the left, the warehouse record is on the right. If every row agrees, click Accept.", current == 2),
+                new TutorialStepItem("3. If a row is different, or the order is missing, click Deny and flag the reason. Decide every order, then click End shift.", current == 3),
+            };
+        }
+    }
+
     // Shift results, shown after End shift and before the lists update
     public ShiftResultDto? Result => IsReviewing ? _logistics.LastResult : null;
     public string ResultTitle => Result is null ? "" : $"Shift {Result.Shift} results";
@@ -70,6 +121,7 @@ public sealed class OrdersPageViewModel : PageViewModelBase, IDisposable
     public override void Refresh()
     {
         _filter = All;
+        _check = null;
         foreach (var row in _rowsById.Values)
         {
             row.IsDetailsOpen = false;
@@ -88,12 +140,35 @@ public sealed class OrdersPageViewModel : PageViewModelBase, IDisposable
         Reload();
     }
 
-    private void Decide(OrderRowViewModel row, bool accept) => _logistics.Decide(row.Order.Id, accept);
+    // A decision made in the check screen takes the player back to the list
+    private void Decide(OrderRowViewModel row, bool accept)
+    {
+        if (_logistics.Decide(row.Order.Id, accept) && ReferenceEquals(Check?.Row, row))
+            Check = null;
+    }
 
     private void Flag(OrderRowViewModel row, FlagReason reason) => _logistics.ToggleFlag(RecordKind.Order, row.Order.Id, reason);
 
+    private void OpenCheck(OrderRowViewModel row)
+    {
+        var comparison = _logistics.CompareOrder(row.Order.Id);
+        if (comparison is not null) Check = new OrderCheckViewModel(row, comparison, () => Check = null);
+    }
+
+    private void NotifyScreen()
+    {
+        foreach (var name in new[]
+        {
+            nameof(IsChecking), nameof(IsListVisible), nameof(IsCheckVisible), nameof(TutorialSteps)
+        })
+            OnPropertyChanged(name);
+    }
+
     private void Reload()
     {
+        // The check screen only exists while the player is working
+        if (_logistics.Phase != RunPhase.Working) _check = null;
+
         OrderStatus? status = _filter switch
         {
             Pending => OrderStatus.PendingReview,
@@ -102,12 +177,13 @@ public sealed class OrdersPageViewModel : PageViewModelBase, IDisposable
             _ => null
         };
 
+        int shift = _logistics.CurrentShift;
         var orders = _logistics.GetOrders(status);
         var rows = new List<OrderRowViewModel>();
         foreach (var order in orders)
         {
-            if (_rowsById.TryGetValue(order.Id, out var row)) row.Update(order);
-            else _rowsById[order.Id] = row = new OrderRowViewModel(order, Decide, Flag);
+            if (_rowsById.TryGetValue(order.Id, out var row)) row.Update(order, shift);
+            else _rowsById[order.Id] = row = new OrderRowViewModel(order, shift, Decide, Flag, OpenCheck);
             rows.Add(row);
         }
 
@@ -119,6 +195,8 @@ public sealed class OrdersPageViewModel : PageViewModelBase, IDisposable
         {
             nameof(ShiftLabel), nameof(PendingText), nameof(IsWorking), nameof(IsReviewing), nameof(IsComplete), nameof(IsEmpty),
             nameof(IsAllSelected), nameof(IsPendingSelected), nameof(IsAcceptedSelected), nameof(IsDeniedSelected),
+            nameof(Check), nameof(IsChecking), nameof(IsListVisible), nameof(IsCheckVisible),
+            nameof(NewReasonsText), nameof(HasNewReasons), nameof(IsTutorialVisible), nameof(TutorialSteps),
             nameof(Result), nameof(ResultTitle), nameof(ResultScoreText), nameof(ResultItems), nameof(ContinueText),
             nameof(FinalScoreText), nameof(ShiftScoreLines)
         })

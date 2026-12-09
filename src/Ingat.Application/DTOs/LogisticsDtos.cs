@@ -108,6 +108,17 @@ public sealed record OrderDto(
     public bool IsPending => Status == OrderStatus.PendingReview;
 }
 
+/// <summary>One row of the side-by-side check: the same thing on the order and on the inventory record.</summary>
+public sealed record ComparisonRowDto(string Label, string OrderValue, string EntryValue);
+
+/// <summary>An order next to the inventory entry that has its order number (if there is one).</summary>
+public sealed record OrderComparisonDto(
+    OrderDto Order,
+    bool EntryFound,
+    string? EntryId,
+    string Summary,
+    IReadOnlyList<ComparisonRowDto> Rows);
+
 public sealed record ScoredItemDto(
     string Label, string Kind, string YourAction, Rating Rating, string? Correction)
 {
