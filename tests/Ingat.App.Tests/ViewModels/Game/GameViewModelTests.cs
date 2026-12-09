@@ -1,6 +1,7 @@
 ﻿using Ingat.App.ViewModels.Game;
 using Ingat.App.ViewModels.Game.Pages;
 using Ingat.Application.Services;
+using Ingat.Infrastructure.Data.Seed;
 using Ingat.Infrastructure.Repositories;
 using Xunit;
 
@@ -11,7 +12,8 @@ public class GameViewModelTests
     private const string StrongPassword = "Secret123!";
 
     private static GameViewModel Create() =>
-        new(new AccountService(new InMemoryAccountRepository(), new Pbkdf2PasswordHasher(1000)));
+        new(new AccountService(new InMemoryAccountRepository(), new Pbkdf2PasswordHasher(1000)),
+            new LogisticsRunService(new InMemoryLogisticsSeed()));
 
     // Creates the account through the screens and returns to the login screen
     private static async Task<LoginViewModel> RegisterAsync(GameViewModel game, string username, string password)

@@ -44,4 +44,41 @@
     <Setter Property="Margin" Value="0,0,2,0" />
   </Style>
 
+  <!-- View switcher buttons (Entries / Stock summary, order filters) -->
+  <Style Selector="Button.viewtab">
+    <Setter Property="Padding" Value="14,5" />
+    <Setter Property="Margin" Value="0,0,6,0" />
+  </Style>
+  <Style Selector="Button.viewtab.selected /template/ Border#Bevel">
+    <Setter Property="BoxShadow" Value="inset 1 1 0 0 #000000, inset -1 -1 0 0 #FFFFFF, inset 2 2 0 0 #808080, inset -2 -2 0 0 #DFDFDF" />
+    <Setter Property="Background" Value="#E0E0E0" />
+  </Style>
+  <Style Selector="Button.viewtab.selected">
+    <Setter Property="FontWeight" Value="Bold" />
+  </Style>
+
+  <!-- Flag reason buttons: navy when the flag is set -->
+  <Style Selector="Button.flagopt">
+    <Setter Property="Padding" Value="10,4" />
+    <Setter Property="Margin" Value="0,0,6,6" />
+  </Style>
+  <Style Selector="Button.flagopt.selected /template/ Border#Bevel">
+    <Setter Property="Background" Value="#000080" />
+  </Style>
+  <Style Selector="Button.flagopt.selected /template/ ContentPresenter#Presenter">
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+
+  <!-- Ratings and order status text -->
+  <Style Selector="TextBlock.best"><Setter Property="Foreground" Value="#006000" /></Style>
+  <Style Selector="TextBlock.acceptable"><Setter Property="Foreground" Value="#8A5A00" /></Style>
+  <Style Selector="TextBlock.unsafe"><Setter Property="Foreground" Value="#B00000" /></Style>
+  <Style Selector="TextBlock.pending"><Setter Property="Foreground" Value="#8A5A00" /></Style>
+  <Style Selector="TextBlock.accepted"><Setter Property="Foreground" Value="#006000" /></Style>
+  <Style Selector="TextBlock.denied"><Setter Property="Foreground" Value="#B00000" /></Style>
+  <Style Selector="TextBlock.warn">
+    <Setter Property="Foreground" Value="#8A5A00" />
+    <Setter Property="FontWeight" Value="Bold" />
+  </Style>
+
 </Styles>

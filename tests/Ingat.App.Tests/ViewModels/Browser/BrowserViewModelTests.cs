@@ -1,6 +1,8 @@
 ﻿using Ingat.App.Services;
 using Ingat.App.ViewModels.Browser;
 using Ingat.App.ViewModels.Windows;
+using Ingat.Application.Services;
+using Ingat.Infrastructure.Data.Seed;
 using Xunit;
 
 namespace Ingat.App.Tests.ViewModels.Browser;
@@ -8,7 +10,8 @@ namespace Ingat.App.Tests.ViewModels.Browser;
 public class BrowserViewModelTests
 {
     private static BrowserViewModel Create() =>
-        new(new TextWindowViewModel("System", new[] { "placeholder" }), new EmailViewModel(new NoteService()));
+        new(new TextWindowViewModel("System", new[] { "placeholder" }), new EmailViewModel(new NoteService()),
+            new LogisticsRunService(new InMemoryLogisticsSeed()));
 
     [Fact]
     public void Startup_HasIngatAndEmailsTabs_WithIngatActive()

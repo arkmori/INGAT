@@ -2,6 +2,7 @@
 using Ingat.App.ViewModels.Browser;
 using Ingat.App.ViewModels.Game;
 using Ingat.Application.Services;
+using Ingat.Infrastructure.Data.Seed;
 using Ingat.Infrastructure.Repositories;
 using Xunit;
 
@@ -16,9 +17,10 @@ public class BrowserNavigationTests
     private static Setup Create()
     {
         var accounts = new AccountService(new InMemoryAccountRepository(), new Pbkdf2PasswordHasher(1000));
-        var game = new GameViewModel(accounts);
+        var logistics = new LogisticsRunService(new InMemoryLogisticsSeed());
+        var game = new GameViewModel(accounts, logistics);
         var email = new EmailViewModel(new NoteService());
-        return new Setup(new BrowserViewModel(game, email), game, email);
+        return new Setup(new BrowserViewModel(game, email, logistics), game, email);
     }
 
     // Creates an account through the screens and logs in
@@ -228,13 +230,13 @@ public class BrowserNavigationTests
     }
 
     [Fact]
-    public void Refresh_IsLockedOnTheInventoryTab_AndUnlockedOnTheOthers()
+    public void Refresh_IsAvailableOnEveryTab()
     {
         var s = Create();
         Assert.True(s.Browser.RefreshCommand.CanExecute(null));
 
         s.Browser.OpenInventoryCommand.Execute(null);
-        Assert.False(s.Browser.RefreshCommand.CanExecute(null));
+        Assert.True(s.Browser.RefreshCommand.CanExecute(null));
 
         s.Browser.Tabs[0].SelectCommand.Execute(null);
         Assert.True(s.Browser.RefreshCommand.CanExecute(null));

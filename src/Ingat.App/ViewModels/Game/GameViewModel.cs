@@ -8,12 +8,14 @@ namespace Ingat.App.ViewModels.Game;
 public sealed class GameViewModel : ViewModelBase, IBrowserPage
 {
     private readonly AccountService _accounts;
+    private readonly LogisticsRunService _logistics;
     private readonly Stack<ViewModelBase> _back = new();
     private ViewModelBase _currentScreen;
 
-    public GameViewModel(AccountService accounts)
+    public GameViewModel(AccountService accounts, LogisticsRunService logistics)
     {
         _accounts = accounts;
+        _logistics = logistics;
         _currentScreen = NewLoginScreen("", "");
     }
 
@@ -46,6 +48,8 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage
     // Login is the first view, so showing it clears the history
     private void ShowLogin(string username = "", string infoMessage = "")
     {
+        // Leaving the main screen: its pages stop listening to the run
+        (CurrentScreen as IDisposable)?.Dispose();
         _back.Clear();
         CurrentScreen = NewLoginScreen(username, infoMessage);
         Navigated?.Invoke(PageNavigationKind.Reset);
@@ -64,7 +68,9 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage
     // Home is the first view after login, so showing the main screen clears the history
     private void ShowMain(AccountDto account)
     {
-        var shell = new MainShellViewModel(account, () => ShowLogin());
+        // Every login starts a new run at the opening state of Shift 1
+        _logistics.Reset();
+        var shell = new MainShellViewModel(account, _logistics, () => ShowLogin());
         shell.Navigated += kind => Navigated?.Invoke(kind);
 
         _back.Clear();

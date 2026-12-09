@@ -1,5 +1,6 @@
 ﻿using System.Collections.ObjectModel;
 using System.Windows.Input;
+using Ingat.Application.Services;
 
 namespace Ingat.App.ViewModels.Browser;
 
@@ -15,14 +16,16 @@ public sealed class BrowserViewModel : ViewModelBase
     // Page: the tab moved to a new screen. TabSwitch: the player left this tab for another one.
     private sealed record HistoryStep(StepKind Kind, BrowserTabViewModel Tab);
 
+    private readonly LogisticsRunService _logistics;
     private readonly List<HistoryStep> _history = new();
     private readonly RelayCommand _backCommand;
     private readonly RelayCommand _refreshCommand;
     private BrowserTabViewModel? _activeTab;
     private bool _isNewTabMenuOpen;
 
-    public BrowserViewModel(ViewModelBase systemPage, ViewModelBase emailPage)
+    public BrowserViewModel(ViewModelBase systemPage, ViewModelBase emailPage, LogisticsRunService logistics)
     {
+        _logistics = logistics;
         Tabs = new ObservableCollection<BrowserTabViewModel>();
         ToggleNewTabMenuCommand = new RelayCommand(() => IsNewTabMenuOpen = !IsNewTabMenuOpen);
         OpenInventoryCommand = new RelayCommand(OpenInventory);
@@ -149,6 +152,7 @@ public sealed class BrowserViewModel : ViewModelBase
 
         bool wasActive = ReferenceEquals(tab, ActiveTab);
         Tabs.Remove(tab);
+        (tab.Content as IDisposable)?.Dispose();
         _history.RemoveAll(s => ReferenceEquals(s.Tab, tab));
 
         // If the closed tab was in front, return to the tab the player came from, or its neighbour
@@ -178,7 +182,7 @@ public sealed class BrowserViewModel : ViewModelBase
     {
         var existing = Tabs.FirstOrDefault(t => t.Key == InventoryKey);
         if (existing is null)
-            existing = AddTab(InventoryKey, "Inventory", "https://ingat.inventory.com", new InventoryViewModel(), true);
+            existing = AddTab(InventoryKey, "Inventory", "https://ingat.inventory.com", new InventoryViewModel(_logistics), true);
 
         SelectTab(existing);
     }

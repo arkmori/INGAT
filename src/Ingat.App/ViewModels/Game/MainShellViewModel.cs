@@ -2,25 +2,30 @@
 using Ingat.App.ViewModels.Browser;
 using Ingat.App.ViewModels.Game.Pages;
 using Ingat.Application.DTOs;
+using Ingat.Application.Services;
 
 namespace Ingat.App.ViewModels.Game;
 
 /// <summary>The main screen after login: sidebar, page area and status bar.</summary>
-public sealed class MainShellViewModel : ViewModelBase, IBrowserPage
+public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposable
 {
+    private readonly LogisticsRunService _logistics;
+    private readonly OrdersPageViewModel _orders;
     private readonly Stack<NavItemViewModel> _back = new();
     private NavItemViewModel _currentItem;
     private PageViewModelBase _currentPage;
 
-    public MainShellViewModel(AccountDto account, Action onLogout)
+    public MainShellViewModel(AccountDto account, LogisticsRunService logistics, Action onLogout)
     {
         Account = account;
+        _logistics = logistics;
+        _orders = new OrdersPageViewModel(logistics);
 
         NavItems = new[]
         {
             new NavItemViewModel(new HomePageViewModel(), "start.png", Select),
             new NavItemViewModel(new TicketsPageViewModel(), "readme.png", Select),
-            new NavItemViewModel(new OrdersPageViewModel(), "programs.png", Select),
+            new NavItemViewModel(_orders, "programs.png", Select),
             new NavItemViewModel(new LogsReportsPageViewModel(), "history.png", Select),
         };
 
@@ -30,19 +35,30 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage
         _currentItem = NavItems[0];
         _currentPage = _currentItem.Page;
         _currentItem.IsSelected = true;
+
+        _logistics.Changed += OnLogisticsChanged;
     }
 
     public event Action<PageNavigationKind>? Navigated;
 
     public AccountDto Account { get; }
     public string Username => Account.Username;
-    public string StatusText => "Ready";
+    // The status bar shows where the player is in the week
+    public string StatusText => _logistics.ShiftLabel;
 
     public IReadOnlyList<NavItemViewModel> NavItems { get; }
 
     public PageViewModelBase CurrentPage { get => _currentPage; private set => SetProperty(ref _currentPage, value); }
 
     public ICommand LogoutCommand { get; }
+
+    public void Dispose()
+    {
+        _logistics.Changed -= OnLogisticsChanged;
+        _orders.Dispose();
+    }
+
+    private void OnLogisticsChanged() => OnPropertyChanged(nameof(StatusText));
 
     // Returns to the page the player was on before
     public void GoBack()

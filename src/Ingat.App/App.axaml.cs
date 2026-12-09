@@ -6,6 +6,7 @@ using Ingat.App.ViewModels.Desktop;
 using Ingat.App.Views.Desktop;
 using Ingat.Application.Interfaces;
 using Ingat.Application.Services;
+using Ingat.Infrastructure.Data.Seed;
 using Ingat.Infrastructure.Repositories;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -41,6 +42,10 @@ public partial class App : global::Avalonia.Application
         services.AddSingleton<IAccountRepository, InMemoryAccountRepository>();
         services.AddSingleton<IPasswordHasher>(_ => new Pbkdf2PasswordHasher());
         services.AddSingleton<AccountService>();
+
+        // Goodman Logistic inventory and orders: read-only seed data plus the player's run
+        services.AddSingleton<ILogisticsSeed, InMemoryLogisticsSeed>();
+        services.AddSingleton<LogisticsRunService>();
 
         services.AddSingleton<WindowManagerService>();
         services.AddSingleton<NoteService>();

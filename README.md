@@ -49,6 +49,19 @@ Cursors/    RetroCursors     Converters/  AssetImageConverter
 - Scenarios are read-only during gameplay (seeded at startup, idempotent).
 - `Ingat.Application` is also a C# namespace: in `Ingat.App` code, write `global::Avalonia.Application` when you mean Avalonia's type.
 
+## Goodman Logistic (inventory and orders)
+Source of truth: `goodman-logistic-inventory-context.md`. What the player sees is a pure function of the seed data and the shift number.
+```
+Ingat.Domain          Direction/EntryStatus/FlagReason enums, InventoryEntry (one state per shift), OrderRequest + hidden OrderTruth, FlagCatalog
+Ingat.Application     ILogisticsSeed, InventoryProjection (entries, stock summary, history), LogisticsRunService (shift, decisions, flags, scoring)
+Ingat.Infrastructure  InMemoryLogisticsSeed (14 entries, 14 orders + 4 earlier, 5 inventory checks) - swap for SQLite later
+Ingat.App             InventoryViewModel/View (Inventory tab), OrdersPageViewModel/OrderRowViewModel/View (Orders page)
+```
+- Orders page: Accept, Deny, Flag, Details per order; **End shift** unlocks once every pending order has a decision; shift results show corrections; **Continue** updates the lists.
+- Inventory tab: filters (dropdowns), stock summary, entry details with change history, masked partner contact, flag buttons.
+- Scoring: Best 2 / Acceptable 1 / Unsafe 0, 38 points over 5 shifts. Decisions and flags never change the inventory.
+- Every login starts a new run at Shift 1 (no persistence yet).
+
 ## Phase status
 - [x] Phase 1: retro desktop shell + layered solution structure
 - [ ] Phase 2: Domain entities, IngatDbContext, ScenarioSeedAndTriggerService (idempotent seed + validation)

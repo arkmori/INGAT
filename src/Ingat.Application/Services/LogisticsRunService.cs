@@ -1,0 +1,289 @@
+using Ingat.Application.DTOs;
+using Ingat.Application.Interfaces;
+using Ingat.Application.Validation;
+using Ingat.Domain.Entities;
+using Ingat.Domain.Enums;
+using Ingat.Domain.ValueObjects;
+
+namespace Ingat.Application.Services;
+
+/// <summary>
+/// One run of the logistics part of the game: the current shift, the player's decisions and flags, and scoring.
+/// Decisions and flags are kept here, separate from the seed data, and never change the inventory (rule R8).
+/// </summary>
+public sealed class LogisticsRunService
+{
+    public const string AllDirections = "All directions";
+    public const string AllStatuses = "All statuses";
+    public const string AllWarehouses = "All warehouses";
+    public const string AllCounterparties = "All counterparties";
+
+    private static readonly string[] Weekdays = { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday" };
+
+    private sealed record Decision(bool Accepted, int Shift);
+    private sealed record FlagRecord(RecordKind Kind, string RecordId, FlagReason Reason, int Shift);
+
+    private readonly ILogisticsSeed _seed;
+    private readonly InventoryProjection _inventory;
+    private readonly Dictionary<string, Decision> _decisions = new();
+    private readonly List<FlagRecord> _flags = new();
+    private readonly List<ShiftResultDto> _results = new();
+
+    public LogisticsRunService(ILogisticsSeed seed)
+    {
+        _seed = seed;
+        _inventory = new InventoryProjection(seed);
+        CurrentShift = 1;
+    }
+
+    /// <summary>Raised after anything the pages show has changed.</summary>
+    public event Action? Changed;
+
+    public int CurrentShift { get; private set; }
+    public int LastShift => _seed.LastShift;
+    public RunPhase Phase { get; private set; } = RunPhase.Working;
+
+    public string ShiftLabel
+    {
+        get
+        {
+            if (Phase == RunPhase.Complete) return "Run complete";
+            var day = Weekdays[Math.Min(CurrentShift - 1, Weekdays.Length - 1)];
+            return $"Shift {CurrentShift} of {LastShift} - {day}";
+        }
+    }
+
+    /// <summary>Starts a new run at the opening state of Shift 1.</summary>
+    public void Reset()
+    {
+        _decisions.Clear();
+        _flags.Clear();
+        _results.Clear();
+        CurrentShift = 1;
+        Phase = RunPhase.Working;
+        Changed?.Invoke();
+    }
+
+    // ---------- Orders ----------
+
+    /// <summary>Orders visible now (earlier accepted ones and everything received up to this shift), newest shift first.</summary>
+    public IReadOnlyList<OrderDto> GetOrders(OrderStatus? status = null) =>
+        _seed.Orders
+            .Select((o, index) => (o, index))
+            .Where(x => x.o.ReceivedShift <= CurrentShift)
+            .OrderByDescending(x => x.o.ReceivedShift)
+            .ThenBy(x => x.index)
+            .Select(x => ToDto(x.o))
+            .Where(o => status is null || o.Status == status)
+            .ToList();
+
+    public int PendingCount => _seed.Orders.Count(o => IsDecidable(o) && !_decisions.ContainsKey(o.Id));
+
+    public bool CanEndShift => Phase == RunPhase.Working && PendingCount == 0;
+
+    /// <summary>Accept or deny a pending order. A decision is final (rule R9).</summary>
+    public bool Decide(string orderId, bool accept)
+    {
+        var order = _seed.Orders.FirstOrDefault(o => o.Id == orderId);
+        if (Phase != RunPhase.Working || order is null || !IsDecidable(order) || _decisions.ContainsKey(orderId)) return false;
+
+        _decisions[orderId] = new Decision(accept, CurrentShift);
+        Changed?.Invoke();
+        return true;
+    }
+
+    // ---------- Inventory ----------
+
+    public IReadOnlyList<InventoryEntryDto> GetEntries(InventoryFilter? filter = null)
+    {
+        filter ??= InventoryFilter.None;
+        return _inventory.ActiveEntries(CurrentShift)
+            .Select(WithFlags)
+            .Where(e => Matches(filter, e))
+            .ToList();
+    }
+
+    public InventoryEntryDto? FindEntry(string entryId)
+    {
+        var entry = _inventory.Find(entryId, CurrentShift);
+        return entry is null ? null : WithFlags(entry);
+    }
+
+    public IReadOnlyList<StockLineDto> GetStockSummary() => _inventory.StockSummary(CurrentShift);
+
+    public IReadOnlyList<InventoryEntryDto> GetArchivedEntries() => _inventory.ArchivedEntries(CurrentShift);
+
+    public IReadOnlyList<ChangeLineDto> GetChangeHistory() => _inventory.ChangeHistory(CurrentShift);
+
+    public ContactDto GetContact(string partnerName, bool reveal) => _inventory.GetContact(partnerName, reveal);
+
+    public InventoryFilterOptions GetFilterOptions()
+    {
+        var active = _inventory.ActiveEntries(CurrentShift);
+        return new InventoryFilterOptions(
+            new[] { AllDirections, "Inbound", "Outbound" },
+            new[] { AllStatuses }.Concat(active.OrderBy(e => e.Status).Select(e => e.StatusText).Distinct()).ToList(),
+            new[] { AllWarehouses }.Concat(_seed.Warehouses.Select(w => w.Code)).ToList(),
+            new[] { AllCounterparties }.Concat(active.Select(e => e.Counterparty).Distinct().OrderBy(n => n)).ToList());
+    }
+
+    // ---------- Flags ----------
+
+    public IReadOnlyList<FlagStateDto> GetFlags(RecordKind kind, string recordId) =>
+        _flags.Where(f => f.Kind == kind && f.RecordId == recordId)
+              .Select(f => new FlagStateDto(f.Reason, IsLocked(f))).ToList();
+
+    /// <summary>Adds the flag, or removes it if it is already there. Flags are locked once their shift ends (rule R9).</summary>
+    public bool ToggleFlag(RecordKind kind, string recordId, FlagReason reason)
+    {
+        if (Phase != RunPhase.Working || !FlagCatalog.Applies(kind, reason) || !CanFlag(kind, recordId)) return false;
+
+        var existing = _flags.FirstOrDefault(f => f.Kind == kind && f.RecordId == recordId && f.Reason == reason);
+        if (existing is not null)
+        {
+            if (IsLocked(existing)) return false;
+            _flags.Remove(existing);
+        }
+        else
+        {
+            _flags.Add(new FlagRecord(kind, recordId, reason, CurrentShift));
+        }
+
+        Changed?.Invoke();
+        return true;
+    }
+
+    // ---------- Shift flow ----------
+
+    /// <summary>Closes the shift once every pending order has a decision. Returns the shift results; lists refresh on Continue.</summary>
+    public ShiftResultDto? EndShift()
+    {
+        if (!CanEndShift) return null;
+
+        var items = new List<ScoredItemDto>();
+        foreach (var order in _seed.Orders.Where(o => o.ReceivedShift == CurrentShift && o.Truth is not null))
+            items.Add(ScoreOrder(order));
+        foreach (var check in _seed.Checks.Where(c => c.VisibleShift == CurrentShift))
+            items.Add(ScoreCheck(check));
+
+        var result = new ShiftResultDto(CurrentShift, items, CurrentShift == LastShift);
+        _results.Add(result);
+        Phase = RunPhase.ReviewingResults;
+        Changed?.Invoke();
+        return result;
+    }
+
+    public ShiftResultDto? LastResult => _results.Count == 0 ? null : _results[^1];
+
+    /// <summary>After the results: the lists update and the next shift starts, or the run ends.</summary>
+    public void ContinueToNextShift()
+    {
+        if (Phase != RunPhase.ReviewingResults) return;
+
+        if (CurrentShift >= LastShift) Phase = RunPhase.Complete;
+        else
+        {
+            CurrentShift++;
+            Phase = RunPhase.Working;
+        }
+        Changed?.Invoke();
+    }
+
+    public RunSummaryDto Summary =>
+        new(_results.Sum(r => r.Points), _results.Sum(r => r.MaxPoints), _results.ToList());
+
+    // ---------- Scoring (section 8) ----------
+
+    private ScoredItemDto ScoreOrder(OrderRequest order)
+    {
+        var truth = order.Truth!;
+        var decision = _decisions[order.Id];
+        var actual = FlagReasonsOf(RecordKind.Order, order.Id);
+        var expected = truth.Discrepancies.ToHashSet();
+        bool flagsMatch = actual.SetEquals(expected);
+
+        string action = $"{(decision.Accepted ? "Accepted" : "Denied")}; flags: {Describe(actual)}";
+        string flagNote = $"Expected flags: {Describe(expected)}. You flagged: {Describe(actual)}.";
+
+        if (decision.Accepted && !truth.ShouldAccept)
+            return new(order.OrderNumber, "Order", action, Rating.Unsafe,
+                $"This order should have been denied. {truth.Explanation} {flagNote}");
+
+        if (!decision.Accepted && truth.ShouldAccept)
+            return new(order.OrderNumber, "Order", action, Rating.Acceptable,
+                $"This order was legitimate and should have been accepted. Denying a real order blocks real business. {truth.Explanation}");
+
+        return flagsMatch
+            ? new(order.OrderNumber, "Order", action, Rating.Best, null)
+            : new(order.OrderNumber, "Order", action, Rating.Acceptable,
+                $"The decision was right, but the flags were not. {flagNote} {truth.Explanation}");
+    }
+
+    private ScoredItemDto ScoreCheck(InventoryCheck check)
+    {
+        var actual = FlagReasonsOf(RecordKind.InventoryEntry, check.EntryId);
+        var expectedInfo = FlagCatalog.Get(check.ExpectedFlag);
+        string action = $"flags: {Describe(actual)}";
+
+        if (actual.Contains(check.ExpectedFlag))
+            return new(check.EntryId, "Inventory check", action, Rating.Best, null);
+
+        string correction = actual.Count == 0
+            ? $"You did not flag this entry. Expected flag: {expectedInfo.Label}. {check.Condition}"
+            : $"You flagged this entry with a different reason. Expected flag: {expectedInfo.Label}. {check.Condition}";
+        return new(check.EntryId, "Inventory check", action, Rating.Acceptable, correction);
+    }
+
+    // ---------- Helpers ----------
+
+    private bool IsDecidable(OrderRequest o) => !o.IsEarlier && o.ReceivedShift == CurrentShift;
+
+    private bool IsLocked(FlagRecord f) => f.Shift < CurrentShift || Phase != RunPhase.Working;
+
+    private bool CanFlag(RecordKind kind, string recordId) =>
+        kind == RecordKind.Order
+            ? _seed.Orders.Any(o => o.Id == recordId && IsDecidable(o))
+            : _inventory.Find(recordId, CurrentShift) is not null;
+
+    private HashSet<FlagReason> FlagReasonsOf(RecordKind kind, string id) =>
+        _flags.Where(f => f.Kind == kind && f.RecordId == id).Select(f => f.Reason).ToHashSet();
+
+    private static string Describe(IEnumerable<FlagReason> reasons)
+    {
+        var labels = reasons.OrderBy(r => r).Select(r => FlagCatalog.Get(r).Label).ToList();
+        return labels.Count == 0 ? "none" : string.Join(", ", labels);
+    }
+
+    private InventoryEntryDto WithFlags(InventoryEntryDto entry) =>
+        entry with { Flags = GetFlags(RecordKind.InventoryEntry, entry.Id) };
+
+    private static bool Matches(InventoryFilter f, InventoryEntryDto e) =>
+        (IsAll(f.Direction) || e.DirectionText == f.Direction) &&
+        (IsAll(f.Status) || e.StatusText == f.Status) &&
+        (IsAll(f.Warehouse) || e.Warehouse == f.Warehouse) &&
+        (IsAll(f.Counterparty) || e.Counterparty == f.Counterparty) &&
+        (!f.FlaggedOnly || e.IsFlagged);
+
+    private static bool IsAll(string? value) => string.IsNullOrEmpty(value) || value.StartsWith("All ", StringComparison.Ordinal);
+
+    private OrderDto ToDto(OrderRequest o)
+    {
+        OrderStatus status;
+        int? decidedIn = null;
+        if (o.IsEarlier) status = OrderStatus.Accepted;
+        else if (_decisions.TryGetValue(o.Id, out var d))
+        {
+            status = d.Accepted ? OrderStatus.Accepted : OrderStatus.Denied;
+            decidedIn = d.Shift;
+        }
+        else status = OrderStatus.PendingReview;
+
+        bool pending = status == OrderStatus.PendingReview;
+        return new OrderDto(
+            o.Id, o.OrderNumber, o.Type, StatusLabels.Of(o.Type), o.ReceivedShift, o.Company, o.Sku, o.ItemName,
+            $"{o.Quantity:N0} {o.Unit}", Money.Format(o.UnitPriceCentavos), $"{o.ShipFrom} → {o.ShipTo}",
+            o.RequiredByShift, o.Terms, o.ShipmentReference, o.Attachment, status, StatusLabels.Of(status), decidedIn,
+            o.IsEarlier, Phase == RunPhase.Working && pending && IsDecidable(o),
+            Phase == RunPhase.Working && IsDecidable(o), GetFlags(RecordKind.Order, o.Id));
+    }
+}
