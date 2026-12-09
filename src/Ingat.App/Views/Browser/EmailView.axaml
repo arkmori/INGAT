@@ -1,106 +1,110 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="Ingat.App.Views.Browser.EmailView">
-  <Grid ColumnDefinitions="180,*">
+	<Grid ColumnDefinitions="180,*">
 
-    <!-- Folder sidebar -->
-    <Border Grid.Column="0" Background="#C0C0C0" BorderBrush="#808080" BorderThickness="0,0,1,0">
-      <StackPanel Margin="0,14,0,0">
-        <TextBlock Text="INGAT Mail" FontWeight="Bold" FontSize="16" Margin="14,0,14,12" />
-        <ItemsControl ItemsSource="{Binding Folders}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate>
-              <Button Classes="plain folder" Classes.selected="{Binding IsSelected}"
-                      Command="{Binding SelectCommand}">
-                <TextBlock Text="{Binding Name}" />
-              </Button>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-      </StackPanel>
-    </Border>
+		<!-- Folder sidebar -->
+		<Border Grid.Column="0" Background="#C0C0C0" BorderBrush="#808080" BorderThickness="0,0,1,0">
+			<StackPanel Margin="0,14,0,0">
+				<TextBlock Text="INGAT Mail" FontWeight="Bold" FontSize="16" Margin="14,0,14,12" />
+				<ItemsControl ItemsSource="{Binding Folders}">
+					<ItemsControl.ItemTemplate>
+						<DataTemplate>
+							<Button Classes="plain folder" Classes.selected="{Binding IsSelected}"
+									Command="{Binding SelectCommand}">
+								<TextBlock Text="{Binding Name}" />
+							</Button>
+						</DataTemplate>
+					</ItemsControl.ItemTemplate>
+				</ItemsControl>
+			</StackPanel>
+		</Border>
 
-    <!-- Main body -->
-    <Grid Grid.Column="1" RowDefinitions="Auto,*">
+		<!-- Main body -->
+		<Grid Grid.Column="1" RowDefinitions="Auto,*">
 
-      <Border Grid.Row="0" BorderBrush="#C0C0C0" BorderThickness="0,0,0,1" Padding="18,12">
-        <TextBlock Text="{Binding SelectedFolder.Name}" FontSize="20" FontWeight="Bold" />
-      </Border>
+			<Border Grid.Row="0" BorderBrush="#C0C0C0" BorderThickness="0,0,0,1" Padding="18,12">
+				<TextBlock Text="{Binding SelectedFolder.Name}" FontSize="20" FontWeight="Bold" />
+			</Border>
 
-      <!-- Message list -->
-      <Grid Grid.Row="1" IsVisible="{Binding IsListVisible}">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-          <ItemsControl ItemsSource="{Binding Messages}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <Button Classes="plain mailrow"
-                        Command="{Binding $parent[ItemsControl].DataContext.OpenMessageCommand}"
-                        CommandParameter="{Binding}">
-                  <Border BorderBrush="#C0C0C0" BorderThickness="0,0,0,1" Padding="18,12">
-                    <Grid ColumnDefinitions="150,*,Auto">
-                      <TextBlock Grid.Column="0" Text="{Binding Sender}" FontWeight="Bold"
-                                 TextTrimming="CharacterEllipsis" />
-                      <TextBlock Grid.Column="1" Margin="12,0" TextTrimming="CharacterEllipsis">
-                        <Run Text="{Binding Subject}" FontWeight="Bold" /><Run Text=" - " Foreground="#555555" /><Run Text="{Binding Preview}" Foreground="#555555" />
-                      </TextBlock>
-                      <TextBlock Grid.Column="2" Text="{Binding Time}" Foreground="#555555" />
-                    </Grid>
-                  </Border>
-                </Button>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </ScrollViewer>
+			<!-- Message list -->
+			<Grid Grid.Row="1" IsVisible="{Binding IsListVisible}">
+				<ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+					<ItemsControl ItemsSource="{Binding Messages}">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate>
+								<Button Classes="plain mailrow"
+										Command="{Binding $parent[ItemsControl].DataContext.OpenMessageCommand}"
+										CommandParameter="{Binding}">
+									<Border BorderBrush="#C0C0C0" BorderThickness="0,0,0,1" Padding="18,12">
+										<Grid ColumnDefinitions="150,*,Auto">
+											<TextBlock Grid.Column="0" Text="{Binding Sender}" FontWeight="Bold"
+													   TextTrimming="CharacterEllipsis" />
+											<TextBlock Grid.Column="1" Margin="12,0" TextTrimming="CharacterEllipsis">
+												<Run Text="{Binding Subject}" FontWeight="Bold" />
+												<Run Text=" - " Foreground="#555555" />
+												<Run Text="{Binding Preview}" Foreground="#555555" />
+											</TextBlock>
+											<TextBlock Grid.Column="2" Text="{Binding Time}" Foreground="#555555" />
+										</Grid>
+									</Border>
+								</Button>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+				</ScrollViewer>
 
-        <TextBlock IsVisible="{Binding IsFolderEmpty}" Text="{Binding EmptyText}"
-                   Foreground="#555555" Margin="18,16" VerticalAlignment="Top" />
-      </Grid>
+				<TextBlock IsVisible="{Binding IsFolderEmpty}" Text="{Binding EmptyText}"
+						   Foreground="#555555" Margin="18,16" VerticalAlignment="Top" />
+			</Grid>
 
-      <!-- Open message -->
-      <ScrollViewer Grid.Row="1" IsVisible="{Binding IsReading}"
-                    HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="18,14,18,22" Spacing="10">
-          <Button Content="Back" Command="{Binding BackCommand}" HorizontalAlignment="Left" Padding="18,5" />
+			<!-- Open message -->
+			<ScrollViewer Grid.Row="1" IsVisible="{Binding IsReading}"
+						  HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+				<StackPanel Margin="18,14,18,22" Spacing="10">
+					<Button Content="Back to list" Command="{Binding BackCommand}" HorizontalAlignment="Left" Padding="18,5" />
 
-          <TextBlock Text="{Binding OpenMessage.Subject}" FontSize="24" FontWeight="Bold" TextWrapping="Wrap" />
-          <TextBlock Foreground="#555555">
-            <Run Text="From: " /><Run Text="{Binding OpenMessage.From}" />
-          </TextBlock>
-          <TextBlock Foreground="#555555">
-            <Run Text="Sent: " /><Run Text="{Binding OpenMessage.Time}" />
-          </TextBlock>
+					<TextBlock Text="{Binding OpenMessage.Subject}" FontSize="24" FontWeight="Bold" TextWrapping="Wrap" />
+					<TextBlock Foreground="#555555">
+						<Run Text="From: " />
+						<Run Text="{Binding OpenMessage.From}" />
+					</TextBlock>
+					<TextBlock Foreground="#555555">
+						<Run Text="Sent: " />
+						<Run Text="{Binding OpenMessage.Time}" />
+					</TextBlock>
 
-          <Border Height="1" Background="#C0C0C0" Margin="0,4" />
+					<Border Height="1" Background="#C0C0C0" Margin="0,4" />
 
-          <ItemsControl ItemsSource="{Binding OpenMessage.Body}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="#333333" FontSize="15" Margin="0,0,0,8" />
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+					<ItemsControl ItemsSource="{Binding OpenMessage.Body}">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate>
+								<TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="#333333" FontSize="15" Margin="0,0,0,8" />
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
 
-          <!-- Objectives card -->
-          <Border IsVisible="{Binding OpenMessage.HasObjectives}" Background="#C0C0C0" BorderBrush="#808080"
-                  BorderThickness="1,1,0,0" Padding="16,14" Margin="0,6,0,0">
-            <StackPanel Spacing="8">
-              <TextBlock Text="Today's objectives" FontWeight="Bold" FontSize="15" />
-              <ItemsControl ItemsSource="{Binding OpenMessage.NumberedObjectives}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,0,0,4" />
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-              <StackPanel Orientation="Horizontal" Spacing="14" Margin="0,6,0,0">
-                <Button Classes="default" Content="Copy to note" FontWeight="Bold"
-                        Command="{Binding CopyObjectivesCommand}" />
-                <TextBlock Text="{Binding StatusText}" Foreground="#006000" VerticalAlignment="Center" />
-              </StackPanel>
-            </StackPanel>
-          </Border>
-        </StackPanel>
-      </ScrollViewer>
-    </Grid>
-  </Grid>
+					<!-- Objectives card -->
+					<Border IsVisible="{Binding OpenMessage.HasObjectives}" Background="#C0C0C0" BorderBrush="#808080"
+							BorderThickness="1,1,0,0" Padding="16,14" Margin="0,6,0,0">
+						<StackPanel Spacing="8">
+							<TextBlock Text="Today's objectives" FontWeight="Bold" FontSize="15" />
+							<ItemsControl ItemsSource="{Binding OpenMessage.NumberedObjectives}">
+								<ItemsControl.ItemTemplate>
+									<DataTemplate>
+										<TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,0,0,4" />
+									</DataTemplate>
+								</ItemsControl.ItemTemplate>
+							</ItemsControl>
+							<StackPanel Orientation="Horizontal" Spacing="14" Margin="0,6,0,0">
+								<Button Classes="default" Content="Copy to note" FontWeight="Bold"
+										Command="{Binding CopyObjectivesCommand}" />
+								<TextBlock Text="{Binding StatusText}" Foreground="#006000" VerticalAlignment="Center" />
+							</StackPanel>
+						</StackPanel>
+					</Border>
+				</StackPanel>
+			</ScrollViewer>
+		</Grid>
+	</Grid>
 </UserControl>

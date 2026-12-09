@@ -5,10 +5,14 @@ using Ingat.App.Services;
 namespace Ingat.App.ViewModels.Browser;
 
 /// <summary>The mail page: folders on the left, message list or the open message on the right.</summary>
-public sealed class EmailViewModel : ViewModelBase
+public sealed class EmailViewModel : ViewModelBase, IBrowserPage
 {
+    // One screen of the mail page: which folder is shown and which mail is open (if any)
+    private sealed record EmailState(EmailFolderViewModel? Folder, EmailMessage? Message);
+
     private readonly NoteService _note;
     private readonly List<EmailMessage> _allMessages;
+    private readonly Stack<EmailState> _back = new();
     private EmailFolderViewModel? _selectedFolder;
     private EmailMessage? _openMessage;
     private string _statusText = "";
@@ -51,11 +55,13 @@ public sealed class EmailViewModel : ViewModelBase
         {
             if (parameter is EmailMessage message) Open(message);
         });
-        BackCommand = new RelayCommand(() => OpenMessage = null);
+        BackCommand = new RelayCommand(CloseMessage);
         CopyObjectivesCommand = new RelayCommand(CopyObjectives);
 
-        SelectFolder(Folders[0]);
+        Show(Folders[0], null);
     }
+
+    public event Action<PageNavigationKind>? Navigated;
 
     public ObservableCollection<EmailFolderViewModel> Folders { get; }
     public ObservableCollection<EmailMessage> Messages { get; }
@@ -84,20 +90,57 @@ public sealed class EmailViewModel : ViewModelBase
     public ICommand BackCommand { get; }
     public ICommand CopyObjectivesCommand { get; }
 
-    private void SelectFolder(EmailFolderViewModel folder)
+    // Returns to the previous screen of this page (called by the browser's Back button)
+    public void GoBack()
     {
-        foreach (var f in Folders) f.IsSelected = ReferenceEquals(f, folder);
-        SelectedFolder = folder;
-        OpenMessage = null;
+        if (_back.Count == 0) return;
 
-        Messages.Clear();
-        foreach (var message in _allMessages.Where(m => m.Folder == folder.Name))
-            Messages.Add(message);
+        var state = _back.Pop();
+        Show(state.Folder, state.Message);
+    }
 
+    // Reloads the current screen and clears the "copied" message
+    public void Refresh()
+    {
+        StatusText = "";
+        LoadMessages();
         NotifyViewState();
     }
 
-    private void Open(EmailMessage message) => OpenMessage = message;
+    private void SelectFolder(EmailFolderViewModel folder) => NavigateTo(folder, null);
+
+    private void Open(EmailMessage message) => NavigateTo(SelectedFolder, message);
+
+    // The "Back to list" button in an open mail
+    private void CloseMessage() => NavigateTo(SelectedFolder, null);
+
+    // Moves to a new screen and remembers the old one for the browser's Back button
+    private void NavigateTo(EmailFolderViewModel? folder, EmailMessage? message)
+    {
+        if (ReferenceEquals(folder, SelectedFolder) && Equals(message, OpenMessage)) return;
+
+        _back.Push(new EmailState(SelectedFolder, OpenMessage));
+        Show(folder, message);
+        Navigated?.Invoke(PageNavigationKind.Forward);
+    }
+
+    private void Show(EmailFolderViewModel? folder, EmailMessage? message)
+    {
+        foreach (var f in Folders) f.IsSelected = ReferenceEquals(f, folder);
+        SelectedFolder = folder;
+        LoadMessages();
+        OpenMessage = message;
+        NotifyViewState();
+    }
+
+    private void LoadMessages()
+    {
+        Messages.Clear();
+        if (SelectedFolder is null) return;
+
+        foreach (var message in _allMessages.Where(m => m.Folder == SelectedFolder.Name))
+            Messages.Add(message);
+    }
 
     // Puts the open mail's objectives on the sticky note
     private void CopyObjectives()

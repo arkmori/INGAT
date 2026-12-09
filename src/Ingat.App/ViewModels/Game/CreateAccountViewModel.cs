@@ -1,11 +1,12 @@
 ﻿using System.Windows.Input;
+using Ingat.App.ViewModels.Browser;
 using Ingat.Application.DTOs;
 using Ingat.Application.Services;
 using Ingat.Application.Validation;
 
 namespace Ingat.App.ViewModels.Game;
 
-public sealed class CreateAccountViewModel : ViewModelBase
+public sealed class CreateAccountViewModel : ViewModelBase, IRefreshable
 {
     private readonly AccountService _accounts;
     private readonly Action<AccountDto> _onCreated;
@@ -44,6 +45,15 @@ public sealed class CreateAccountViewModel : ViewModelBase
 
     public ICommand CreateCommand { get; }
     public ICommand CancelCommand { get; }
+
+    // Clears the form and any message, like reloading the page
+    public void Refresh()
+    {
+        Username = "";
+        Password = "";
+        ConfirmPassword = "";
+        ErrorMessage = "";
+    }
 
     public async Task CreateAsync()
     {

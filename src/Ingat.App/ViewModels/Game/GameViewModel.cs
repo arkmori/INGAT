@@ -1,12 +1,14 @@
-﻿using Ingat.Application.DTOs;
+﻿using Ingat.App.ViewModels.Browser;
+using Ingat.Application.DTOs;
 using Ingat.Application.Services;
 
 namespace Ingat.App.ViewModels.Game;
 
 /// <summary>The INGAT tab. Switches between the login, create account and main screens.</summary>
-public sealed class GameViewModel : ViewModelBase
+public sealed class GameViewModel : ViewModelBase, IBrowserPage
 {
     private readonly AccountService _accounts;
+    private readonly Stack<ViewModelBase> _back = new();
     private ViewModelBase _currentScreen;
 
     public GameViewModel(AccountService accounts)
@@ -15,24 +17,58 @@ public sealed class GameViewModel : ViewModelBase
         _currentScreen = NewLoginScreen("", "");
     }
 
+    public event Action<PageNavigationKind>? Navigated;
+
     public ViewModelBase CurrentScreen
     {
         get => _currentScreen;
         private set => SetProperty(ref _currentScreen, value);
     }
 
+    // Returns to the previous screen. Back never crosses the login: it stops at the first view of each side.
+    public void GoBack()
+    {
+        if (CurrentScreen is MainShellViewModel shell)
+        {
+            shell.GoBack();
+            return;
+        }
+
+        if (_back.Count > 0) CurrentScreen = _back.Pop();
+    }
+
+    // Resets the screen the player is on. The player stays logged in.
+    public void Refresh() => (CurrentScreen as IRefreshable)?.Refresh();
+
     private LoginViewModel NewLoginScreen(string username, string infoMessage) =>
         new(_accounts, ShowMain, ShowCreateAccount, username, infoMessage);
 
-    private void ShowLogin(string username = "", string infoMessage = "") =>
+    // Login is the first view, so showing it clears the history
+    private void ShowLogin(string username = "", string infoMessage = "")
+    {
+        _back.Clear();
         CurrentScreen = NewLoginScreen(username, infoMessage);
+        Navigated?.Invoke(PageNavigationKind.Reset);
+    }
 
-    private void ShowCreateAccount() =>
+    private void ShowCreateAccount()
+    {
+        _back.Push(CurrentScreen);
         CurrentScreen = new CreateAccountViewModel(
             _accounts,
             account => ShowLogin(account.Username, "Account created. Log in to continue."),
             () => ShowLogin());
+        Navigated?.Invoke(PageNavigationKind.Forward);
+    }
 
-    private void ShowMain(AccountDto account) =>
-        CurrentScreen = new MainShellViewModel(account, () => ShowLogin());
+    // Home is the first view after login, so showing the main screen clears the history
+    private void ShowMain(AccountDto account)
+    {
+        var shell = new MainShellViewModel(account, () => ShowLogin());
+        shell.Navigated += kind => Navigated?.Invoke(kind);
+
+        _back.Clear();
+        CurrentScreen = shell;
+        Navigated?.Invoke(PageNavigationKind.Reset);
+    }
 }

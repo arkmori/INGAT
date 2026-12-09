@@ -3,13 +3,21 @@ using System.Windows.Input;
 
 namespace Ingat.App.ViewModels.Browser;
 
-/// <summary>The fake browser: a tab strip, an address bar and the active tab's page.</summary>
+/// <summary>The fake browser: a tab strip, back and refresh buttons, an address bar and the active tab's page.</summary>
 public sealed class BrowserViewModel : ViewModelBase
 {
     public const string SystemKey = "system";
     public const string EmailsKey = "emails";
     public const string InventoryKey = "inventory";
 
+    private enum StepKind { Page, TabSwitch }
+
+    // Page: the tab moved to a new screen. TabSwitch: the player left this tab for another one.
+    private sealed record HistoryStep(StepKind Kind, BrowserTabViewModel Tab);
+
+    private readonly List<HistoryStep> _history = new();
+    private readonly RelayCommand _backCommand;
+    private readonly RelayCommand _refreshCommand;
     private BrowserTabViewModel? _activeTab;
     private bool _isNewTabMenuOpen;
 
@@ -18,10 +26,12 @@ public sealed class BrowserViewModel : ViewModelBase
         Tabs = new ObservableCollection<BrowserTabViewModel>();
         ToggleNewTabMenuCommand = new RelayCommand(() => IsNewTabMenuOpen = !IsNewTabMenuOpen);
         OpenInventoryCommand = new RelayCommand(OpenInventory);
+        _backCommand = new RelayCommand(_ => GoBack(), _ => CanGoBack);
+        _refreshCommand = new RelayCommand(_ => Refresh(), _ => CanRefresh);
 
         var system = AddTab(SystemKey, "INGAT", "https://ingat.system.com", systemPage, false);
         AddTab(EmailsKey, "Emails", "https://ingatmail.com", emailPage, false);
-        SelectTab(system);
+        Activate(system, recordHistory: false);
     }
 
     public ObservableCollection<BrowserTabViewModel> Tabs { get; }
@@ -39,21 +49,95 @@ public sealed class BrowserViewModel : ViewModelBase
 
     public bool IsNewTabMenuOpen { get => _isNewTabMenuOpen; set => SetProperty(ref _isNewTabMenuOpen, value); }
 
+    // Back is locked while the player is on their first view
+    public bool CanGoBack => _history.Count > 0;
+
+    // Refresh is locked on tabs that have nothing to reset
+    public bool CanRefresh => ActiveTab?.Content is IRefreshable;
+
     public ICommand ToggleNewTabMenuCommand { get; }
     public ICommand OpenInventoryCommand { get; }
+    public ICommand BackCommand => _backCommand;
+    public ICommand RefreshCommand => _refreshCommand;
 
     private BrowserTabViewModel AddTab(string key, string title, string url, ViewModelBase content, bool canClose)
     {
         var tab = new BrowserTabViewModel(key, title, url, content, canClose, SelectTab, CloseTab);
         Tabs.Add(tab);
+
+        // Pages with their own screens tell the browser when they move or reset
+        if (content is IBrowserPage page)
+            page.Navigated += kind => OnPageNavigated(tab, kind);
+
         return tab;
     }
 
-    private void SelectTab(BrowserTabViewModel tab)
+    private void OnPageNavigated(BrowserTabViewModel tab, PageNavigationKind kind)
     {
+        if (kind == PageNavigationKind.Reset)
+            _history.RemoveAll(s => s.Kind == StepKind.Page && ReferenceEquals(s.Tab, tab));
+        else
+            _history.Add(new HistoryStep(StepKind.Page, tab));
+
+        UpdateNavigationState();
+    }
+
+    // Called when the player clicks a tab
+    private void SelectTab(BrowserTabViewModel tab) => Activate(tab, recordHistory: true);
+
+    private void Activate(BrowserTabViewModel tab, bool recordHistory)
+    {
+        var previous = ActiveTab;
+        if (recordHistory && previous is not null && !ReferenceEquals(previous, tab))
+            _history.Add(new HistoryStep(StepKind.TabSwitch, previous));
+
         foreach (var t in Tabs) t.IsActive = ReferenceEquals(t, tab);
         ActiveTab = tab;
         IsNewTabMenuOpen = false;
+        UpdateNavigationState();
+    }
+
+    // Sends the player back to the last place they were: a previous screen or a previous tab
+    private void GoBack()
+    {
+        IsNewTabMenuOpen = false;
+
+        while (_history.Count > 0)
+        {
+            var step = _history[^1];
+            _history.RemoveAt(_history.Count - 1);
+
+            // Skip steps that belong to a tab that no longer exists
+            if (!Tabs.Contains(step.Tab)) continue;
+
+            if (step.Kind == StepKind.TabSwitch)
+            {
+                if (ReferenceEquals(step.Tab, ActiveTab)) continue;
+                Activate(step.Tab, recordHistory: false);
+                break;
+            }
+
+            // A screen step in another tab: bring that tab to the front first
+            if (!ReferenceEquals(step.Tab, ActiveTab))
+            {
+                _history.Add(step);
+                Activate(step.Tab, recordHistory: false);
+                break;
+            }
+
+            (step.Tab.Content as IBrowserPage)?.GoBack();
+            break;
+        }
+
+        UpdateNavigationState();
+    }
+
+    // Resets the current screen of the active tab. The player stays logged in.
+    private void Refresh()
+    {
+        IsNewTabMenuOpen = false;
+        (ActiveTab?.Content as IRefreshable)?.Refresh();
+        UpdateNavigationState();
     }
 
     private void CloseTab(BrowserTabViewModel tab)
@@ -63,11 +147,30 @@ public sealed class BrowserViewModel : ViewModelBase
         int index = Tabs.IndexOf(tab);
         if (index < 0) return;
 
+        bool wasActive = ReferenceEquals(tab, ActiveTab);
         Tabs.Remove(tab);
+        _history.RemoveAll(s => ReferenceEquals(s.Tab, tab));
 
-        // If the closed tab was in front, fall back to its neighbour
-        if (ReferenceEquals(tab, ActiveTab) && Tabs.Count > 0)
-            SelectTab(Tabs[Math.Min(index, Tabs.Count - 1)]);
+        // If the closed tab was in front, return to the tab the player came from, or its neighbour
+        if (wasActive && Tabs.Count > 0)
+            Activate(TakePreviousTab() ?? Tabs[Math.Min(index, Tabs.Count - 1)], recordHistory: false);
+        else
+            UpdateNavigationState();
+    }
+
+    // Removes and returns the most recent tab the player switched away from
+    private BrowserTabViewModel? TakePreviousTab()
+    {
+        for (int i = _history.Count - 1; i >= 0; i--)
+        {
+            if (_history[i].Kind != StepKind.TabSwitch) continue;
+
+            var tab = _history[i].Tab;
+            _history.RemoveAt(i);
+            return tab;
+        }
+
+        return null;
     }
 
     // Opens the inventory tab, or focuses it if it is already open
@@ -78,5 +181,11 @@ public sealed class BrowserViewModel : ViewModelBase
             existing = AddTab(InventoryKey, "Inventory", "https://ingat.inventory.com", new InventoryViewModel(), true);
 
         SelectTab(existing);
+    }
+
+    private void UpdateNavigationState()
+    {
+        _backCommand.RaiseCanExecuteChanged();
+        _refreshCommand.RaiseCanExecuteChanged();
     }
 }
