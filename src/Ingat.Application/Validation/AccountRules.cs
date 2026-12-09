@@ -23,12 +23,28 @@ public static class AccountRules
         return null;
     }
 
-    // Returns an error message, or null when the password is fine
+    // Returns an error message, or null when the password is strong enough
     public static string? ValidatePassword(string password)
     {
         if (password.Length < PasswordMinLength || password.Length > PasswordMaxLength)
             return $"Password must be {PasswordMinLength} to {PasswordMaxLength} characters.";
 
-        return null;
+        var missing = new List<string>();
+        if (!password.Any(char.IsAsciiLetterUpper)) missing.Add("an uppercase letter");
+        if (!password.Any(char.IsAsciiDigit)) missing.Add("a number");
+        if (!password.Any(IsSpecialSymbol)) missing.Add("a special symbol");
+
+        return missing.Count == 0 ? null : $"Password needs {JoinWithAnd(missing)}.";
     }
+
+    // Anything that is not a letter, a digit or whitespace counts as a symbol
+    private static bool IsSpecialSymbol(char c) => !char.IsLetterOrDigit(c) && !char.IsWhiteSpace(c);
+
+    // "a", "a and b", "a, b and c"
+    private static string JoinWithAnd(IReadOnlyList<string> items) => items.Count switch
+    {
+        1 => items[0],
+        2 => $"{items[0]} and {items[1]}",
+        _ => $"{string.Join(", ", items.Take(items.Count - 1))} and {items[^1]}"
+    };
 }

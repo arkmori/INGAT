@@ -10,7 +10,7 @@
       <StackPanel Orientation="Horizontal" Spacing="10">
         <Image Source="avares://Ingat.App/Assets/Icons/shield.png" Width="32" Height="32"
                RenderOptions.BitmapInterpolationMode="None" />
-        <TextBlock Text="I.N.G.A.T. Workstation" Foreground="White" FontWeight="Bold" FontSize="18"
+        <TextBlock Text="INGAT Workstation" Foreground="White" FontWeight="Bold" FontSize="18"
                    VerticalAlignment="Center" />
       </StackPanel>
     </Border>

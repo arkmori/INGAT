@@ -12,7 +12,7 @@ public sealed class WelcomeViewModel : ViewModelBase
         ManualCommand = manualCommand;
     }
 
-    public string Heading => "I.N.G.A.T.";
+    public string Heading => "INGAT";
 
     public string Tagline =>
         "A cybersecurity awareness simulation. Practice spotting digital threats and making safe choices. " +

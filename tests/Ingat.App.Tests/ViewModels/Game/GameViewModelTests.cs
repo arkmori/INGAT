@@ -8,6 +8,8 @@ namespace Ingat.App.Tests.ViewModels.Game;
 
 public class GameViewModelTests
 {
+    private const string StrongPassword = "Secret123!";
+
     private static GameViewModel Create() =>
         new(new AccountService(new InMemoryAccountRepository(), new Pbkdf2PasswordHasher(1000)));
 
@@ -28,8 +30,8 @@ public class GameViewModelTests
 
     private static async Task<MainShellViewModel> RegisterAndLoginAsync(GameViewModel game)
     {
-        var login = await RegisterAsync(game, "agent_one", "Secret123");
-        login.Password = "Secret123";
+        var login = await RegisterAsync(game, "agent_one", StrongPassword);
+        login.Password = StrongPassword;
         await login.LoginAsync();
         return Assert.IsType<MainShellViewModel>(game.CurrentScreen);
     }
@@ -49,7 +51,7 @@ public class GameViewModelTests
     {
         var game = Create();
 
-        var login = await RegisterAsync(game, "agent_one", "Secret123");
+        var login = await RegisterAsync(game, "agent_one", StrongPassword);
 
         Assert.Equal("agent_one", login.Username);
         Assert.True(login.HasInfo);
@@ -64,13 +66,29 @@ public class GameViewModelTests
         var create = Assert.IsType<CreateAccountViewModel>(game.CurrentScreen);
 
         create.Username = "agent_one";
-        create.Password = "Secret123";
-        create.ConfirmPassword = "Different123";
+        create.Password = StrongPassword;
+        create.ConfirmPassword = "Different123!";
         await create.CreateAsync();
 
         Assert.Same(create, game.CurrentScreen);
         Assert.True(create.HasError);
         Assert.Equal("", create.Password);
+    }
+
+    [Fact]
+    public async Task CreatingAnAccount_WithAWeakPassword_ShowsWhatIsMissing_AndStays()
+    {
+        var game = Create();
+        Assert.IsType<LoginViewModel>(game.CurrentScreen).CreateAccountCommand.Execute(null);
+        var create = Assert.IsType<CreateAccountViewModel>(game.CurrentScreen);
+
+        create.Username = "agent_one";
+        create.Password = "password";
+        create.ConfirmPassword = "password";
+        await create.CreateAsync();
+
+        Assert.Same(create, game.CurrentScreen);
+        Assert.Equal("Password needs an uppercase letter, a number and a special symbol.", create.ErrorMessage);
     }
 
     [Fact]
@@ -102,9 +120,9 @@ public class GameViewModelTests
     public async Task LoggingIn_WithAWrongPassword_ShowsAnError_AndStaysOnLogin()
     {
         var game = Create();
-        var login = await RegisterAsync(game, "agent_one", "Secret123");
+        var login = await RegisterAsync(game, "agent_one", StrongPassword);
 
-        login.Password = "WrongPassword";
+        login.Password = "WrongPassword1!";
         await login.LoginAsync();
 
         Assert.Same(login, game.CurrentScreen);

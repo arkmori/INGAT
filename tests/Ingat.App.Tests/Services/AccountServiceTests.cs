@@ -33,14 +33,14 @@ public class AccountServiceTests
     {
         var (service, repository) = Create();
 
-        var result = await service.CreateAccountAsync("Agent_One", "Secret123", "Secret123");
+        var result = await service.CreateAccountAsync("Agent_One", "Secret123!", "Secret123!");
 
         Assert.True(result.Succeeded);
         Assert.Equal("Agent_One", result.Account!.Username);
 
         var stored = Assert.Single(repository.Accounts.Values);
         Assert.Equal("AGENT_ONE", stored.NormalizedUsername);
-        Assert.NotEqual("Secret123", stored.PasswordHash);
+        Assert.NotEqual("Secret123!", stored.PasswordHash);
         Assert.DoesNotContain("Secret123", stored.PasswordHash);
     }
 
@@ -54,7 +54,7 @@ public class AccountServiceTests
     {
         var (service, repository) = Create();
 
-        var result = await service.CreateAccountAsync(username, "Secret123", "Secret123");
+        var result = await service.CreateAccountAsync(username, "Secret123!", "Secret123!");
 
         Assert.False(result.Succeeded);
         Assert.NotNull(result.Error);
@@ -62,14 +62,52 @@ public class AccountServiceTests
     }
 
     [Fact]
-    public async Task CreateAccount_RejectsShortPasswords()
+    public async Task CreateAccount_RejectsPasswordsThatAreTooShort()
     {
         var (service, repository) = Create();
 
-        var result = await service.CreateAccountAsync("agent_one", "short", "short");
+        var result = await service.CreateAccountAsync("agent_one", "Sh0rt!", "Sh0rt!");
 
         Assert.False(result.Succeeded);
+        Assert.Equal("Password must be 8 to 64 characters.", result.Error);
         Assert.Empty(repository.Accounts);
+    }
+
+    [Theory]
+    [InlineData("secret123!")]
+    [InlineData("Secret!!!!")]
+    [InlineData("Secret1234")]
+    [InlineData("Secret123 ")]
+    [InlineData("password")]
+    public async Task CreateAccount_RejectsWeakPasswords(string password)
+    {
+        var (service, repository) = Create();
+
+        var result = await service.CreateAccountAsync("agent_one", password, password);
+
+        Assert.False(result.Succeeded);
+        Assert.StartsWith("Password needs", result.Error);
+        Assert.Empty(repository.Accounts);
+    }
+
+    [Fact]
+    public async Task CreateAccount_ListsEverythingMissingFromAWeakPassword()
+    {
+        var (service, _) = Create();
+
+        var result = await service.CreateAccountAsync("agent_one", "password", "password");
+
+        Assert.Equal("Password needs an uppercase letter, a number and a special symbol.", result.Error);
+    }
+
+    [Fact]
+    public async Task CreateAccount_NamesOnlyTheMissingPart()
+    {
+        var (service, _) = Create();
+
+        var result = await service.CreateAccountAsync("agent_one", "Secret1234", "Secret1234");
+
+        Assert.Equal("Password needs a special symbol.", result.Error);
     }
 
     [Fact]
@@ -77,7 +115,7 @@ public class AccountServiceTests
     {
         var (service, repository) = Create();
 
-        var result = await service.CreateAccountAsync("agent_one", "Secret123", "Secret124");
+        var result = await service.CreateAccountAsync("agent_one", "Secret123!", "Secret124!");
 
         Assert.False(result.Succeeded);
         Assert.Equal("Passwords do not match.", result.Error);
@@ -88,9 +126,9 @@ public class AccountServiceTests
     public async Task CreateAccount_RejectsDuplicateUserNames_IgnoringCase()
     {
         var (service, repository) = Create();
-        await service.CreateAccountAsync("agent_one", "Secret123", "Secret123");
+        await service.CreateAccountAsync("agent_one", "Secret123!", "Secret123!");
 
-        var result = await service.CreateAccountAsync("AGENT_ONE", "Another123", "Another123");
+        var result = await service.CreateAccountAsync("AGENT_ONE", "Another123!", "Another123!");
 
         Assert.False(result.Succeeded);
         Assert.Equal("That user name is already taken.", result.Error);
@@ -101,9 +139,9 @@ public class AccountServiceTests
     public async Task Login_Succeeds_WithCorrectCredentials_IgnoringUserNameCase()
     {
         var (service, _) = Create();
-        await service.CreateAccountAsync("agent_one", "Secret123", "Secret123");
+        await service.CreateAccountAsync("agent_one", "Secret123!", "Secret123!");
 
-        var result = await service.LoginAsync("AGENT_ONE", "Secret123");
+        var result = await service.LoginAsync("AGENT_ONE", "Secret123!");
 
         Assert.True(result.Succeeded);
         Assert.Equal("agent_one", result.Account!.Username);
@@ -113,10 +151,10 @@ public class AccountServiceTests
     public async Task Login_GivesTheSameError_ForAWrongPassword_AndAnUnknownUser()
     {
         var (service, _) = Create();
-        await service.CreateAccountAsync("agent_one", "Secret123", "Secret123");
+        await service.CreateAccountAsync("agent_one", "Secret123!", "Secret123!");
 
-        var wrongPassword = await service.LoginAsync("agent_one", "WrongPassword");
-        var unknownUser = await service.LoginAsync("nobody", "Secret123");
+        var wrongPassword = await service.LoginAsync("agent_one", "WrongPassword1!");
+        var unknownUser = await service.LoginAsync("nobody", "Secret123!");
 
         Assert.False(wrongPassword.Succeeded);
         Assert.False(unknownUser.Succeeded);

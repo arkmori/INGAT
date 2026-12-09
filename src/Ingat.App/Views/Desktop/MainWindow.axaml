@@ -5,7 +5,7 @@
         xmlns:cur="using:Ingat.App.Cursors"
         xmlns:conv="using:Ingat.App.Converters"
         x:Class="Ingat.App.Views.Desktop.MainWindow"
-        Title="I.N.G.A.T."
+        Title="INGAT"
         Icon="/Assets/Icons/start.png"
         Width="1280" Height="800" MinWidth="960" MinHeight="640"
         WindowStartupLocation="CenterScreen"
@@ -96,7 +96,7 @@
 							<LayoutTransformControl.LayoutTransform>
 								<RotateTransform Angle="-90" />
 							</LayoutTransformControl.LayoutTransform>
-							<TextBlock Text="I.N.G.A.T." Foreground="White" FontWeight="Bold" FontSize="20" />
+							<TextBlock Text="INGAT" Foreground="White" FontWeight="Bold" FontSize="20" />
 						</LayoutTransformControl>
 					</Border>
 					<ItemsControl ItemsSource="{Binding Icons}" MinWidth="190">

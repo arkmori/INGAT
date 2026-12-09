@@ -6,7 +6,7 @@
     <!-- Folder sidebar -->
     <Border Grid.Column="0" Background="#C0C0C0" BorderBrush="#808080" BorderThickness="0,0,1,0">
       <StackPanel Margin="0,14,0,0">
-        <TextBlock Text="I.N.G.A.T. Mail" FontWeight="Bold" FontSize="16" Margin="14,0,14,12" />
+        <TextBlock Text="INGAT Mail" FontWeight="Bold" FontSize="16" Margin="14,0,14,12" />
         <ItemsControl ItemsSource="{Binding Folders}">
           <ItemsControl.ItemTemplate>
             <DataTemplate>

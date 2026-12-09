@@ -40,7 +40,7 @@ public sealed class CreateAccountViewModel : ViewModelBase
 
     public string RulesText =>
         $"User name: {AccountRules.UsernameMinLength} to {AccountRules.UsernameMaxLength} letters, numbers or underscores. " +
-        $"Password: at least {AccountRules.PasswordMinLength} characters.";
+        $"Password: at least {AccountRules.PasswordMinLength} characters with an uppercase letter, a number and a special symbol.";
 
     public ICommand CreateCommand { get; }
     public ICommand CancelCommand { get; }

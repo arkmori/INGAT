@@ -61,7 +61,7 @@ public sealed class DesktopAppLauncher
                 break;
 
             case DesktopApp.About:
-                _windows.Open("about", "About" + Suffix, def.IconUri, new TextWindowViewModel("About I.N.G.A.T.", new[]
+                _windows.Open("about", "About" + Suffix, def.IconUri, new TextWindowViewModel("About INGAT", new[]
                 {
                     "Cybersecurity awareness simulation game. Standalone Windows desktop prototype for ITSD81.",
                     "Prototype 0.1 (Phase 1: retro desktop shell and browser).",
