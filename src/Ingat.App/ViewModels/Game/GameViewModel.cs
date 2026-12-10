@@ -5,7 +5,7 @@ using Ingat.Application.Services;
 namespace Ingat.App.ViewModels.Game;
 
 /// <summary>The INGAT tab. Switches between the login, create account and main screens.</summary>
-public sealed class GameViewModel : ViewModelBase, IBrowserPage
+public sealed class GameViewModel : ViewModelBase, IBrowserPage, IDisposable
 {
     private readonly AccountService _accounts;
     private readonly LogisticsRunService _logistics;
@@ -42,6 +42,8 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage
     // Resets the screen the player is on. The player stays logged in.
     public void Refresh() => (CurrentScreen as IRefreshable)?.Refresh();
 
+    public void Dispose() => (CurrentScreen as IDisposable)?.Dispose();
+
     private LoginViewModel NewLoginScreen(string username, string infoMessage) =>
         new(_accounts, ShowMain, ShowCreateAccount, username, infoMessage);
 
@@ -77,4 +79,4 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage
         CurrentScreen = shell;
         Navigated?.Invoke(PageNavigationKind.Reset);
     }
-}
+}

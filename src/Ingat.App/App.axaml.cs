@@ -47,6 +47,11 @@ public partial class App : global::Avalonia.Application
         services.AddSingleton<ILogisticsSeed, InMemoryLogisticsSeed>();
         services.AddSingleton<LogisticsRunService>();
 
+        // Mail: a random batch of mails arrives every shift (newsletters, ads, spam, phishing and harmless mail)
+        services.AddSingleton<IMailTemplateSource, InMemoryMailTemplates>();
+        services.AddSingleton(sp => new MailboxService(
+            sp.GetRequiredService<IMailTemplateSource>(), sp.GetRequiredService<LogisticsRunService>()));
+
         services.AddSingleton<WindowManagerService>();
         services.AddSingleton<NoteService>();
         services.AddSingleton<IDesktopLayoutStore, JsonDesktopLayoutStore>();
@@ -54,4 +59,4 @@ public partial class App : global::Avalonia.Application
         services.AddSingleton<MainWindowViewModel>();
         return services.BuildServiceProvider();
     }
-}
+}

@@ -44,6 +44,9 @@ public sealed class LogisticsRunService
     /// <summary>Raised after anything the pages show has changed.</summary>
     public event Action? Changed;
 
+    /// <summary>Goes up by one every time a new run starts, so other services know to start over too.</summary>
+    public int RunNumber { get; private set; }
+
     public int CurrentShift { get; private set; }
     public int LastShift => _seed.LastShift;
     public RunPhase Phase { get; private set; } = RunPhase.Working;
@@ -70,6 +73,7 @@ public sealed class LogisticsRunService
         _results.Clear();
         CurrentShift = 1;
         Phase = RunPhase.Working;
+        RunNumber++;
         Changed?.Invoke();
     }
 
@@ -401,4 +405,4 @@ public sealed class LogisticsRunService
             o.IsEarlier, Phase == RunPhase.Working && pending && IsDecidable(o),
             Phase == RunPhase.Working && IsDecidable(o), GetFlags(RecordKind.Order, o.Id));
     }
-}
+}

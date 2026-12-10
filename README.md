@@ -62,6 +62,9 @@ Ingat.App             InventoryViewModel/View (Inventory tab), OrdersPageViewMod
 - Scoring: Best 2 / Acceptable 1 / Unsafe 0, 38 points over 5 shifts. Decisions and flags never change the inventory.
 - Every login starts a new run at Shift 1 (no persistence yet).
 
+## Mail (Email tab)
+Every shift a random batch of 5 to 9 mails arrives: harmless work mail, newsletters, advertisements, spam and phishing attempts (`MailboxService`, pool in `InMemoryMailTemplates`). The draw is random per run but fixed by the run's seed, so tests can replay it. Nothing repeats within a run, mails of later shifts are hidden until their shift starts, and the player never sees the category. All senders, links and attachments are fictional (`.example` domains, display text only). The filter puts most junk in Spam, but some slips into the Inbox and some phishing is caught.
+
 ## Phase status
 - [x] Phase 1: retro desktop shell + layered solution structure
 - [ ] Phase 2: Domain entities, IngatDbContext, ScenarioSeedAndTriggerService (idempotent seed + validation)

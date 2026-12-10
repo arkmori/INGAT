@@ -1,0 +1,168 @@
+using Ingat.Application.Interfaces;
+using Ingat.Domain.Entities;
+using Ingat.Domain.Enums;
+using static Ingat.Domain.Enums.MailCategory;
+
+namespace Ingat.Infrastructure.Data.Seed;
+
+/// <summary>
+/// The pool of mails the mailbox draws from each shift. Everything is fictional and safe: companies, people and
+/// domains (".example") are made up, links are plain text that cannot be clicked, attachments are names only.
+/// The legitimate company domain in the game is ingatmail.com. Phishing mails use lookalikes of it on purpose.
+/// </summary>
+public sealed class InMemoryMailTemplates : IMailTemplateSource
+{
+    public IReadOnlyList<MailTemplate> Templates { get; } = Build();
+
+    private static MailTemplate M(string id, MailCategory category, MailFolder folder, string sender, string address,
+        string subject, string? attachment, params string[] body) =>
+        new(id, category, folder, sender, address, subject, body, attachment);
+
+    private static IReadOnlyList<MailTemplate> Build() => new[]
+    {
+        // ---------- Harmless work mail ----------
+        M("WORK-01", NonMalicious, MailFolder.Inbox, "Facilities Desk", "facilities@ingatmail.com", "Dock 3 forklift charging schedule", null,
+            "Hi team, the forklift chargers at Dock 3 will be offline from 13:00 to 14:30 today for routine maintenance.",
+            "Please park the Dock 3 forklifts at the Dock 2 charging bay until then. Thank you!"),
+        M("WORK-02", NonMalicious, MailFolder.Inbox, "HR Office", "hr@ingatmail.com", "Updated break room schedule", null,
+            "The break room schedule for next week has been posted on the notice board.",
+            "Nothing changes for the day shift. The night shift lunch moves to 01:30."),
+        M("WORK-03", NonMalicious, MailFolder.Inbox, "Safety Officer Dela Peña", "safety@ingatmail.com", "Reminder: safety talk at 3 PM", null,
+            "A short toolbox talk on safe pallet stacking starts at 3 PM in the main hall.",
+            "It takes 15 minutes. Please bring your logbook."),
+        M("WORK-04", NonMalicious, MailFolder.Inbox, "Joy Villareal", "joy.villareal@ingatmail.com", "Team lunch on Friday?", null,
+            "Hey! We are thinking of having lunch together on Friday after the shift to celebrate a good week.",
+            "Reply to me by Thursday if you are in so I can reserve a table."),
+        M("WORK-05", NonMalicious, MailFolder.Inbox, "Inventory Control", "inventory-control@ingatmail.com", "Cycle count schedule this week", null,
+            "Cycle counts are planned for aisles A and C this week. Please keep the aisles clear of loose pallets.",
+            "Questions? Talk to the Inventory Control desk."),
+        M("WORK-06", NonMalicious, MailFolder.Inbox, "Luzon Express Dispatch", "dispatch@luzonexpress.example", "Pickup window moved to the afternoon", null,
+            "Good day. Because of road works, our truck for tomorrow's pickup will arrive between 14:00 and 16:00 instead of the morning.",
+            "Please have the cargo ready at the dock. Thank you for your understanding."),
+        M("WORK-07", NonMalicious, MailFolder.Inbox, "Payroll Office", "payroll@ingatmail.com", "Timesheet reminder", null,
+            "This is a friendly reminder to submit your timesheet before the end of your last shift of the week.",
+            "Late timesheets are paid in the next cycle."),
+        M("WORK-08", NonMalicious, MailFolder.Inbox, "HR Office", "hr@ingatmail.com", "Please welcome Ramil to the team", null,
+            "Ramil Torres joins the Valenzuela dock crew this week. Please say hello and show him around.",
+            "His buddy for the first week is Joy."),
+        M("WORK-09", NonMalicious, MailFolder.Inbox, "Facilities Desk", "facilities@ingatmail.com", "Parking lot repainting on Saturday", null,
+            "The staff parking lot will be repainted on Saturday morning. Please use the street parking on that day.",
+            "Sorry for the inconvenience."),
+
+        // ---------- Newsletters ----------
+        M("NEWS-01", Newsletter, MailFolder.Inbox, "Warehouse Weekly", "editor@warehouse-weekly.example", "Warehouse Weekly: five pallet racking habits", null,
+            "This week: five small habits that keep pallet racking safe, why aisle width matters, and a reader question on slotting.",
+            "You are receiving this newsletter because you subscribed. To stop receiving it, use the unsubscribe link at the bottom of the web edition."),
+        M("NEWS-02", Newsletter, MailFolder.Inbox, "Freight & Port Brief", "brief@freightportbrief.example", "Port congestion update for the week", null,
+            "Container dwell times at the major Luzon ports eased slightly this week. Forwarders still advise booking early.",
+            "Read the full brief on our website. You can manage your subscription there."),
+        M("NEWS-03", Newsletter, MailFolder.Inbox, "Cold Chain Digest", "hello@coldchaindigest.example", "Cold Chain Digest: keeping produce fresh in summer", null,
+            "Our summer issue covers pre-cooling, door discipline at cold rooms, and logging temperatures the easy way.",
+            "Thanks for reading. Forward this to a colleague who might like it."),
+        M("NEWS-04", Newsletter, MailFolder.Inbox, "Supply Chain Pulse", "pulse@supplychainpulse.example", "Forklift safety month: what to review", null,
+            "A short checklist for supervisors: daily inspections, pedestrian lanes, and refresher training dates.",
+            "This is a monthly newsletter. Unsubscribe any time from your preferences page."),
+        M("NEWS-05", Newsletter, MailFolder.Inbox, "Packaging Trends Monthly", "news@packagingtrends.example", "Packaging trends: lighter cartons, same strength", null,
+            "Mills are rolling out lighter corrugated boards that hold the same load. We look at what it means for shipping costs.",
+            "You can change how often you hear from us in your account settings."),
+        M("NEWS-06", Newsletter, MailFolder.Inbox, "Lean Logistics Letter", "letter@leanlogistics.example", "Lean Logistics Letter: cut the walking, not the picking", null,
+            "Three layout tweaks that shorten pick paths without moving a single rack.",
+            "Missed an issue? The archive is on our website."),
+        M("NEWS-07", Newsletter, MailFolder.Inbox, "Customs & Tariff Notes", "notes@customstariffnotes.example", "Customs & Tariff Notes: documents that slow clearance", null,
+            "The most common paperwork mistakes that hold shipments at the border, and how to avoid them.",
+            "This monthly digest is general information, not legal advice."),
+        M("NEWS-08", Newsletter, MailFolder.Inbox, "Inventory Insights", "team@inventoryinsights.example", "Inventory Insights: reorder points explained", null,
+            "How to set a reorder level that is not too high or too low, with a simple worked example.",
+            "To unsubscribe, reply with the word STOP or use the link on our website."),
+
+        // ---------- Advertisements ----------
+        M("AD-01", Advertisement, MailFolder.Spam, "LiftRight Equipment", "sales@liftright-equipment.example", "Pallet jacks 20% off this week only!", null,
+            "Heavy-duty pallet jacks, now 20% off until Sunday. Free delivery for orders of five or more.",
+            "Call our sales team to get your quote today."),
+        M("AD-02", Advertisement, MailFolder.Spam, "LabelPro Supplies", "offers@labelpro-supplies.example", "Label printer bundle: printer plus 10 rolls", null,
+            "Get a thermal label printer with ten rolls of shipping labels at a bundle price.",
+            "Limited stock. Offer ends Friday."),
+        M("AD-03", Advertisement, MailFolder.Inbox, "SafeStep Workwear", "promo@safestep-workwear.example", "Safety shoes sale: buy two, get one free", null,
+            "Steel-toe safety shoes for the whole crew. Buy two pairs and get a third pair free.",
+            "Shop online or visit our showroom."),
+        M("AD-04", Advertisement, MailFolder.Spam, "Comfy Office Furniture", "deals@comfyoffice.example", "Office chair clearance: up to 40% off", null,
+            "Ergonomic chairs and standing desks, up to 40% off while stocks last.",
+            "Bulk discounts for offices of ten or more."),
+        M("AD-05", Advertisement, MailFolder.Spam, "VoltCell Batteries", "hello@voltcell.example", "Forklift battery trade-in offer", null,
+            "Trade in your old forklift battery and save on a new long-life model. Free pickup of your old unit.",
+            "Offer valid this month only."),
+        M("AD-06", Advertisement, MailFolder.Spam, "WrapIt Packaging", "bulk@wrapit-packaging.example", "Stretch wrap by the pallet: bulk price", null,
+            "Buy stretch wrap by the pallet and save. Clear and black film available in several widths.",
+            "Ask about our monthly standing order plan."),
+        M("AD-07", Advertisement, MailFolder.Inbox, "ScanWorks", "demo@scanworks.example", "Free demo: wireless barcode scanners", null,
+            "Book a free 30-minute demo of our rugged wireless barcode scanners at your warehouse.",
+            "No obligation. Reply to this email to pick a date."),
+        M("AD-08", Advertisement, MailFolder.Spam, "StockCloud", "trial@stockcloud.example", "Try our cloud warehouse software free for 30 days", null,
+            "Track stock, orders and shipments in one place. Start your free 30-day trial today.",
+            "No credit card needed for the trial."),
+
+        // ---------- Plain spam ----------
+        M("SPAM-01", MailCategory.Spam, MailFolder.Spam, "Grand Prize Team", "winner@grandprize-draw.example", "You have won a FREE cruise!!!", null,
+            "CONGRATULATIONS!!! You were picked as our lucky winner of a free 7-day cruise for two!!!",
+            "Reply with your full name and address to claim your prize NOW. Act fast!!!"),
+        M("SPAM-02", MailCategory.Spam, MailFolder.Spam, "Slim Fast Miracle", "offers@slimmiracle.example", "Lose 10 kilos in 7 days with this ONE trick", null,
+            "Doctors hate this! Our miracle pills melt fat while you sleep.",
+            "Order today and get a second bottle free."),
+        M("SPAM-03", MailCategory.Spam, MailFolder.Spam, "Easy Earn Online", "jobs@easyearn-online.example", "Work from home and earn P5,000 every day", null,
+            "No experience needed. Just a phone and 2 hours a day. Thousands of people already earn with us!",
+            "Click to join today. Spots are limited."),
+        M("SPAM-04", MailCategory.Spam, MailFolder.Inbox, "Luxe Watch Outlet", "sales@luxewatch-outlet.example", "Cheap designer watches, 90% off", null,
+            "Look like a million pesos for a fraction of the price. Hundreds of styles in stock.",
+            "Visit our shop now before they are gone."),
+        M("SPAM-05", MailCategory.Spam, MailFolder.Spam, "Crypto Signals Club", "vip@cryptosignals-club.example", "Double your money in 48 hours", null,
+            "Our secret signals made members rich overnight. Join the VIP club for only P999.",
+            "Past results do not guarantee anything, but this time is different!"),
+        M("SPAM-06", MailCategory.Spam, MailFolder.Spam, "Dr. Hair Miracle", "info@hairmiracle.example", "Grow your hair back naturally", null,
+            "Tired of thinning hair? Our natural oil works in just two weeks.",
+            "Satisfaction guaranteed or you do not pay. Maybe."),
+        M("SPAM-07", MailCategory.Spam, MailFolder.Inbox, "Mr. Adebayo Okafor", "barrister.okafor@legalchambers-lagos.example", "Dear friend, business proposal", null,
+            "Dear friend, I am a lawyer representing a late client who left a large fortune with no relatives.",
+            "I need a trustworthy partner to receive 30% of the funds. Reply urgently and keep this secret."),
+        M("SPAM-08", MailCategory.Spam, MailFolder.Spam, "Fast Cash Loans", "approve@fastcash-loans.example", "Instant loan approval, no questions asked", null,
+            "Need cash today? Get approved in minutes, whatever your credit history.",
+            "Apply now. Terms and interest apply."),
+
+        // ---------- Phishing attempts ----------
+        M("PHISH-01", Phishing, MailFolder.Inbox, "IT Helpdesk", "helpdesk@ingatrnail.example", "Your password expires in 24 hours", null,
+            "Dear user, your INGAT mail password will expire in 24 hours. To keep your access, you must verify your account now.",
+            "Verify here: http://ingatmail-secure-login.example/verify",
+            "If you do not act, your mailbox will be deactivated. IT Helpdesk"),
+        M("PHISH-02", Phishing, MailFolder.Inbox, "Accounts Receivable", "accounts@pinewood-packagings.example", "Overdue invoice 88213, final notice", "Invoice_88213.pdf.exe",
+            "Dear customer, your invoice 88213 is overdue. Please see the attached invoice and settle the amount today.",
+            "Failure to pay within 24 hours will result in penalties and suspension of your supply."),
+        M("PHISH-03", Phishing, MailFolder.Inbox, "Director Ramon Goodman", "ramon.goodman@goodman-ceo-office.example", "Urgent favor, please keep this confidential", null,
+            "Are you at your desk? I am in a meeting and cannot take calls. I need you to buy 5 gift cards of P5,000 each for a client.",
+            "Send me the card codes by reply as soon as you can. I will reimburse you today. Do not tell anyone yet."),
+        M("PHISH-04", Phishing, MailFolder.Inbox, "Customs Clearance Desk", "clearance@customs-release-desk.example", "Shipment AWB 618-40999 is on hold: pay release fee", null,
+            "Your shipment AWB 618-40999 is held at customs. A release fee of P4,850 must be paid within 12 hours.",
+            "Pay now: http://customs-release-desk.example/pay-fee",
+            "Unpaid shipments are returned or destroyed."),
+        M("PHISH-05", Phishing, MailFolder.Inbox, "Payroll Team", "payroll@ingatmail-hr.example", "Update your bank details to receive your salary", null,
+            "Due to a system upgrade, all staff must re-enter their bank details to receive this month's salary.",
+            "Update here: http://ingatmail-hr.example/payroll-update",
+            "Salaries of staff who do not update will be delayed."),
+        M("PHISH-06", Phishing, MailFolder.Inbox, "Document Share", "no-reply@docs-sharecenter.example", "Marikina Mart shared \"Q4 price list\" with you", null,
+            "Marikina Mart Retail Group shared a document with you. Sign in to view \"Q4 price list\".",
+            "Open: http://docs-sharecenter.example/view/q4-price-list",
+            "You will be asked to sign in with your email password."),
+        M("PHISH-07", Phishing, MailFolder.Inbox, "Account Security", "security@ingat-account-alerts.example", "Unusual sign-in: your account will be suspended", null,
+            "We detected a sign-in to your INGAT account from an unknown device. Your account will be suspended in 2 hours.",
+            "Confirm it was you: http://ingat-account-alerts.example/confirm",
+            "Please do this immediately."),
+        M("PHISH-08", Phishing, MailFolder.Spam, "Parcel Courier", "notify@parcel-courier-ph.example", "Delivery failed: reschedule your parcel", null,
+            "We could not deliver your parcel today because the address was incomplete.",
+            "Confirm your address and pay a P35 redelivery fee: http://parcel-courier-ph.example/redeliver"),
+        M("PHISH-09", Phishing, MailFolder.Inbox, "Accounts Desk, Kestrel Industrial Parts", "accounts@kestrel-parts.co.example", "Please update our bank details for future payments", null,
+            "Dear partner, our bank has changed. Please use the new account below for all payments from now on and ignore earlier details.",
+            "New account: 0044-8812-9931 (Mekong Trade Holdings). Please confirm by reply.",
+            "This is urgent because a large payment is due this week."),
+        M("PHISH-10", Phishing, MailFolder.Spam, "Voicemail Service", "voicemail@vm-inbox-service.example", "Voicemail received (0:42)", "voicemail_0042.html",
+            "You have a new voicemail message. Open the attached file to listen.",
+            "If you do not open it, the message will be deleted in 24 hours."),
+    };
+}

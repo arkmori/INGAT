@@ -17,11 +17,13 @@ public sealed class DesktopAppLauncher
     private readonly NoteService _note;
     private readonly AccountService _accounts;
     private readonly LogisticsRunService _logistics;
+    private readonly MailboxService _mailbox;
 
     public DesktopAppLauncher(WindowManagerService windows, NoteService note, AccountService accounts,
-        LogisticsRunService logistics)
+        LogisticsRunService logistics, MailboxService mailbox)
     {
         _logistics = logistics;
+        _mailbox = mailbox;
         _windows = windows;
         _note = note;
         _accounts = accounts;
@@ -93,8 +95,8 @@ public sealed class DesktopAppLauncher
             return;
         }
 
-        var browser = new BrowserViewModel(new GameViewModel(_accounts, _logistics), new EmailViewModel(_note), _logistics);
+        var browser = new BrowserViewModel(new GameViewModel(_accounts, _logistics), new EmailViewModel(_note, _mailbox), _logistics);
 
         _windows.Open(BrowserKey, "Browser", def.IconUri, browser, 1000, 660);
     }
-}
+}
