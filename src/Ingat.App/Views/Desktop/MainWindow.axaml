@@ -10,6 +10,7 @@
         Title="INGAT"
         Icon="/Assets/Icons/start.png"
         Width="1280" Height="800" MinWidth="960" MinHeight="640"
+        WindowState="FullScreen"
         WindowStartupLocation="CenterScreen"
         FontFamily="Segoe UI, Tahoma, Arial, sans-serif" FontSize="14"
         Background="#5B84B1"
@@ -140,7 +141,7 @@
 					<StackPanel Orientation="Horizontal" Spacing="8">
 						<Image Source="avares://Ingat.App/Assets/Icons/programs.png" Width="18" Height="18"
 							   RenderOptions.BitmapInterpolationMode="None" />
-						<TextBlock Text="Programs" VerticalAlignment="Center" />
+						<TextBlock Text="Start" VerticalAlignment="Center" />
 					</StackPanel>
 				</Button>
 

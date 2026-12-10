@@ -32,7 +32,8 @@ public partial class App : global::Avalonia.Application
             };
             window.ConfigureIntro(
                 Services.GetRequiredService<DialogueViewModel>(),
-                Services.GetRequiredService<MusicPlayer>());
+                Services.GetRequiredService<MusicPlayer>(),
+                Services.GetRequiredService<AudioSettings>());
             desktop.MainWindow = window;
         }
 

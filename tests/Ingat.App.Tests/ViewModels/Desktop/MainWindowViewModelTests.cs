@@ -26,7 +26,7 @@ public class MainWindowViewModelTests
     {
         var vm = Create();
 
-        Assert.Equal(new[] { "PLAY", "Settings", "About", "History" }, vm.Icons.Select(i => i.Title));
+        Assert.Equal(new[] { "Browser", "Settings", "About", "History" }, vm.Icons.Select(i => i.Title));
         Assert.Empty(vm.Windows);
     }
 
@@ -47,7 +47,7 @@ public class MainWindowViewModelTests
 
         var vm = Create(store);
 
-        var play = vm.Icons.First(i => i.Title == "PLAY");
+        var play = vm.Icons.First(i => i.Title == "Browser");
         Assert.Equal(296, play.X);
         Assert.Equal(216, play.Y);
     }
@@ -90,7 +90,7 @@ public class MainWindowViewModelTests
     public void UpdateDesktopSize_PullsIconsBackInsideTheGrid()
     {
         var vm = Create();
-        var play = vm.Icons.First(i => i.Title == "PLAY");
+        var play = vm.Icons.First(i => i.Title == "Browser");
         play.X = 5000;
         play.Y = 5000;
 
@@ -146,7 +146,7 @@ public class MainWindowViewModelTests
     public void OpeningPlayTwice_KeepsASingleBrowserWindow()
     {
         var vm = Create();
-        var play = vm.Icons.First(i => i.Title == "PLAY");
+        var play = vm.Icons.First(i => i.Title == "Browser");
 
         play.OpenCommand.Execute(null);
         play.OpenCommand.Execute(null);

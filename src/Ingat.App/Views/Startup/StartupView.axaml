@@ -4,34 +4,141 @@
              Background="Black">
 
 	<UserControl.Styles>
-		<!-- Invisible hotspot laid over the CLOCK IN button that is drawn in the picture -->
-		<Style Selector="Button.clockin">
+		<!-- Invisible hotspots laid over the buttons drawn in the picture; they light up on hover -->
+		<Style Selector="Button.hot">
 			<Setter Property="Padding" Value="0" />
 			<Setter Property="Background" Value="Transparent" />
+			<Setter Property="Cursor" Value="Hand" />
 			<Setter Property="Template">
 				<ControlTemplate>
-					<Border Name="Hot" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" />
+					<Border Name="Hot" Background="Transparent" BorderBrush="Transparent" BorderThickness="3" />
 				</ControlTemplate>
 			</Setter>
 		</Style>
-		<Style Selector="Button.clockin:pointerover /template/ Border#Hot">
-			<Setter Property="Background" Value="#33FFFFFF" />
-			<Setter Property="BorderBrush" Value="#FFFFFF" />
-			<Setter Property="BoxShadow" Value="0 0 8 1 #8CF5E6" />
-		</Style>
-		<Style Selector="Button.clockin:pressed /template/ Border#Hot">
-			<Setter Property="Background" Value="#55000000" />
+		<Style Selector="Button.hot:pointerover /template/ Border#Hot">
+			<Setter Property="Background" Value="#33B6FFF0" />
 			<Setter Property="BorderBrush" Value="#8CF5E6" />
+			<Setter Property="BoxShadow" Value="0 0 18 3 #8CF5E6" />
+		</Style>
+		<Style Selector="Button.hot:pressed /template/ Border#Hot">
+			<Setter Property="Background" Value="#66000000" />
+			<Setter Property="BorderBrush" Value="#FFFFFF" />
+		</Style>
+
+		<!-- The SOUND button in the bottom bar is redrawn so its label can follow the mute state -->
+		<Style Selector="Button.sound">
+			<Setter Property="Padding" Value="0" />
+			<Setter Property="Cursor" Value="Hand" />
+			<Setter Property="Template">
+				<ControlTemplate>
+					<Border Name="Face" Background="#EDEDED" BorderBrush="#1E1E1E" BorderThickness="2">
+						<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+										  Content="{TemplateBinding Content}" />
+					</Border>
+				</ControlTemplate>
+			</Setter>
+		</Style>
+		<Style Selector="Button.sound:pointerover /template/ Border#Face">
+			<Setter Property="Background" Value="#BFF5EC" />
+			<Setter Property="BorderBrush" Value="#0E8F82" />
+		</Style>
+		<Style Selector="Button.sound:pressed /template/ Border#Face">
+			<Setter Property="Background" Value="#8CF5E6" />
+		</Style>
+
+		<!-- Retro panel buttons -->
+		<Style Selector="Button.panelbtn">
+			<Setter Property="Padding" Value="18,6" />
+			<Setter Property="Cursor" Value="Hand" />
+			<Setter Property="Foreground" Value="#E6FFFB" />
+			<Setter Property="FontFamily" Value="Consolas, Courier New, monospace" />
+			<Setter Property="FontSize" Value="18" />
+			<Setter Property="Template">
+				<ControlTemplate>
+					<Border Name="Face" Background="#0E3A40" BorderBrush="#7DE8DA" BorderThickness="2" Padding="{TemplateBinding Padding}">
+						<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+										  Content="{TemplateBinding Content}" />
+					</Border>
+				</ControlTemplate>
+			</Setter>
+		</Style>
+		<Style Selector="Button.panelbtn:pointerover /template/ Border#Face">
+			<Setter Property="Background" Value="#7DE8DA" />
+		</Style>
+		<Style Selector="Button.panelbtn:pointerover">
+			<Setter Property="Foreground" Value="#04252A" />
+		</Style>
+		<Style Selector="Button.panelbtn:pressed /template/ Border#Face">
+			<Setter Property="Background" Value="#4FC9BA" />
 		</Style>
 	</UserControl.Styles>
 
-	<!-- The picture and the hotspot scale together, so the button always stays on top of the drawn one -->
+	<Grid>
+	<!-- Stop-gap for the black side bars: a blurred, dimmed copy of the picture fills the whole window -->
+	<Image Source="avares://Ingat.App/Assets/Startup/ingat_title.jpg" Stretch="UniformToFill" Opacity="0.55">
+		<Image.Effect>
+			<BlurEffect Radius="40" />
+		</Image.Effect>
+	</Image>
+
+	<!-- The picture and everything on it scale together, so hotspots always stay on top of the drawn buttons -->
 	<Viewbox Stretch="Uniform">
-		<Grid Width="720" Height="369">
-			<Image Source="avares://Ingat.App/Assets/Startup/ingat_startup.png" Width="720" Height="369" Stretch="Fill"
+		<Grid Width="1440" Height="1024">
+			<Image Source="avares://Ingat.App/Assets/Startup/ingat_title.jpg" Width="1440" Height="1024" Stretch="Fill"
 				   RenderOptions.BitmapInterpolationMode="HighQuality" />
-			<Button Classes="clockin" HorizontalAlignment="Left" VerticalAlignment="Top"
-					Margin="338,177,0,0" Width="44" Height="18" Click="OnClockInClick" />
+
+			<!-- CLOCK IN -->
+			<Button x:Name="ClockInButton" Classes="hot" HorizontalAlignment="Left" VerticalAlignment="Top"
+					Margin="651,482,0,0" Width="104" Height="40" Click="OnClockInClick" />
+
+			<!-- SETTINGS (on the mug) -->
+			<Button x:Name="SettingsButton" Classes="hot" HorizontalAlignment="Left" VerticalAlignment="Top"
+					Margin="393,753,0,0" Width="100" Height="30" Click="OnSettingsClick" />
+
+			<!-- SOUND: ON / OFF (bottom bar) -->
+			<Button x:Name="SoundButton" Classes="sound" HorizontalAlignment="Left" VerticalAlignment="Top"
+					Margin="1162,989,0,0" Width="83" Height="28" Click="OnSoundClick">
+				<TextBlock x:Name="SoundLabel" Text="SOUND: ON" FontSize="12" FontWeight="Bold"
+						   FontFamily="Consolas, Courier New, monospace" Foreground="#111111" />
+			</Button>
+
+			<!-- Settings panel: dims the picture, then shows a small retro window -->
+			<Grid x:Name="SettingsOverlay" IsVisible="False" Background="#99000000" PointerPressed="OnOverlayPressed">
+				<Border x:Name="SettingsPanel" Width="560" HorizontalAlignment="Center" VerticalAlignment="Center"
+						Background="#071E24" BorderBrush="#7DE8DA" BorderThickness="3" BoxShadow="0 0 30 4 #557DE8DA"
+						PointerPressed="OnPanelPressed">
+					<StackPanel>
+						<Border Background="#0A1F7A" Padding="14,8">
+							<Grid ColumnDefinitions="*,Auto">
+								<TextBlock Text="INGAT // SETTINGS" Foreground="White" FontSize="18" FontWeight="Bold"
+										   FontFamily="Consolas, Courier New, monospace" VerticalAlignment="Center" />
+								<Button Grid.Column="1" Classes="panelbtn" Padding="10,0" FontSize="16" Content="X" Click="OnSettingsClose" />
+							</Grid>
+						</Border>
+
+						<StackPanel Margin="28,24,28,26" Spacing="20">
+							<TextBlock Text="MUSIC" Foreground="#7DE8DA" FontSize="16" FontWeight="Bold"
+									   FontFamily="Consolas, Courier New, monospace" />
+
+							<Grid ColumnDefinitions="Auto,*,Auto">
+								<TextBlock Text="Volume" Foreground="#E6FFFB" FontSize="18" VerticalAlignment="Center" Margin="0,0,16,0"
+										   FontFamily="Consolas, Courier New, monospace" />
+								<Slider Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"
+										Value="{Binding Volume}" IsEnabled="{Binding !IsMuted}" VerticalAlignment="Center" />
+								<TextBlock Grid.Column="2" Text="{Binding VolumeText}" Width="56" TextAlignment="Right"
+										   Foreground="#E6FFFB" FontSize="18" VerticalAlignment="Center"
+										   FontFamily="Consolas, Courier New, monospace" />
+							</Grid>
+
+							<CheckBox Content="Mute music" IsChecked="{Binding IsMuted}" Foreground="#E6FFFB" FontSize="18"
+									  FontFamily="Consolas, Courier New, monospace" Cursor="Hand" />
+
+							<Button Classes="panelbtn" HorizontalAlignment="Right" Content="DONE" Click="OnSettingsClose" />
+						</StackPanel>
+					</StackPanel>
+				</Border>
+			</Grid>
 		</Grid>
 	</Viewbox>
+	</Grid>
 </UserControl>

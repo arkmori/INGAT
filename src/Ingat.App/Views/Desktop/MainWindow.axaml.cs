@@ -22,9 +22,17 @@ public partial class MainWindow : Window
     // Played one after another, forever, once the dialogue is over
     private static readonly string[] MusicFiles =
     {
-        "atlasaudio-retro-jazz-617602.mp3",
-        "alex-morgan-lofi-jazz-retro-coffee-shop-560042.mp3",
+        "bombinsound-retro-funky-groove-lightwight-funk-622862.mp3",
     };
+
+    // Loops on the title screen until CLOCK IN
+    private static readonly string[] TitleMusicFiles =
+    {
+        "osynthw-retro-chill-screen-372755.mp3",
+    };
+
+    private static IEnumerable<string> AudioPaths(IEnumerable<string> files) =>
+        files.Select(f => System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "Audio", f));
 
     private DialogueViewModel? _dialogue;
     private MusicPlayer? _music;
@@ -60,13 +68,24 @@ public partial class MainWindow : Window
 
     // ---------- Opening picture -> Mane-san's dialogue -> desktop ----------
     /// <summary>Hooks up the opening scene. Without it, CLOCK IN goes straight to the desktop.</summary>
-    public void ConfigureIntro(DialogueViewModel dialogue, MusicPlayer music)
+    public void ConfigureIntro(DialogueViewModel dialogue, MusicPlayer music, AudioSettings audio)
     {
+        StartupScreen.ConfigureAudio(audio);
         _dialogue = dialogue;
         _music = music;
         DialogueScreen.DataContext = dialogue;
         dialogue.Finished += OnDialogueFinished;
         Closed += (_, _) => music.Dispose();
+        Opened += (_, _) => music.PlayPlaylist(AudioPaths(TitleMusicFiles)); // title screen music
+    }
+
+    // F11 switches between full screen and a normal window
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (e.Key != Key.F11) return;
+        WindowState = WindowState == WindowState.FullScreen ? WindowState.Normal : WindowState.FullScreen;
+        e.Handled = true;
     }
 
     // The dialogue is over (read to the end or skipped): the dark layer goes away, the desktop becomes usable
@@ -74,7 +93,7 @@ public partial class MainWindow : Window
     private void OnDialogueFinished()
     {
         DialogueScreen.IsVisible = false;
-        _music?.PlayPlaylist(MusicFiles.Select(f => System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "Audio", f)));
+        _music?.PlayPlaylist(AudioPaths(MusicFiles));
     }
 
     private void OnClockedIn(object? sender, EventArgs e) => _ = PlayClockInTransitionAsync();
@@ -82,6 +101,8 @@ public partial class MainWindow : Window
     private async Task PlayClockInTransitionAsync()
     {
         var half = TimeSpan.FromSeconds(FadeSeconds / 2);
+
+        _music?.Stop(); // title music ends here; the game music starts after the dialogue
 
         await FadeAsync(0, 1, half);            // picture fades to black
         StartupScreen.IsVisible = false;           // swap while the screen is fully black

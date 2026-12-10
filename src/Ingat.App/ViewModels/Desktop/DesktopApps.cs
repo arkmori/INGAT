@@ -5,7 +5,7 @@ public static class DesktopApps
 {
     public static IReadOnlyList<DesktopAppDefinition> All { get; } = new[]
     {
-        new DesktopAppDefinition(DesktopApp.Play, "PLAY", "start.png"),
+        new DesktopAppDefinition(DesktopApp.Play, "Browser", "start.png"),
         new DesktopAppDefinition(DesktopApp.Settings, "Settings", "settings.png"),
         new DesktopAppDefinition(DesktopApp.About, "About", "about.png"),
         new DesktopAppDefinition(DesktopApp.RunHistory, "History", "history.png"),
