@@ -179,14 +179,14 @@ public class LogisticsRunServiceTests
         Assert.True(run.ToggleFlag(RecordKind.Order, id, FlagReason.QuantityMismatch));
         Assert.Empty(run.GetFlags(RecordKind.Order, id));
 
-        run.ToggleFlag(RecordKind.InventoryEntry, "INV-005", FlagReason.UnverifiedCompany);
+        run.ToggleFlag(RecordKind.Order, id, FlagReason.QuantityMismatch);
         foreach (var o in run.GetOrders().Where(o => o.CanDecide)) run.Decide(o.Id, true);
         run.EndShift();
         run.ContinueToNextShift();
 
-        var flag = Assert.Single(run.GetFlags(RecordKind.InventoryEntry, "INV-005"));
+        var flag = Assert.Single(run.GetFlags(RecordKind.Order, id));
         Assert.True(flag.IsLocked);
-        Assert.False(run.ToggleFlag(RecordKind.InventoryEntry, "INV-005", FlagReason.UnverifiedCompany));
+        Assert.False(run.ToggleFlag(RecordKind.Order, id, FlagReason.QuantityMismatch));
     }
 
     [Fact]

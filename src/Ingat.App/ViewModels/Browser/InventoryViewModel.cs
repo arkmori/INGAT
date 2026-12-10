@@ -208,7 +208,8 @@ public sealed class InventoryViewModel : ViewModelBase, IBrowserPage, IDisposabl
     private void UpdateFlagOptions()
     {
         var flags = _openEntry?.Flags ?? Array.Empty<FlagStateDto>();
-        foreach (var option in _flagOptions) option.Update(flags, CanFlag && _openEntry is not null);
+        foreach (var option in _flagOptions)
+            option.Update(flags, CanFlag && _openEntry is not null, _logistics.CurrentShift);
     }
 
     private void NotifyViewState()

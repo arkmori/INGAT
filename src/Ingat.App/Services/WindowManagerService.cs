@@ -61,6 +61,7 @@ public sealed class WindowManagerService
     public void Close(DesktopWindowViewModel window)
     {
         if (!Windows.Remove(window)) return;
+        (window.Content as IDisposable)?.Dispose();
         window.IsActive = false;
         ActivateTopmost();
     }

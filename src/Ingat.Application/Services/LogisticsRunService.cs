@@ -18,6 +18,9 @@ public sealed class LogisticsRunService
     public const string AllWarehouses = "All warehouses";
     public const string AllCounterparties = "All counterparties";
 
+    // An order with real discrepancies forgives one extra flag, because over-reporting is a safe habit
+    private const int ExtraFlagsAllowed = 1;
+
     private static readonly string[] Weekdays = { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday" };
 
     private sealed record Decision(bool Accepted, int Shift);
@@ -41,6 +44,9 @@ public sealed class LogisticsRunService
     /// <summary>Raised after anything the pages show has changed.</summary>
     public event Action? Changed;
 
+    /// <summary>Goes up by one every time a new run starts, so other services know to start over too.</summary>
+    public int RunNumber { get; private set; }
+
     public int CurrentShift { get; private set; }
     public int LastShift => _seed.LastShift;
     public RunPhase Phase { get; private set; } = RunPhase.Working;
@@ -55,6 +61,10 @@ public sealed class LogisticsRunService
         }
     }
 
+    /// <summary>The flag reasons that become available in the current shift.</summary>
+    public IReadOnlyList<FlagReasonInfo> NewFlagReasons =>
+        FlagCatalog.All.Where(f => f.UnlockShift == CurrentShift).ToList();
+
     /// <summary>Starts a new run at the opening state of Shift 1.</summary>
     public void Reset()
     {
@@ -63,6 +73,7 @@ public sealed class LogisticsRunService
         _results.Clear();
         CurrentShift = 1;
         Phase = RunPhase.Working;
+        RunNumber++;
         Changed?.Invoke();
     }
 
@@ -92,6 +103,27 @@ public sealed class LogisticsRunService
         _decisions[orderId] = new Decision(accept, CurrentShift);
         Changed?.Invoke();
         return true;
+    }
+
+    /// <summary>
+    /// Puts an order next to the inventory entry that has its order number, row by row. Differences are not marked:
+    /// spotting them is the player's job. Returns null for an order that has not arrived yet.
+    /// </summary>
+    public OrderComparisonDto? CompareOrder(string orderId)
+    {
+        var order = _seed.Orders.FirstOrDefault(o => o.Id == orderId);
+        if (order is null || order.ReceivedShift > CurrentShift) return null;
+
+        var entry = _seed.Entries.FirstOrDefault(e => e.OrderNumber == order.OrderNumber);
+        var entryDto = entry is null ? null : _inventory.Find(entry.Id, CurrentShift);
+        bool found = entry is not null && entryDto is not null;
+
+        string summary = found
+            ? $"Found {entry!.Id} in the inventory."
+            : $"No inventory entry has the order number {order.OrderNumber}.";
+
+        return new OrderComparisonDto(ToDto(order), found, found ? entry!.Id : null, summary,
+            BuildComparisonRows(order, found ? entry : null, found ? entryDto : null));
     }
 
     // ---------- Inventory ----------
@@ -136,10 +168,14 @@ public sealed class LogisticsRunService
         _flags.Where(f => f.Kind == kind && f.RecordId == recordId)
               .Select(f => new FlagStateDto(f.Reason, IsLocked(f))).ToList();
 
-    /// <summary>Adds the flag, or removes it if it is already there. Flags are locked once their shift ends (rule R9).</summary>
+    /// <summary>
+    /// Adds the flag, or removes it if it is already there. Reasons the player has not met yet are refused,
+    /// and flags are locked once their shift ends (rule R9).
+    /// </summary>
     public bool ToggleFlag(RecordKind kind, string recordId, FlagReason reason)
     {
-        if (Phase != RunPhase.Working || !FlagCatalog.Applies(kind, reason) || !CanFlag(kind, recordId)) return false;
+        if (Phase != RunPhase.Working || !FlagCatalog.Applies(kind, reason) ||
+            !FlagCatalog.IsAvailable(reason, CurrentShift) || !CanFlag(kind, recordId)) return false;
 
         var existing = _flags.FirstOrDefault(f => f.Kind == kind && f.RecordId == recordId && f.Reason == reason);
         if (existing is not null)
@@ -203,7 +239,11 @@ public sealed class LogisticsRunService
         var decision = _decisions[order.Id];
         var actual = FlagReasonsOf(RecordKind.Order, order.Id);
         var expected = truth.Discrepancies.ToHashSet();
-        bool flagsMatch = actual.SetEquals(expected);
+
+        int missing = expected.Count(r => !actual.Contains(r));
+        int extra = actual.Count(r => !expected.Contains(r));
+        int allowedExtra = expected.Count > 0 ? ExtraFlagsAllowed : 0;
+        bool flagsOk = missing == 0 && extra <= allowedExtra;
 
         string action = $"{(decision.Accepted ? "Accepted" : "Denied")}; flags: {Describe(actual)}";
         string flagNote = $"Expected flags: {Describe(expected)}. You flagged: {Describe(actual)}.";
@@ -216,10 +256,16 @@ public sealed class LogisticsRunService
             return new(order.OrderNumber, "Order", action, Rating.Acceptable,
                 $"This order was legitimate and should have been accepted. Denying a real order blocks real business. {truth.Explanation}");
 
-        return flagsMatch
-            ? new(order.OrderNumber, "Order", action, Rating.Best, null)
-            : new(order.OrderNumber, "Order", action, Rating.Acceptable,
-                $"The decision was right, but the flags were not. {flagNote} {truth.Explanation}");
+        if (flagsOk)
+        {
+            if (extra > 0) action += " (one extra flag is allowed)";
+            return new(order.OrderNumber, "Order", action, Rating.Best, null);
+        }
+
+        string problem = missing > 0
+            ? "The decision was right, but a flag was missing."
+            : "The decision was right, but you flagged problems that are not there.";
+        return new(order.OrderNumber, "Order", action, Rating.Acceptable, $"{problem} {flagNote} {truth.Explanation}");
     }
 
     private ScoredItemDto ScoreCheck(InventoryCheck check)
@@ -285,6 +331,60 @@ public sealed class LogisticsRunService
 
     private static bool IsAll(string? value) => string.IsNullOrEmpty(value) || value.StartsWith("All ", StringComparison.Ordinal);
 
+    // The rows of the side-by-side check. The inventory side shows a dash where there is no matching entry.
+    private IReadOnlyList<ComparisonRowDto> BuildComparisonRows(OrderRequest order, InventoryEntry? entry, InventoryEntryDto? dto)
+    {
+        var item = entry is null ? null : _seed.Items.FirstOrDefault(i => i.Sku == entry.Sku);
+
+        string FromEntry(Func<InventoryEntry, InventoryEntryDto, string> pick) =>
+            entry is null || dto is null ? "—" : pick(entry, dto);
+
+        string orderType = order.Type == OrderType.Purchase ? "Purchase order (inbound)" : "Sales order (outbound)";
+
+        var rows = new List<ComparisonRowDto>
+        {
+            new("Order number", order.OrderNumber, FromEntry((e, _) => e.OrderNumber)),
+            new("Type", orderType,
+                FromEntry((e, _) => e.Direction == Direction.Inbound ? "Purchase order (inbound)" : "Sales order (outbound)")),
+            new("Company", order.Company, FromEntry((e, _) => e.Counterparty)),
+            new("Partner list", "—", FromEntry((_, d) => d.CounterpartyVerified ? "Verified partner" : "Unverified")),
+            new("Item", $"{order.ItemName} ({order.Sku})", FromEntry((_, d) => d.ItemText)),
+            new("Quantity", $"{order.Quantity:N0} {order.Unit}",
+                FromEntry((e, _) => $"{e.OrderedQuantity:N0} {item?.Unit ?? ""}".Trim())),
+            new("Unit price", Money.Format(order.UnitPriceCentavos),
+                FromEntry((_, _) => item is null ? "—" : Money.Format(item.UnitValueCentavos))),
+            new("Route", $"{order.ShipFrom} → {order.ShipTo}", FromEntry((e, _) => $"{e.Origin} → {e.Destination}")),
+            new("Shipment reference", order.ShipmentReference ?? "—", FromEntry((e, _) => e.ShipmentReference ?? "—")),
+            new("Timing", $"Required by shift {order.RequiredByShift}",
+                FromEntry((_, d) => d.ExpectedShiftText == "—"
+                    ? d.StatusText
+                    : $"{d.StatusText}, next step due shift {d.ExpectedShiftText}")),
+            new("Payment terms", order.Terms, "—"),
+            new("Attachment", order.Attachment ?? "—", "—"),
+        };
+
+        // Only goods leaving the warehouse need stock
+        if (order.Type != OrderType.Purchase) rows.Add(StockRow(order, entry));
+
+        return rows;
+    }
+
+    private ComparisonRowDto StockRow(OrderRequest order, InventoryEntry? entry)
+    {
+        string requested = $"{order.Quantity:N0} {order.Unit} requested";
+        var line = _inventory.StockSummary(CurrentShift).FirstOrDefault(s => s.Sku == order.Sku);
+        if (line is null) return new("Stock", requested, "—");
+
+        // Goods that this order's own entry already reserves are still free for this order
+        int reservedByThisOrder = 0;
+        var state = entry?.StateAt(CurrentShift);
+        if (state is not null && (state.Status is EntryStatus.PendingPick or EntryStatus.Picked or EntryStatus.Packed))
+            reservedByThisOrder = state.Quantity;
+
+        int free = line.Available + reservedByThisOrder;
+        return new("Stock", requested, $"{free:N0} {line.Unit} free ({line.OnHand:N0} on hand)");
+    }
+
     private OrderDto ToDto(OrderRequest o)
     {
         OrderStatus status;
@@ -305,4 +405,4 @@ public sealed class LogisticsRunService
             o.IsEarlier, Phase == RunPhase.Working && pending && IsDecidable(o),
             Phase == RunPhase.Working && IsDecidable(o), GetFlags(RecordKind.Order, o.Id));
     }
-}
+}

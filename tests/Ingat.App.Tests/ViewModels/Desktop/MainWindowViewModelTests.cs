@@ -15,7 +15,9 @@ public class MainWindowViewModelTests
         var wm = new WindowManagerService();
         var note = new NoteService();
         var accounts = new AccountService(new InMemoryAccountRepository(), new Pbkdf2PasswordHasher(1000));
-        return new MainWindowViewModel(wm, new DesktopAppLauncher(wm, note, accounts, new LogisticsRunService(new InMemoryLogisticsSeed())), note,
+        var logistics = new LogisticsRunService(new InMemoryLogisticsSeed());
+        var mailbox = new MailboxService(new InMemoryMailTemplates(), logistics, () => 1);
+        return new MainWindowViewModel(wm, new DesktopAppLauncher(wm, note, accounts, logistics, mailbox), note,
             store ?? new InMemoryDesktopLayoutStore());
     }
 
@@ -153,4 +155,4 @@ public class MainWindowViewModelTests
         Assert.Equal("play", vm.Windows[0].Key);
         Assert.Equal("Browser", vm.Windows[0].Title);
     }
-}
+}

@@ -5,7 +5,7 @@ using Ingat.Application.Services;
 namespace Ingat.App.ViewModels.Browser;
 
 /// <summary>The fake browser: a tab strip, back and refresh buttons, an address bar and the active tab's page.</summary>
-public sealed class BrowserViewModel : ViewModelBase
+public sealed class BrowserViewModel : ViewModelBase, IDisposable
 {
     public const string SystemKey = "system";
     public const string EmailsKey = "emails";
@@ -35,6 +35,12 @@ public sealed class BrowserViewModel : ViewModelBase
         var system = AddTab(SystemKey, "INGAT", "https://ingat.system.com", systemPage, false);
         AddTab(EmailsKey, "Emails", "https://ingatmail.com", emailPage, false);
         Activate(system, recordHistory: false);
+    }
+
+    // Called when the browser window closes: every page stops listening to the run and the mailbox
+    public void Dispose()
+    {
+        foreach (var tab in Tabs) (tab.Content as IDisposable)?.Dispose();
     }
 
     public ObservableCollection<BrowserTabViewModel> Tabs { get; }
@@ -192,4 +198,4 @@ public sealed class BrowserViewModel : ViewModelBase
         _backCommand.RaiseCanExecuteChanged();
         _refreshCommand.RaiseCanExecuteChanged();
     }
-}
+}

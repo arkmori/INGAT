@@ -9,9 +9,13 @@ namespace Ingat.App.Tests.ViewModels.Browser;
 
 public class BrowserViewModelTests
 {
-    private static BrowserViewModel Create() =>
-        new(new TextWindowViewModel("System", new[] { "placeholder" }), new EmailViewModel(new NoteService()),
-            new LogisticsRunService(new InMemoryLogisticsSeed()));
+    private static BrowserViewModel Create()
+    {
+        var logistics = new LogisticsRunService(new InMemoryLogisticsSeed());
+        var mailbox = new MailboxService(new InMemoryMailTemplates(), logistics, () => 1);
+        return new(new TextWindowViewModel("System", new[] { "placeholder" }),
+            new EmailViewModel(new NoteService(), mailbox), logistics);
+    }
 
     [Fact]
     public void Startup_HasIngatAndEmailsTabs_WithIngatActive()
@@ -78,4 +82,4 @@ public class BrowserViewModelTests
 
         Assert.False(browser.IsNewTabMenuOpen);
     }
-}
+}

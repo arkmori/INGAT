@@ -1,30 +1,33 @@
 ﻿using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Ingat.App.Services;
+using Ingat.Application.DTOs;
+using Ingat.Application.Services;
 
 namespace Ingat.App.ViewModels.Browser;
 
 /// <summary>The mail page: folders on the left, message list or the open message on the right.</summary>
-public sealed class EmailViewModel : ViewModelBase, IBrowserPage
+public sealed class EmailViewModel : ViewModelBase, IBrowserPage, IDisposable
 {
     // One screen of the mail page: which folder is shown and which mail is open (if any)
     private sealed record EmailState(EmailFolderViewModel? Folder, EmailMessage? Message);
 
     private readonly NoteService _note;
-    private readonly List<EmailMessage> _allMessages;
+    private readonly MailboxService _mailbox;
+    private readonly EmailMessage _dailyObjective;
+    private readonly Dictionary<string, EmailMessage> _mapped = new();
     private readonly Stack<EmailState> _back = new();
     private EmailFolderViewModel? _selectedFolder;
     private EmailMessage? _openMessage;
     private string _statusText = "";
 
-    public EmailViewModel(NoteService note)
+    public EmailViewModel(NoteService note, MailboxService mailbox)
     {
         _note = note;
+        _mailbox = mailbox;
 
-        // Placeholder content until scenarios are seeded from the database
-        _allMessages = new List<EmailMessage>
-        {
-            new EmailMessage(
+        // The daily objective mail stays pinned at the top of the Inbox. The other mails arrive every shift.
+        _dailyObjective = new EmailMessage(
                 "Inbox",
                 "Mane-san",
                 "mane@ingatmail.com",
@@ -40,8 +43,7 @@ public sealed class EmailViewModel : ViewModelBase, IBrowserPage
                     "Placeholder task 1",
                     "Placeholder task 2",
                     "Placeholder task 3"
-                })
-        };
+                });
 
         Messages = new ObservableCollection<EmailMessage>();
         Folders = new ObservableCollection<EmailFolderViewModel>
@@ -58,6 +60,7 @@ public sealed class EmailViewModel : ViewModelBase, IBrowserPage
         BackCommand = new RelayCommand(CloseMessage);
         CopyObjectivesCommand = new RelayCommand(CopyObjectives);
 
+        _mailbox.Changed += OnMailArrived;
         Show(Folders[0], null);
     }
 
@@ -138,9 +141,32 @@ public sealed class EmailViewModel : ViewModelBase, IBrowserPage
         Messages.Clear();
         if (SelectedFolder is null) return;
 
-        foreach (var message in _allMessages.Where(m => m.Folder == SelectedFolder.Name))
-            Messages.Add(message);
+        if (SelectedFolder.Name == "Inbox") Messages.Add(_dailyObjective);
+        foreach (var mail in _mailbox.GetMessages(SelectedFolder.Name))
+            Messages.Add(ToMessage(mail));
     }
+
+    // Keeps one EmailMessage per mail, so an open mail stays the same object when the list reloads
+    private EmailMessage ToMessage(MailDto mail)
+    {
+        if (!_mapped.TryGetValue(mail.Id, out var message))
+        {
+            message = new EmailMessage(mail.Folder, mail.Sender, mail.SenderAddress, mail.Subject, mail.SentText,
+                mail.Body, Array.Empty<string>(), mail.Attachment);
+            _mapped[mail.Id] = message;
+        }
+        return message;
+    }
+
+    // New mails arrived (a new shift started) or a new run began: the folder list is rebuilt
+    private void OnMailArrived()
+    {
+        _mapped.Clear();
+        LoadMessages();
+        NotifyViewState();
+    }
+
+    public void Dispose() => _mailbox.Changed -= OnMailArrived;
 
     // Puts the open mail's objectives on the sticky note
     private void CopyObjectives()
@@ -158,4 +184,4 @@ public sealed class EmailViewModel : ViewModelBase, IBrowserPage
         OnPropertyChanged(nameof(IsFolderEmpty));
         OnPropertyChanged(nameof(EmptyText));
     }
-}
+}

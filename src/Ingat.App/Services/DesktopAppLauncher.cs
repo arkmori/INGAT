@@ -17,11 +17,15 @@ public sealed class DesktopAppLauncher
     private readonly NoteService _note;
     private readonly AccountService _accounts;
     private readonly LogisticsRunService _logistics;
+    private readonly MailboxService _mailbox;
+    private readonly AudioSettings _audio;
 
     public DesktopAppLauncher(WindowManagerService windows, NoteService note, AccountService accounts,
-        LogisticsRunService logistics)
+        LogisticsRunService logistics, MailboxService mailbox, AudioSettings? audio = null)
     {
+        _audio = audio ?? new AudioSettings();
         _logistics = logistics;
+        _mailbox = mailbox;
         _windows = windows;
         _note = note;
         _accounts = accounts;
@@ -37,10 +41,8 @@ public sealed class DesktopAppLauncher
                 break;
 
             case DesktopApp.Settings:
-                _windows.Open("settings", "Settings" + Suffix, def.IconUri, new TextWindowViewModel("Settings", new[]
-                {
-                    "No options are available yet."
-                }), 480, 260, canResize: false);
+                _windows.Open("settings", "Settings" + Suffix, def.IconUri, new SettingsViewModel(_audio),
+                    480, 260, canResize: false);
                 break;
 
             case DesktopApp.RunHistory:
@@ -69,8 +71,10 @@ public sealed class DesktopAppLauncher
                     "Cybersecurity awareness simulation game. Standalone Windows desktop prototype for ITSD81.",
                     "Prototype 0.1 (Phase 1: retro desktop shell and browser).",
                     "Built with C#, .NET 8, Avalonia UI, MVVM, Entity Framework Core and SQLite.",
-                    "Mouse cursors: Jeelh Retro Cursors."
-                }), 480, 320, canResize: false);
+                    "Mouse cursors: Jeelh Retro Cursors.",
+                    "Music: \"Retro Jazz\" by AtlasAudio.",
+                    "Music: \"Lofi Jazz Retro Coffee Shop\" by Alex Morgan."
+                }), 480, 420, canResize: false);
                 break;
         }
     }
@@ -93,8 +97,8 @@ public sealed class DesktopAppLauncher
             return;
         }
 
-        var browser = new BrowserViewModel(new GameViewModel(_accounts, _logistics), new EmailViewModel(_note), _logistics);
+        var browser = new BrowserViewModel(new GameViewModel(_accounts, _logistics), new EmailViewModel(_note, _mailbox), _logistics);
 
         _windows.Open(BrowserKey, "Browser", def.IconUri, browser, 1000, 660);
     }
-}
+}

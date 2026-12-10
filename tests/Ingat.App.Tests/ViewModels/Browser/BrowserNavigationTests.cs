@@ -19,7 +19,7 @@ public class BrowserNavigationTests
         var accounts = new AccountService(new InMemoryAccountRepository(), new Pbkdf2PasswordHasher(1000));
         var logistics = new LogisticsRunService(new InMemoryLogisticsSeed());
         var game = new GameViewModel(accounts, logistics);
-        var email = new EmailViewModel(new NoteService());
+        var email = new EmailViewModel(new NoteService(), new MailboxService(new InMemoryMailTemplates(), logistics, () => 1));
         return new Setup(new BrowserViewModel(game, email, logistics), game, email);
     }
 
@@ -241,4 +241,4 @@ public class BrowserNavigationTests
         s.Browser.Tabs[0].SelectCommand.Execute(null);
         Assert.True(s.Browser.RefreshCommand.CanExecute(null));
     }
-}
+}

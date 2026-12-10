@@ -17,6 +17,8 @@
     <PackageReference Include="Avalonia.Desktop" Version="11.2.3" />
     <PackageReference Include="Avalonia.Themes.Simple" Version="11.2.3" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
+    <!-- Plays the background music (Windows) -->
+    <PackageReference Include="NAudio" Version="2.2.1" />
   </ItemGroup>
 
   <ItemGroup>
@@ -27,8 +29,11 @@
   <ItemGroup>
     <!-- Embedded UI assets (icons + converted cursor PNGs). The ORIGINAL .cur/.ani files are kept
          on disk, untouched, under Assets/Cursors/Original but are not embedded. -->
-    <AvaloniaResource Include="Assets\**" Exclude="Assets\Cursors\Original\**" />
+    <AvaloniaResource Include="Assets\**" Exclude="Assets\Cursors\Original\**;Assets\Audio\**" />
     <None Include="Assets\Cursors\Original\**" />
+    <!-- Music is copied next to the exe (read from disk by the music player), not embedded -->
+    <None Remove="Assets\Audio\**" />
+    <Content Include="Assets\Audio\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

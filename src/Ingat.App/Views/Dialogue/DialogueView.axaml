@@ -1,0 +1,44 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Ingat.App.Views.Dialogue.DialogueView"
+             Focusable="True">
+
+	<!-- The dark layer dims the desktop behind and blocks it, so it is clear it is not usable yet -->
+	<Grid Background="#B8000000" ColumnDefinitions="36*,64*" RowDefinitions="30*,70*" PointerPressed="OnScenePressed">
+
+		<!-- Mane-san: bottom left, about a quarter of the screen -->
+		<Image Grid.Column="0" Grid.Row="1" Source="avares://Ingat.App/Assets/Characters/mane-san.png" Stretch="Uniform"
+			   HorizontalAlignment="Left" VerticalAlignment="Bottom"
+			   RenderOptions.BitmapInterpolationMode="HighQuality" />
+
+		<!-- Floating text box -->
+		<Border Grid.Column="1" Grid.Row="0" Grid.RowSpan="2" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+				MaxWidth="760" Margin="10,0,40,84"
+				Background="#F4F1E6" BorderBrush="#1B3A46" BorderThickness="2" CornerRadius="6"
+				BoxShadow="0 10 28 2 #99000000">
+			<StackPanel Margin="26,18,26,14" Spacing="10">
+
+				<TextBlock Text="{Binding Speaker}" FontWeight="Bold" FontSize="16" Foreground="#1B3A46" />
+				<TextBlock Text="{Binding Text}" FontSize="20" TextWrapping="Wrap" MinHeight="56" Foreground="#111111" />
+
+				<!-- Name prompt -->
+				<Grid IsVisible="{Binding IsNameInput}" ColumnDefinitions="*,Auto">
+					<Border Grid.Column="0" Background="White" BorderBrush="#1B3A46" BorderThickness="2" CornerRadius="3"
+							Margin="0,0,10,0">
+						<TextBox x:Name="NameBox" Classes="retro" Text="{Binding NameInput}" MaxLength="{Binding MaxNameLength}"
+								 FontSize="16" />
+					</Border>
+					<Button Grid.Column="1" Classes="default" Content="OK" Padding="26,6" Command="{Binding ConfirmNameCommand}" />
+				</Grid>
+
+				<TextBlock IsVisible="{Binding !IsNameInput}" Text="Click anywhere to continue" FontSize="12"
+						   Foreground="#6B6B6B" HorizontalAlignment="Right" />
+			</StackPanel>
+		</Border>
+
+		<!-- Skip (bottom right) -->
+		<Button Grid.Column="1" Grid.Row="0" Grid.RowSpan="2" Content="Skip" FontSize="16"
+				HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,24,20"
+				Padding="24,9" Command="{Binding SkipCommand}" />
+	</Grid>
+</UserControl>

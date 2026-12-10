@@ -13,15 +13,21 @@ public sealed class OrderRowViewModel : ViewModelBase
     private bool _isDetailsOpen;
     private bool _isFlagPanelOpen;
 
-    public OrderRowViewModel(OrderDto order, Action<OrderRowViewModel, bool> onDecide, Action<OrderRowViewModel, FlagReason> onFlag)
+    public OrderRowViewModel(
+        OrderDto order,
+        int currentShift,
+        Action<OrderRowViewModel, bool> onDecide,
+        Action<OrderRowViewModel, FlagReason> onFlag,
+        Action<OrderRowViewModel> onCheck)
     {
         _order = order;
         FlagOptions = FlagOptionViewModel.Create(RecordKind.Order, reason => onFlag(this, reason));
         AcceptCommand = new RelayCommand(() => onDecide(this, true));
         DenyCommand = new RelayCommand(() => onDecide(this, false));
+        CheckCommand = new RelayCommand(() => onCheck(this));
         ToggleDetailsCommand = new RelayCommand(() => IsDetailsOpen = !IsDetailsOpen);
         ToggleFlagPanelCommand = new RelayCommand(() => IsFlagPanelOpen = !IsFlagPanelOpen);
-        Update(order);
+        Update(order, currentShift);
     }
 
     public OrderDto Order { get => _order; private set => SetProperty(ref _order, value); }
@@ -55,14 +61,15 @@ public sealed class OrderRowViewModel : ViewModelBase
 
     public ICommand AcceptCommand { get; }
     public ICommand DenyCommand { get; }
+    public ICommand CheckCommand { get; }
     public ICommand ToggleDetailsCommand { get; }
     public ICommand ToggleFlagPanelCommand { get; }
 
     // Takes the newest data for this order. The row keeps its open panels.
-    public void Update(OrderDto order)
+    public void Update(OrderDto order, int currentShift)
     {
         Order = order;
-        foreach (var option in FlagOptions) option.Update(order.Flags, order.CanFlag);
+        foreach (var option in FlagOptions) option.Update(order.Flags, order.CanFlag, currentShift);
 
         OnPropertyChanged(nameof(IsPending));
         OnPropertyChanged(nameof(IsAccepted));

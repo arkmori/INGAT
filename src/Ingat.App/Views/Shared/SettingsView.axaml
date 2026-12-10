@@ -1,0 +1,18 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Ingat.App.Views.Shared.SettingsView">
+  <StackPanel Margin="26,20,22,22" Spacing="14">
+    <TextBlock Text="Settings" FontSize="28" FontWeight="Bold" />
+    <TextBlock Text="Music" FontSize="16" FontWeight="Bold" />
+
+    <Grid ColumnDefinitions="Auto,*,Auto">
+      <TextBlock Grid.Column="0" Text="Volume" VerticalAlignment="Center" Margin="0,0,14,0" />
+      <Slider Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"
+              Value="{Binding Volume}" IsEnabled="{Binding !IsMuted}" VerticalAlignment="Center" />
+      <TextBlock Grid.Column="2" Text="{Binding VolumeText}" Width="48" TextAlignment="Right"
+                 VerticalAlignment="Center" />
+    </Grid>
+
+    <CheckBox Content="Mute music" IsChecked="{Binding IsMuted}" />
+  </StackPanel>
+</UserControl>

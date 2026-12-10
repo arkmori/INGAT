@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -5,6 +6,8 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Ingat.App.Cursors;
+using Ingat.App.Services;
+using Ingat.App.ViewModels.Dialogue;
 using Ingat.App.ViewModels.Desktop;
 
 namespace Ingat.App.Views.Desktop;
@@ -12,6 +15,19 @@ namespace Ingat.App.Views.Desktop;
 public partial class MainWindow : Window
 {
     private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromSeconds(1) };
+
+    // Total length of the black fade between the opening picture and the desktop (fade out + fade in)
+    private const double FadeSeconds = 2.5;
+
+    // Played one after another, forever, once the dialogue is over
+    private static readonly string[] MusicFiles =
+    {
+        "atlasaudio-retro-jazz-617602.mp3",
+        "alex-morgan-lofi-jazz-retro-coffee-shop-560042.mp3",
+    };
+
+    private DialogueViewModel? _dialogue;
+    private MusicPlayer? _music;
 
     // Sticky note dragging (view plumbing only)
     private bool _noteDragging;
@@ -40,6 +56,61 @@ public partial class MainWindow : Window
         if (e.NewSize.Width <= 0 || e.NewSize.Height <= 0) return;
         if (sender is Control grid) KeepNoteOnDesktop(grid);
         (DataContext as MainWindowViewModel)?.UpdateDesktopSize(e.NewSize.Width, e.NewSize.Height);
+    }
+
+    // ---------- Opening picture -> Mane-san's dialogue -> desktop ----------
+    /// <summary>Hooks up the opening scene. Without it, CLOCK IN goes straight to the desktop.</summary>
+    public void ConfigureIntro(DialogueViewModel dialogue, MusicPlayer music)
+    {
+        _dialogue = dialogue;
+        _music = music;
+        DialogueScreen.DataContext = dialogue;
+        dialogue.Finished += OnDialogueFinished;
+        Closed += (_, _) => music.Dispose();
+    }
+
+    // The dialogue is over (read to the end or skipped): the dark layer goes away, the desktop becomes usable
+    // and the music starts
+    private void OnDialogueFinished()
+    {
+        DialogueScreen.IsVisible = false;
+        _music?.PlayPlaylist(MusicFiles.Select(f => System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "Audio", f)));
+    }
+
+    private void OnClockedIn(object? sender, EventArgs e) => _ = PlayClockInTransitionAsync();
+
+    private async Task PlayClockInTransitionAsync()
+    {
+        var half = TimeSpan.FromSeconds(FadeSeconds / 2);
+
+        await FadeAsync(0, 1, half);            // picture fades to black
+        StartupScreen.IsVisible = false;           // swap while the screen is fully black
+        DesktopRoot.IsVisible = true;           // the desktop is shown (dimmed while Mane-san talks)
+        if (_dialogue is not null)
+        {
+            _dialogue.Begin();
+            DialogueScreen.IsVisible = true;
+        }
+        await FadeAsync(1, 0, half);            // fades in from black
+    }
+
+    private async Task FadeAsync(double from, double to, TimeSpan duration)
+    {
+        var clock = Stopwatch.StartNew();
+        var done = new TaskCompletionSource();
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
+
+        timer.Tick += (_, _) =>
+        {
+            double t = Math.Min(1, clock.Elapsed / duration);
+            FadeCover.Opacity = from + (to - from) * t;
+            if (t < 1) return;
+            timer.Stop();
+            done.TrySetResult();
+        };
+
+        timer.Start();
+        await done.Task;
     }
 
     // ---------- Sticky note (drag to move) ----------

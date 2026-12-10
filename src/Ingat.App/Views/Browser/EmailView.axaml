@@ -73,6 +73,10 @@
 						<Run Text="Sent: " />
 						<Run Text="{Binding OpenMessage.Time}" />
 					</TextBlock>
+					<TextBlock Foreground="#555555" IsVisible="{Binding OpenMessage.HasAttachment}">
+						<Run Text="Attachment: " />
+						<Run Text="{Binding OpenMessage.Attachment}" />
+					</TextBlock>
 
 					<Border Height="1" Background="#C0C0C0" Margin="0,4" />
 
@@ -107,4 +111,4 @@
 			</ScrollViewer>
 		</Grid>
 	</Grid>
-</UserControl>
+</UserControl>

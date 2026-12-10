@@ -9,14 +9,17 @@ namespace Ingat.App.ViewModels.Shared;
 /// <summary>One button in a flag list. Clicking it adds the flag or takes it back.</summary>
 public sealed class FlagOptionViewModel : ViewModelBase
 {
+    private readonly int _unlockShift;
     private bool _isSelected;
     private bool _canToggle = true;
+    private bool _isAvailable = true;
 
     public FlagOptionViewModel(FlagReasonInfo info, Action<FlagReason> onToggle)
     {
         Reason = info.Reason;
         Label = info.Label;
         Tooltip = $"{info.Code}: {info.Meaning}";
+        _unlockShift = info.UnlockShift;
         ToggleCommand = new RelayCommand(() => onToggle(Reason));
     }
 
@@ -29,13 +32,19 @@ public sealed class FlagOptionViewModel : ViewModelBase
     // False when flagging is closed, or when the flag was set in an earlier shift and is now locked
     public bool CanToggle { get => _canToggle; private set => SetProperty(ref _canToggle, value); }
 
+    // False while the player has not met this reason yet. The button is hidden then.
+    public bool IsAvailable { get => _isAvailable; private set => SetProperty(ref _isAvailable, value); }
+
     public ICommand ToggleCommand { get; }
 
-    public void Update(IReadOnlyList<FlagStateDto> flags, bool canFlag)
+    public void Update(IReadOnlyList<FlagStateDto> flags, bool canFlag, int currentShift)
     {
         var state = flags.FirstOrDefault(f => f.Reason == Reason);
         IsSelected = state is not null;
         CanToggle = canFlag && !(state?.IsLocked ?? false);
+
+        // A reason that is already used stays visible
+        IsAvailable = _unlockShift <= currentShift || state is not null;
     }
 
     /// <summary>Builds the buttons for one kind of record once.</summary>

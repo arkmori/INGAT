@@ -3,6 +3,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Ingat.App.Services;
 using Ingat.App.ViewModels.Desktop;
+using Ingat.App.ViewModels.Dialogue;
 using Ingat.App.Views.Desktop;
 using Ingat.Application.Interfaces;
 using Ingat.Application.Services;
@@ -25,10 +26,12 @@ public partial class App : global::Avalonia.Application
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            desktop.MainWindow = new MainWindow
+            var window = new MainWindow
             {
                 DataContext = Services.GetRequiredService<MainWindowViewModel>()
             };
+            window.ConfigureIntro(Services.GetRequiredService<DialogueViewModel>(), Services.GetRequiredService<MusicPlayer>());
+            desktop.MainWindow = window;
         }
 
         base.OnFrameworkInitializationCompleted();
@@ -47,6 +50,16 @@ public partial class App : global::Avalonia.Application
         services.AddSingleton<ILogisticsSeed, InMemoryLogisticsSeed>();
         services.AddSingleton<LogisticsRunService>();
 
+        // Mail: a random batch of mails arrives every shift (newsletters, ads, spam, phishing and harmless mail)
+        services.AddSingleton<IMailTemplateSource, InMemoryMailTemplates>();
+        services.AddSingleton(sp => new MailboxService(
+            sp.GetRequiredService<IMailTemplateSource>(), sp.GetRequiredService<LogisticsRunService>()));
+
+        services.AddSingleton<PlayerSession>();
+        services.AddSingleton<DialogueViewModel>();
+        services.AddSingleton<AudioSettings>();
+        services.AddSingleton<MusicPlayer>();
+
         services.AddSingleton<WindowManagerService>();
         services.AddSingleton<NoteService>();
         services.AddSingleton<IDesktopLayoutStore, JsonDesktopLayoutStore>();
@@ -54,4 +67,4 @@ public partial class App : global::Avalonia.Application
         services.AddSingleton<MainWindowViewModel>();
         return services.BuildServiceProvider();
     }
-}
+}

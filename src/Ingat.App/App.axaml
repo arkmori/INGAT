@@ -21,6 +21,9 @@
 		<DataTemplate DataType="vmwin:TextWindowViewModel">
 			<shared:TextWindowView />
 		</DataTemplate>
+		<DataTemplate DataType="vmwin:SettingsViewModel">
+			<shared:SettingsView />
+		</DataTemplate>
 		<DataTemplate DataType="vmwin:MessageBoxViewModel">
 			<shared:MessageBoxView />
 		</DataTemplate>

@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Ingat.App.Views.Startup.StartupView"
+             Background="Black">
+
+	<UserControl.Styles>
+		<!-- Invisible hotspot laid over the CLOCK IN button that is drawn in the picture -->
+		<Style Selector="Button.clockin">
+			<Setter Property="Padding" Value="0" />
+			<Setter Property="Background" Value="Transparent" />
+			<Setter Property="Template">
+				<ControlTemplate>
+					<Border Name="Hot" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" />
+				</ControlTemplate>
+			</Setter>
+		</Style>
+		<Style Selector="Button.clockin:pointerover /template/ Border#Hot">
+			<Setter Property="Background" Value="#33FFFFFF" />
+			<Setter Property="BorderBrush" Value="#FFFFFF" />
+			<Setter Property="BoxShadow" Value="0 0 8 1 #8CF5E6" />
+		</Style>
+		<Style Selector="Button.clockin:pressed /template/ Border#Hot">
+			<Setter Property="Background" Value="#55000000" />
+			<Setter Property="BorderBrush" Value="#8CF5E6" />
+		</Style>
+	</UserControl.Styles>
+
+	<!-- The picture and the hotspot scale together, so the button always stays on top of the drawn one -->
+	<Viewbox Stretch="Uniform">
+		<Grid Width="720" Height="369">
+			<Image Source="avares://Ingat.App/Assets/Startup/ingat_startup.png" Width="720" Height="369" Stretch="Fill"
+				   RenderOptions.BitmapInterpolationMode="HighQuality" />
+			<Button Classes="clockin" HorizontalAlignment="Left" VerticalAlignment="Top"
+					Margin="338,177,0,0" Width="44" Height="18" Click="OnClockInClick" />
+		</Grid>
+	</Viewbox>
+</UserControl>

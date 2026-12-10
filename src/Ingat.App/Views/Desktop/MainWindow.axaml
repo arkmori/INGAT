@@ -4,6 +4,8 @@
         xmlns:winviews="using:Ingat.App.Views.Windows"
         xmlns:cur="using:Ingat.App.Cursors"
         xmlns:conv="using:Ingat.App.Converters"
+        xmlns:startup="using:Ingat.App.Views.Startup"
+        xmlns:dialogue="using:Ingat.App.Views.Dialogue"
         x:Class="Ingat.App.Views.Desktop.MainWindow"
         Title="INGAT"
         Icon="/Assets/Icons/start.png"
@@ -23,7 +25,8 @@
 		</Style>
 	</Window.Styles>
 
-	<Grid RowDefinitions="*,Auto" Classes.busy="{Binding IsBusy}">
+	<Grid>
+	<Grid x:Name="DesktopRoot" IsVisible="False" RowDefinitions="*,Auto" Classes.busy="{Binding IsBusy}">
 
 		<!-- ===== Desktop ===== -->
 		<Grid Grid.Row="0" Background="#5B84B1" PointerPressed="OnDesktopPressed" SizeChanged="OnDesktopSizeChanged">
@@ -159,5 +162,15 @@
 				</ItemsControl>
 			</DockPanel>
 		</Border>
+	</Grid>
+
+	<!-- Opening scene with Mane-san: shown after CLOCK IN, then the desktop above appears -->
+	<dialogue:DialogueView x:Name="DialogueScreen" IsVisible="False" />
+
+	<!-- Opening picture: shown first -->
+	<startup:StartupView x:Name="StartupScreen" ClockedIn="OnClockedIn" />
+
+	<!-- Black cover used for the fade to black and back -->
+	<Border x:Name="FadeCover" Background="Black" Opacity="0" IsHitTestVisible="False" />
 	</Grid>
 </Window>
