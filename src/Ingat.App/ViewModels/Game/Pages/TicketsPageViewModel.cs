@@ -12,7 +12,9 @@ public sealed class TicketItemViewModel : ViewModelBase
 {
     private TicketDto _dto;
     private bool _isWrongPulse;
+    private double _shakeOffset;
     private DispatcherTimer? _wrongPulseTimer;
+    private int _wrongPulseFrame;
 
     public TicketItemViewModel(TicketDto dto, Action<TicketItemViewModel, int> answer)
     {
@@ -27,6 +29,7 @@ public sealed class TicketItemViewModel : ViewModelBase
     public string Message => _dto.Message;
     public IReadOnlyList<ChoiceViewModel> Options { get; }
     public bool IsWrongPulse => _isWrongPulse;
+    public double ShakeOffset => _shakeOffset;
 
     public bool IsOpen => _dto.IsOpen;
     public bool HasFeedback => !string.IsNullOrEmpty(_dto.LastFeedback);
@@ -45,18 +48,33 @@ public sealed class TicketItemViewModel : ViewModelBase
             Options[optionIndex].PulseWrong();
 
         _wrongPulseTimer?.Stop();
+        _wrongPulseFrame = 0;
+        SetShakeOffset(-3);
         IsWrongPulseSet(false);
-        Dispatcher.UIThread.Post(() =>
+        IsWrongPulseSet(true);
+        _wrongPulseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(55) };
+        _wrongPulseTimer.Tick += OnWrongPulseTick;
+        _wrongPulseTimer.Start();
+    }
+
+    private void OnWrongPulseTick(object? sender, EventArgs e)
+    {
+        double[] offsets = { 3, -2, 2, 0, 0, 0 };
+        if (_wrongPulseFrame >= offsets.Length)
         {
-            IsWrongPulseSet(true);
-            _wrongPulseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(380) };
-            _wrongPulseTimer.Tick += (_, _) =>
-            {
-                _wrongPulseTimer?.Stop();
-                IsWrongPulseSet(false);
-            };
-            _wrongPulseTimer.Start();
-        }, DispatcherPriority.Background);
+            _wrongPulseTimer?.Stop();
+            IsWrongPulseSet(false);
+            return;
+        }
+
+        SetShakeOffset(offsets[_wrongPulseFrame++]);
+    }
+
+    private void SetShakeOffset(double value)
+    {
+        if (_shakeOffset == value) return;
+        _shakeOffset = value;
+        OnPropertyChanged(nameof(ShakeOffset));
     }
 
     private void IsWrongPulseSet(bool value)
@@ -79,72 +97,28 @@ public sealed class TicketItemViewModel : ViewModelBase
 }
 
 /// <summary>
-/// System Tickets. In the tutorial shift the page first shows a fake "update" prompt (the fake download challenge):
-/// closing it is the safe choice, following it to the download site and pressing any button is not.
+/// System Tickets. Each shift draws a set of employee questions and tracks their answers.
 /// </summary>
 public sealed class TicketsPageViewModel : PageViewModelBase, IDisposable
 {
-    public const string FakeDownloadSource = "Fake download";
-
-    private enum UpdateStage { None, Prompt, DownloadSite }
-
     private readonly LogisticsRunService _logistics;
     private readonly TicketService _tickets;
-    private readonly ThreatLog _threats;
     private readonly ISoundEffects _sfx;
-    private UpdateStage _stage;
-    private string _managerMessage = "";
 
-    public TicketsPageViewModel(LogisticsRunService logistics, TicketService tickets, ThreatLog threats,
-        ISoundEffects? sfx = null) : base("Tickets")
+    public TicketsPageViewModel(LogisticsRunService logistics, TicketService tickets, ISoundEffects? sfx = null)
+        : base("Tickets")
     {
         _logistics = logistics;
         _tickets = tickets;
-        _threats = threats;
         _sfx = sfx ?? new NullSoundEffects();
 
         Items = new ObservableCollection<TicketItemViewModel>();
-        CloseUpdatePromptCommand = new RelayCommand(CloseUpdatePrompt);
-        OpenDownloadSiteCommand = new RelayCommand(() => Stage = UpdateStage.DownloadSite);
-        DownloadButtons = new[] { "Download", "Download now", "Fast download", "Free download" }
-            .Select(text => new ChoiceViewModel(text, new RelayCommand(Download))).ToList();
 
         _logistics.Changed += OnRunChanged;
         Reload();
     }
 
     public ObservableCollection<TicketItemViewModel> Items { get; }
-    public IReadOnlyList<ChoiceViewModel> DownloadButtons { get; }
-
-    public ICommand CloseUpdatePromptCommand { get; }
-    public ICommand OpenDownloadSiteCommand { get; }
-
-    private UpdateStage Stage
-    {
-        get => _stage;
-        set
-        {
-            if (!SetProperty(ref _stage, value)) return;
-            OnPropertyChanged(nameof(IsUpdatePromptVisible));
-            OnPropertyChanged(nameof(IsDownloadSiteVisible));
-            OnPropertyChanged(nameof(AreTicketsVisible));
-        }
-    }
-
-    public bool IsUpdatePromptVisible => Stage == UpdateStage.Prompt;
-    public bool IsDownloadSiteVisible => Stage == UpdateStage.DownloadSite;
-    public bool AreTicketsVisible => Stage == UpdateStage.None;
-
-    public string ManagerMessage
-    {
-        get => _managerMessage;
-        private set
-        {
-            if (SetProperty(ref _managerMessage, value)) OnPropertyChanged(nameof(HasManagerMessage));
-        }
-    }
-
-    public bool HasManagerMessage => ManagerMessage.Length > 0;
 
     public string SummaryText
     {
@@ -169,26 +143,7 @@ public sealed class TicketsPageViewModel : PageViewModelBase, IDisposable
         Items.Clear();
         foreach (var dto in _tickets.GetTickets(shift)) Items.Add(new TicketItemViewModel(dto, Answer));
 
-        // Only the tutorial has the update prompt, and only until the player has answered it
-        Stage = shift == 1 && !_threats.Has(shift, FakeDownloadSource) ? UpdateStage.Prompt : UpdateStage.None;
-        if (Stage == UpdateStage.Prompt) ManagerMessage = "";
         OnPropertyChanged(nameof(SummaryText));
-    }
-
-    private void CloseUpdatePrompt()
-    {
-        _threats.Record(_logistics.CurrentShift, FakeDownloadSource, accepted: false);
-        _sfx.PlayCorrect();
-        ManagerMessage = "Mane-san: It's good you didn't download any updates. Our system is on the latest version.";
-        Stage = UpdateStage.None;
-    }
-
-    private void Download()
-    {
-        _threats.Record(_logistics.CurrentShift, FakeDownloadSource, accepted: true);
-        _sfx.PlayIncorrect();
-        ManagerMessage = "Mane-san: Cancel that. There's no need to update.";
-        Stage = UpdateStage.None;
     }
 
     private void Answer(TicketItemViewModel item, int optionIndex)

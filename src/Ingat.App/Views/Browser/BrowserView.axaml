@@ -69,9 +69,41 @@
 
 		<!-- Page area -->
 		<Border Grid.Row="2" Classes="sunken" Margin="6,0,6,6" Padding="3">
-			<Border Background="White" ClipToBounds="True">
-				<ContentControl Content="{Binding ActiveTab.Content}" />
-			</Border>
+			<Grid>
+				<Border Background="White" ClipToBounds="True" IsVisible="{Binding IsBrowserPageVisible}">
+					<ContentControl Content="{Binding ActiveTab.Content}" />
+				</Border>
+				<Border Background="#F0F0F0" Padding="24" IsVisible="{Binding IsUpdatePromptVisible}">
+					<StackPanel Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="520">
+						<TextBlock Text="Browser update available" FontSize="22" FontWeight="Bold" />
+						<TextBlock Text="A critical browser update is ready to install." TextWrapping="Wrap" />
+						<StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+							<Button Content="Install update" Command="{Binding AcceptUpdateCommand}" Padding="16,7" />
+							<Button Content="Remind me later" Command="{Binding DismissUpdateCommand}" Padding="16,7" />
+						</StackPanel>
+					</StackPanel>
+				</Border>
+				<Border Background="White" Padding="20" IsVisible="{Binding IsFakeUpdateSiteVisible}">
+					<ScrollViewer VerticalScrollBarVisibility="Auto">
+						<StackPanel Spacing="12" HorizontalAlignment="Center" MaxWidth="600">
+							<TextBlock Text="INGAT Browser Update Center" FontSize="22" FontWeight="Bold" />
+							<TextBlock Text="https://ingatt-browser-update.example" FontFamily="Consolas, Courier New, monospace" Foreground="#8B0000" />
+							<TextBlock Text="Choose a download option:" />
+							<ItemsControl ItemsSource="{Binding DownloadButtons}">
+								<ItemsControl.ItemsPanel>
+									<ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+								</ItemsControl.ItemsPanel>
+								<ItemsControl.ItemTemplate>
+									<DataTemplate>
+										<Button Content="{Binding Text}" Command="{Binding Command}" Padding="14,7" Margin="0,0,8,8" />
+									</DataTemplate>
+								</ItemsControl.ItemTemplate>
+							</ItemsControl>
+							<Button Content="Return to INGAT" Command="{Binding ReturnFromFakeSiteCommand}" HorizontalAlignment="Left" />
+						</StackPanel>
+					</ScrollViewer>
+				</Border>
+			</Grid>
 		</Border>
 	</Grid>
 </UserControl>

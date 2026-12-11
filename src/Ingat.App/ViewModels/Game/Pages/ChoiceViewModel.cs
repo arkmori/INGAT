@@ -8,7 +8,9 @@ namespace Ingat.App.ViewModels.Game.Pages;
 public sealed class ChoiceViewModel : INotifyPropertyChanged
 {
     private bool _isWrongPulse;
+    private double _shakeOffset;
     private DispatcherTimer? _wrongPulseTimer;
+    private int _wrongPulseFrame;
 
     public ChoiceViewModel(string text, ICommand command)
     {
@@ -19,22 +21,38 @@ public sealed class ChoiceViewModel : INotifyPropertyChanged
     public string Text { get; }
     public ICommand Command { get; }
     public bool IsWrongPulse => _isWrongPulse;
+    public double ShakeOffset => _shakeOffset;
 
     public void PulseWrong()
     {
         _wrongPulseTimer?.Stop();
+        _wrongPulseFrame = 0;
+        SetShakeOffset(-3);
         SetWrongPulse(false);
-        Dispatcher.UIThread.Post(() =>
+        SetWrongPulse(true);
+        _wrongPulseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(55) };
+        _wrongPulseTimer.Tick += OnWrongPulseTick;
+        _wrongPulseTimer.Start();
+    }
+
+    private void OnWrongPulseTick(object? sender, EventArgs e)
+    {
+        double[] offsets = { 3, -2, 2, 0, 0, 0 };
+        if (_wrongPulseFrame >= offsets.Length)
         {
-            SetWrongPulse(true);
-            _wrongPulseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(380) };
-            _wrongPulseTimer.Tick += (_, _) =>
-            {
-                _wrongPulseTimer?.Stop();
-                SetWrongPulse(false);
-            };
-            _wrongPulseTimer.Start();
-        }, DispatcherPriority.Background);
+            _wrongPulseTimer?.Stop();
+            SetWrongPulse(false);
+            return;
+        }
+
+        SetShakeOffset(offsets[_wrongPulseFrame++]);
+    }
+
+    private void SetShakeOffset(double value)
+    {
+        if (_shakeOffset == value) return;
+        _shakeOffset = value;
+        PropertyChanged?.Invoke(this, new(nameof(ShakeOffset)));
     }
 
     private void SetWrongPulse(bool value)

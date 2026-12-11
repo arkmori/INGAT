@@ -12,6 +12,7 @@ public sealed class DesktopAppLauncher
 {
     private const string Suffix = " - INGAT";
     private const string BrowserKey = "play";
+    private bool _hasShownBrowserUpdatePrompt;
 
     private readonly WindowManagerService _windows;
     private readonly NoteService _note;
@@ -125,9 +126,13 @@ public sealed class DesktopAppLauncher
             return;
         }
 
+        bool showUpdatePrompt = !_hasShownBrowserUpdatePrompt;
+        _hasShownBrowserUpdatePrompt = true;
+
         var browser = new BrowserViewModel(
             new GameViewModel(_accounts, _logistics, _objectives, _tickets, _threats, _sfx),
-            new EmailViewModel(_note, _mailbox, _objectives));
+            new EmailViewModel(_note, _mailbox, _objectives),
+            showUpdatePrompt);
 
         _windows.Open(BrowserKey, "INGAT", def.IconUri, browser, 1000, 660);
     }

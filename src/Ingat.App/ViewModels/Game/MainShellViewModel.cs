@@ -18,14 +18,14 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
     private PageViewModelBase _currentPage;
 
     public MainShellViewModel(AccountDto account, LogisticsRunService logistics, ShiftObjectivesService objectives,
-        TicketService tickets, ThreatLog threats, ISoundEffects sfx, Action onLogout)
+        TicketService tickets, ISoundEffects sfx, Action onLogout)
     {
         Account = account;
         _logistics = logistics;
         _orders = new OrdersPageViewModel(logistics);
 
         var home = new HomePageViewModel(objectives);
-        var ticketsPage = new TicketsPageViewModel(logistics, tickets, threats, sfx);
+        var ticketsPage = new TicketsPageViewModel(logistics, tickets, sfx);
         var inventory = new InventoryPageViewModel(logistics);
         var reports = new LogsReportsPageViewModel(objectives, sfx);
         _disposablePages = new IDisposable[] { home, ticketsPage, inventory, reports };

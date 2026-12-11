@@ -10,30 +10,11 @@
     </Style>
     <Style Selector="Border.ticket-card.wrong">
       <Setter Property="BorderBrush" Value="#D00000" />
-      <Style.Animations>
-        <Animation Duration="0:0:0.28" IterationCount="1">
-          <KeyFrame Cue="0%"><Setter Property="RenderTransform" Value="translateX(0px)" /></KeyFrame>
-          <KeyFrame Cue="20%"><Setter Property="RenderTransform" Value="translateX(-3px)" /></KeyFrame>
-          <KeyFrame Cue="40%"><Setter Property="RenderTransform" Value="translateX(3px)" /></KeyFrame>
-          <KeyFrame Cue="60%"><Setter Property="RenderTransform" Value="translateX(-2px)" /></KeyFrame>
-          <KeyFrame Cue="80%"><Setter Property="RenderTransform" Value="translateX(2px)" /></KeyFrame>
-          <KeyFrame Cue="100%"><Setter Property="RenderTransform" Value="translateX(0px)" /></KeyFrame>
-        </Animation>
-      </Style.Animations>
+      <Setter Property="BorderThickness" Value="2" />
     </Style>
     <Style Selector="Button.answer-option.wrong">
       <Setter Property="BorderBrush" Value="#D00000" />
       <Setter Property="BorderThickness" Value="2" />
-      <Style.Animations>
-        <Animation Duration="0:0:0.28" IterationCount="1">
-          <KeyFrame Cue="0%"><Setter Property="RenderTransform" Value="translateX(0px)" /></KeyFrame>
-          <KeyFrame Cue="20%"><Setter Property="RenderTransform" Value="translateX(-3px)" /></KeyFrame>
-          <KeyFrame Cue="40%"><Setter Property="RenderTransform" Value="translateX(3px)" /></KeyFrame>
-          <KeyFrame Cue="60%"><Setter Property="RenderTransform" Value="translateX(-2px)" /></KeyFrame>
-          <KeyFrame Cue="80%"><Setter Property="RenderTransform" Value="translateX(2px)" /></KeyFrame>
-          <KeyFrame Cue="100%"><Setter Property="RenderTransform" Value="translateX(0px)" /></KeyFrame>
-        </Animation>
-      </Style.Animations>
     </Style>
   </UserControl.Styles>
 
@@ -42,46 +23,14 @@
       <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="Bold" />
       <TextBlock Text="{Binding SummaryText}" Foreground="#555555" />
 
-      <!-- Manager comment after the update prompt -->
-      <Border IsVisible="{Binding HasManagerMessage}" Background="#FFFFC0" BorderBrush="#000000"
-              BorderThickness="1" Padding="12,8">
-        <TextBlock Text="{Binding ManagerMessage}" TextWrapping="Wrap" Foreground="Black" />
-      </Border>
-
-      <!-- Fake update prompt (tutorial) -->
-      <Border IsVisible="{Binding IsUpdatePromptVisible}" Classes="raised" Padding="16">
-        <StackPanel Spacing="10">
-          <TextBlock Text="Software update available" FontWeight="Bold" FontSize="16" />
-          <TextBlock TextWrapping="Wrap"
-                     Text="A newer version of the ticket system is ready. Update now to keep this workstation protected." />
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Content="Update now" Padding="18,6" Command="{Binding OpenDownloadSiteCommand}" />
-            <Button Content="Close" Padding="18,6" Command="{Binding CloseUpdatePromptCommand}" />
-          </StackPanel>
-        </StackPanel>
-      </Border>
-
-      <!-- Fake download site -->
-      <Border IsVisible="{Binding IsDownloadSiteVisible}" Classes="raised" Padding="16">
-        <StackPanel Spacing="10">
-          <TextBlock Text="free-ticket-updates.example" FontFamily="Consolas, Courier New, monospace" Foreground="#555555" />
-          <TextBlock Text="Get the latest version" FontWeight="Bold" FontSize="16" />
-          <ItemsControl ItemsSource="{Binding DownloadButtons}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <Button Content="{Binding Text}" Command="{Binding Command}" Padding="18,6" Margin="0,0,0,6"
-                        HorizontalAlignment="Left" />
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
-      </Border>
-
       <!-- Tickets -->
-      <ItemsControl IsVisible="{Binding AreTicketsVisible}" ItemsSource="{Binding Items}">
+      <ItemsControl ItemsSource="{Binding Items}">
         <ItemsControl.ItemTemplate>
           <DataTemplate>
             <Border Classes="ticket-card" Classes.wrong="{Binding IsWrongPulse}" BorderBrush="#808080" BorderThickness="1" Background="White" Padding="14,10" Margin="0,0,0,10">
+              <Border.RenderTransform>
+                <TranslateTransform X="{Binding ShakeOffset}" />
+              </Border.RenderTransform>
               <StackPanel Spacing="6">
                 <Grid ColumnDefinitions="*,Auto">
                   <TextBlock Text="{Binding Subject}" FontSize="17" FontWeight="Bold" TextWrapping="Wrap" />
@@ -96,6 +45,9 @@
                     <DataTemplate>
                       <Button Classes="answer-option" Classes.wrong="{Binding IsWrongPulse}" Command="{Binding Command}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                               Padding="12,6" Margin="0,0,0,6">
+                        <Button.RenderTransform>
+                          <TranslateTransform X="{Binding ShakeOffset}" />
+                        </Button.RenderTransform>
                         <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
                       </Button>
                     </DataTemplate>

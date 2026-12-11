@@ -2,6 +2,7 @@
 using System.Windows.Input;
 
 using Ingat.App.ViewModels.Game;
+using Ingat.App.ViewModels.Game.Pages;
 
 namespace Ingat.App.ViewModels.Browser;
 
@@ -24,17 +25,29 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
     private readonly GameViewModel? _gamePage;
     private readonly BrowserTabViewModel _systemTab;
     private BrowserTabViewModel? _activeTab;
+    private bool _isUpdatePromptVisible;
+    private bool _isFakeUpdateSiteVisible;
+    private string? _lastDownloadChoice;
 
-    public BrowserViewModel(ViewModelBase systemPage, ViewModelBase emailPage)
+    public BrowserViewModel(ViewModelBase systemPage, ViewModelBase emailPage, bool showUpdatePrompt = false)
     {
         Tabs = new ObservableCollection<BrowserTabViewModel>();
         _backCommand = new RelayCommand(_ => GoBack(), _ => CanGoBack);
         _refreshCommand = new RelayCommand(_ => Refresh(), _ => CanRefresh);
+        AcceptUpdateCommand = new RelayCommand(AcceptUpdate);
+        DismissUpdateCommand = new RelayCommand(() => IsUpdatePromptVisible = false);
+        ReturnFromFakeSiteCommand = new RelayCommand(ReturnFromFakeSite);
+        DownloadButtons = new[]
+        {
+            "Download update", "Download now", "Install update", "Quick install",
+            "Secure download", "Download manager", "Mirror 1", "Mirror 2"
+        }.Select(text => new ChoiceViewModel(text, new RelayCommand(() => LastDownloadChoice = text))).ToList();
 
         _gamePage = systemPage as GameViewModel;
         _systemTab = AddTab(SystemKey, "INGAT", SystemUrl, systemPage, false);
         AddTab(EmailsKey, "Emails", "https://ingatmail.com", emailPage, false);
         Activate(_systemTab, recordHistory: false);
+        IsUpdatePromptVisible = showUpdatePrompt;
 
         if (_gamePage is not null)
             _gamePage.LoginPhishingDomainEventChanged += OnLoginPhishingDomainEventChanged;
@@ -60,7 +73,42 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
         }
     }
 
-    public string AddressText => ActiveTab?.Url ?? "";
+    public string AddressText => IsFakeUpdateSiteVisible
+        ? "https://ingatt-browser-update.example"
+        : ActiveTab?.Url ?? "";
+
+    public bool IsUpdatePromptVisible
+    {
+        get => _isUpdatePromptVisible;
+        private set
+        {
+            if (!SetProperty(ref _isUpdatePromptVisible, value)) return;
+            OnPropertyChanged(nameof(IsBrowserPageVisible));
+        }
+    }
+
+    public bool IsFakeUpdateSiteVisible
+    {
+        get => _isFakeUpdateSiteVisible;
+        private set
+        {
+            if (!SetProperty(ref _isFakeUpdateSiteVisible, value)) return;
+            OnPropertyChanged(nameof(IsBrowserPageVisible));
+            OnPropertyChanged(nameof(AddressText));
+        }
+    }
+
+    public bool IsBrowserPageVisible => !IsUpdatePromptVisible && !IsFakeUpdateSiteVisible;
+    public string? LastDownloadChoice
+    {
+        get => _lastDownloadChoice;
+        private set => SetProperty(ref _lastDownloadChoice, value);
+    }
+
+    public IReadOnlyList<ChoiceViewModel> DownloadButtons { get; }
+    public ICommand AcceptUpdateCommand { get; }
+    public ICommand DismissUpdateCommand { get; }
+    public ICommand ReturnFromFakeSiteCommand { get; }
 
     public bool IsLoginPhishingDomainEventActive =>
         ActiveTab?.Key == SystemKey && _gamePage?.IsLoginPhishingEventActive == true;
@@ -110,6 +158,18 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
 
     // Called when the player clicks a tab
     private void SelectTab(BrowserTabViewModel tab) => Activate(tab, recordHistory: true);
+
+    private void AcceptUpdate()
+    {
+        IsUpdatePromptVisible = false;
+        IsFakeUpdateSiteVisible = true;
+    }
+
+    private void ReturnFromFakeSite()
+    {
+        IsFakeUpdateSiteVisible = false;
+        LastDownloadChoice = null;
+    }
 
     private void Activate(BrowserTabViewModel tab, bool recordHistory)
     {

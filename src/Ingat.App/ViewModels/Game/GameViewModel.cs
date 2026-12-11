@@ -136,7 +136,7 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage, IDisposable
         // Every login starts a new run at the opening state of Shift 1
         _logistics.Reset();
         _objectives.StartRun(account.Username);
-        var shell = new MainShellViewModel(account, _logistics, _objectives, _tickets, _threats, _sfx, () => ShowLogin());
+        var shell = new MainShellViewModel(account, _logistics, _objectives, _tickets, _sfx, () => ShowLogin());
         shell.Navigated += kind => Navigated?.Invoke(kind);
 
         _back.Clear();
