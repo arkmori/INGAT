@@ -8,12 +8,13 @@ using Ingat.App.Views.Desktop;
 using Ingat.Application.Interfaces;
 using Ingat.Application.Services;
 using Ingat.Infrastructure.Data.Seed;
+using Ingat.Infrastructure.Persistence;
 using Ingat.Infrastructure.Repositories;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Ingat.App;
 
-// "global::Avalonia.Application" on purpose: the Ingat.Application namespace would otherwise hide Avalonia's type.
 public partial class App : global::Avalonia.Application
 {
     public IServiceProvider Services { get; private set; } = default!;
@@ -30,41 +31,42 @@ public partial class App : global::Avalonia.Application
             {
                 DataContext = Services.GetRequiredService<MainWindowViewModel>()
             };
+
             window.ConfigureIntro(
                 Services.GetRequiredService<DialogueViewModel>(),
                 Services.GetRequiredService<MusicPlayer>(),
                 Services.GetRequiredService<AudioSettings>(),
                 Services.GetRequiredService<DisplaySettings>());
+
             desktop.MainWindow = window;
         }
 
         base.OnFrameworkInitializationCompleted();
     }
 
-    // Composition root. The SQLite repository will replace the in-memory one here later.
     private static IServiceProvider ConfigureServices()
     {
         var services = new ServiceCollection();
 
-        services.AddSingleton<IAccountRepository, InMemoryAccountRepository>();
+        services.AddDbContextFactory<IngatDbContext>(options =>
+            options.UseSqlite(SqliteDatabasePath.GetConnectionString()));
+
+        services.AddSingleton<IAccountRepository, SqliteAccountRepository>();
         services.AddSingleton<IPasswordHasher>(_ => new Pbkdf2PasswordHasher());
         services.AddSingleton<AccountService>();
 
-        // Goodman Logistic inventory and orders: read-only seed data plus the player's run
         services.AddSingleton<ILogisticsSeed, InMemoryLogisticsSeed>();
         services.AddSingleton<LogisticsRunService>();
 
-        // Employee tickets, threat events, objectives and the daily report (the ticket seed is member one's data)
         services.AddSingleton<ITicketSeed, InMemoryTicketSeed>();
         services.AddSingleton<TicketService>();
         services.AddSingleton<ThreatLog>();
         services.AddSingleton<ShiftObjectivesService>();
 
-        // Mail: a random batch arrives every shift.
         services.AddSingleton<IMailTemplateSource, InMemoryMailTemplates>();
-        services.AddSingleton(sp => new MailboxService(
-            sp.GetRequiredService<IMailTemplateSource>(),
-            sp.GetRequiredService<LogisticsRunService>()));
+        services.AddSingleton(serviceProvider => new MailboxService(
+            serviceProvider.GetRequiredService<IMailTemplateSource>(),
+            serviceProvider.GetRequiredService<LogisticsRunService>()));
 
         services.AddSingleton<PlayerSession>();
         services.AddSingleton<DialogueViewModel>();
@@ -79,6 +81,14 @@ public partial class App : global::Avalonia.Application
         services.AddSingleton<DesktopAppLauncher>();
         services.AddSingleton<MainWindowViewModel>();
 
-        return services.BuildServiceProvider();
+        var provider = services.BuildServiceProvider();
+
+        using var context = provider
+            .GetRequiredService<IDbContextFactory<IngatDbContext>>()
+            .CreateDbContext();
+
+        context.Database.Migrate();
+
+        return provider;
     }
 }

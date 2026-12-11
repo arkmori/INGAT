@@ -1,39 +1,38 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <PropertyGroup>
-    <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <LangVersion>latest</LangVersion>
-    <AssemblyName>Ingat.App</AssemblyName>
-    <RootNamespace>Ingat.App</RootNamespace>
-    <!-- Reflection bindings keep Phase 1 simple; we can switch to compiled bindings later. -->
-    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
-  </PropertyGroup>
+	<PropertyGroup>
+		<OutputType>WinExe</OutputType>
+		<TargetFramework>net8.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<LangVersion>latest</LangVersion>
+		<AssemblyName>Ingat.App</AssemblyName>
+		<RootNamespace>Ingat.App</RootNamespace>
+		<AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+	</PropertyGroup>
 
-  <ItemGroup>
-    <PackageReference Include="Avalonia" Version="11.2.3" />
-    <PackageReference Include="Avalonia.Desktop" Version="11.2.3" />
-    <PackageReference Include="Avalonia.Themes.Simple" Version="11.2.3" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
-    <!-- Plays the background music (Windows) -->
-    <PackageReference Include="NAudio" Version="2.2.1" />
-  </ItemGroup>
+	<ItemGroup>
+		<PackageReference Include="Avalonia" Version="11.2.3" />
+		<PackageReference Include="Avalonia.Desktop" Version="11.2.3" />
+		<PackageReference Include="Avalonia.Themes.Simple" Version="11.2.3" />
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.0">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+		<PackageReference Include="NAudio" Version="2.2.1" />
+	</ItemGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\Ingat.Application\Ingat.Application.csproj" />
-    <ProjectReference Include="..\Ingat.Infrastructure\Ingat.Infrastructure.csproj" />
-  </ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\Ingat.Application\Ingat.Application.csproj" />
+		<ProjectReference Include="..\Ingat.Infrastructure\Ingat.Infrastructure.csproj" />
+	</ItemGroup>
 
-  <ItemGroup>
-    <!-- Embedded UI assets (icons + converted cursor PNGs). The ORIGINAL .cur/.ani files are kept
-         on disk, untouched, under Assets/Cursors/Original but are not embedded. -->
-    <AvaloniaResource Include="Assets\**" Exclude="Assets\Cursors\Original\**;Assets\Audio\**" />
-    <None Include="Assets\Cursors\Original\**" />
-    <!-- Music is copied next to the exe (read from disk by the music player), not embedded -->
-    <None Remove="Assets\Audio\**" />
-    <Content Include="Assets\Audio\**" CopyToOutputDirectory="PreserveNewest" />
-  </ItemGroup>
+	<ItemGroup>
+		<AvaloniaResource Include="Assets\**" Exclude="Assets\Cursors\Original\**;Assets\Audio\**" />
+		<None Include="Assets\Cursors\Original\**" />
+		<None Remove="Assets\Audio\**" />
+		<Content Include="Assets\Audio\**" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
 
 </Project>
