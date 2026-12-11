@@ -1,7 +1,8 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="Ingat.App.Views.Startup.StartupView"
-             Background="Black">
+             Background="Black"
+             ClipToBounds="True">
 
 	<UserControl.Styles>
 		<!-- Invisible hotspots laid over the buttons drawn in the picture; they light up on hover -->
@@ -25,13 +26,16 @@
 			<Setter Property="BorderBrush" Value="#FFFFFF" />
 		</Style>
 
-		<!-- Mug: only the cup (body + handle) reacts, not a box around it -->
+		<!-- Mug: only the cup (body + handle) reacts, scaled to fit the button bounds -->
 		<Style Selector="Button.mug">
 			<Setter Property="Cursor" Value="Hand" />
 			<Setter Property="Template">
 				<ControlTemplate>
-					<Path Name="Shape" Data="M4,10 L16,3 L84,3 L98,10 L98,29 L124,29 L124,76 L98,76 L98,100 L6,102 L4,100 Z"
-						  Fill="Transparent" Stroke="Transparent" StrokeThickness="3" StrokeJoin="Round" />
+					<Viewbox Stretch="Fill">
+						<Path Name="Shape"
+							  Data="M4,10 L14,4 L78,4 L88,10 L88,30 L114,30 L114,72 L88,72 L88,96 L4,96 Z"
+							  Fill="Transparent" Stroke="Transparent" StrokeThickness="3" StrokeJoin="Round" />
+					</Viewbox>
 				</ControlTemplate>
 			</Setter>
 		</Style>
@@ -95,103 +99,101 @@
 		</Style>
 	</UserControl.Styles>
 
-	<Grid>
-	<!-- Stop-gap for the black side bars: a blurred, dimmed copy of the picture fills the whole window -->
-	<Image Source="avares://Ingat.App/Assets/Startup/ingat_title.jpg" Stretch="UniformToFill" Opacity="0.55">
-		<Image.Effect>
-			<BlurEffect Radius="40" />
-		</Image.Effect>
-	</Image>
+	<Grid ClipToBounds="True">
+		<Viewbox Stretch="Fill" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+			<Grid Width="1280" Height="720">
+				<Image Source="avares://Ingat.App/Assets/Startup/ingat_title.jpg"
+					   Width="1280" Height="720"
+					   Stretch="Fill"
+					   RenderOptions.BitmapInterpolationMode="HighQuality" />
 
-	<!-- The picture and everything on it scale together, so hotspots always stay on top of the drawn buttons -->
-	<Viewbox Stretch="Uniform">
-		<Grid Width="1280" Height="1080">
-			<Image Source="avares://Ingat.App/Assets/Startup/ingat_title.jpg" Width="1280" Height="1080" Stretch="Fill"
-				   RenderOptions.BitmapInterpolationMode="HighQuality" />
+				<!-- CLOCK IN -->
+				<Button x:Name="ClockInButton" Classes="hot" HorizontalAlignment="Left" VerticalAlignment="Top"
+						Margin="519,314,0,0" Width="216" Height="54" Click="OnClockInClick" />
 
-			<!-- CLOCK IN -->
-			<Button x:Name="ClockInButton" Classes="hot" HorizontalAlignment="Left" VerticalAlignment="Top"
-					Margin="570,537,0,0" Width="107" Height="43" Click="OnClockInClick" />
+				<!-- EXIT (the vent on the wall) closes the application -->
+				<Button x:Name="ExitButton" Classes="hot" HorizontalAlignment="Left" VerticalAlignment="Top"
+						Margin="28,87,0,0" Width="174" Height="92" Click="OnExitClick" />
 
-			<!-- SETTINGS (on the mug) -->
-			<Button x:Name="SettingsButton" Classes="mug" HorizontalAlignment="Left" VerticalAlignment="Top"
-					Margin="349,680,0,0" Width="128" Height="106" Click="OnSettingsClick" />
+				<!-- SETTINGS (on the mug) -->
+				<Button x:Name="SettingsButton" Classes="mug" HorizontalAlignment="Left" VerticalAlignment="Top"
+						Margin="356,472,0,0" Width="116" Height="82" Click="OnSettingsClick" />
 
-			<!-- SOUND: ON / OFF (bottom bar) -->
-			<Button x:Name="SoundButton" Classes="sound" HorizontalAlignment="Left" VerticalAlignment="Top"
-					Margin="1002,1041,0,0" Width="82" Height="29" Click="OnSoundClick">
-				<TextBlock x:Name="SoundLabel" Text="SOUND: ON" FontSize="12" FontWeight="Bold"
-						   FontFamily="Consolas, Courier New, monospace" Foreground="#111111" />
-			</Button>
+				<!-- SOUND: ON / OFF (bottom bar) -->
+				<Button x:Name="SoundButton" Classes="sound" HorizontalAlignment="Left" VerticalAlignment="Top"
+						Margin="1014,686,0,0" Width="86" Height="28" Click="OnSoundClick">
+					<TextBlock x:Name="SoundLabel" Text="SOUND: ON" FontSize="12" FontWeight="Bold"
+							   FontFamily="Consolas, Courier New, monospace" Foreground="#111111" />
+				</Button>
 
-			<!-- Settings panel: dims the picture, then shows a small retro window -->
-			<Grid x:Name="SettingsOverlay" IsVisible="False" Background="#99000000" PointerPressed="OnOverlayPressed">
-				<Border x:Name="SettingsPanel" Width="560" HorizontalAlignment="Center" VerticalAlignment="Center"
-						Background="#071E24" BorderBrush="#7DE8DA" BorderThickness="3" BoxShadow="0 0 30 4 #557DE8DA"
-						PointerPressed="OnPanelPressed">
-					<StackPanel>
-						<Border Background="#0A1F7A" Padding="14,8">
-							<Grid ColumnDefinitions="*,Auto">
-								<TextBlock Text="INGAT // SETTINGS" Foreground="White" FontSize="18" FontWeight="Bold"
-										   FontFamily="Consolas, Courier New, monospace" VerticalAlignment="Center" />
-								<Button Grid.Column="1" Classes="panelbtn" Padding="10,0" FontSize="16" Content="X" Click="OnSettingsClose" />
-							</Grid>
-						</Border>
-
-						<StackPanel Margin="28,24,28,26" Spacing="20">
-							<TextBlock Text="AUDIO" Foreground="#7DE8DA" FontSize="16" FontWeight="Bold"
-									   FontFamily="Consolas, Courier New, monospace" />
-
-							<StackPanel Spacing="12">
-								<Grid ColumnDefinitions="190,*,56">
-									<TextBlock Text="Master volume" Foreground="#E6FFFB" FontSize="18" VerticalAlignment="Center" Margin="0,0,16,0"
-											   FontFamily="Consolas, Courier New, monospace" />
-									<Slider Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"
-											Value="{Binding MasterVolume}" VerticalAlignment="Center" />
-									<TextBlock Grid.Column="2" Text="{Binding MasterVolumeText}" Width="56" TextAlignment="Right"
-											   Foreground="#E6FFFB" FontSize="18" VerticalAlignment="Center"
-											   FontFamily="Consolas, Courier New, monospace" />
+				<!-- Settings panel: dims the picture, then shows a small retro window -->
+				<Grid x:Name="SettingsOverlay" IsVisible="False" Background="#99000000" PointerPressed="OnOverlayPressed">
+					<Border x:Name="SettingsPanel" Width="560" HorizontalAlignment="Center" VerticalAlignment="Center"
+							Background="#071E24" BorderBrush="#7DE8DA" BorderThickness="3" BoxShadow="0 0 30 4 #557DE8DA"
+							PointerPressed="OnPanelPressed">
+						<StackPanel>
+							<Border Background="#0A1F7A" Padding="14,8">
+								<Grid ColumnDefinitions="*,Auto">
+									<TextBlock Text="INGAT // SETTINGS" Foreground="White" FontSize="18" FontWeight="Bold"
+											   FontFamily="Consolas, Courier New, monospace" VerticalAlignment="Center" />
+									<Button Grid.Column="1" Classes="panelbtn" Padding="10,0" FontSize="16" Content="X" Click="OnSettingsClose" />
 								</Grid>
+							</Border>
 
-								<!-- The music and the SFX sit under the master volume -->
-								<StackPanel Margin="26,6,0,0" Spacing="12">
-									<Grid ColumnDefinitions="164,*,56">
-										<TextBlock Text="Music volume" Foreground="#E6FFFB" FontSize="18" VerticalAlignment="Center" Margin="0,0,16,0"
+							<StackPanel Margin="28,24,28,26" Spacing="20">
+								<TextBlock Text="AUDIO" Foreground="#7DE8DA" FontSize="16" FontWeight="Bold"
+										   FontFamily="Consolas, Courier New, monospace" />
+
+								<StackPanel Spacing="12">
+									<Grid ColumnDefinitions="190,*,56">
+										<TextBlock Text="Master volume" Foreground="#E6FFFB" FontSize="18" VerticalAlignment="Center" Margin="0,0,16,0"
 												   FontFamily="Consolas, Courier New, monospace" />
 										<Slider Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"
-												Value="{Binding MusicVolume}" IsEnabled="{Binding !IsMusicMuted}" VerticalAlignment="Center" />
-										<TextBlock Grid.Column="2" Text="{Binding MusicVolumeText}" Width="56" TextAlignment="Right"
+												Value="{Binding MasterVolume}" VerticalAlignment="Center" />
+										<TextBlock Grid.Column="2" Text="{Binding MasterVolumeText}" Width="56" TextAlignment="Right"
 												   Foreground="#E6FFFB" FontSize="18" VerticalAlignment="Center"
 												   FontFamily="Consolas, Courier New, monospace" />
 									</Grid>
-									<CheckBox Content="Mute music" IsChecked="{Binding IsMusicMuted}" Foreground="#E6FFFB" FontSize="18"
-											  FontFamily="Consolas, Courier New, monospace" Cursor="Hand" />
 
-									<Grid ColumnDefinitions="164,*,56">
-										<TextBlock Text="SFX volume" Foreground="#E6FFFB" FontSize="18" VerticalAlignment="Center" Margin="0,0,16,0"
-												   FontFamily="Consolas, Courier New, monospace" />
-										<Slider Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"
-												Value="{Binding SfxVolume}" IsEnabled="{Binding !IsSfxMuted}" VerticalAlignment="Center" />
-										<TextBlock Grid.Column="2" Text="{Binding SfxVolumeText}" Width="56" TextAlignment="Right"
-												   Foreground="#E6FFFB" FontSize="18" VerticalAlignment="Center"
-												   FontFamily="Consolas, Courier New, monospace" />
-									</Grid>
-									<CheckBox Content="Mute SFX" IsChecked="{Binding IsSfxMuted}" Foreground="#E6FFFB" FontSize="18"
-											  FontFamily="Consolas, Courier New, monospace" Cursor="Hand" />
+									<!-- The music and the SFX sit under the master volume -->
+									<StackPanel Margin="26,6,0,0" Spacing="12">
+										<Grid ColumnDefinitions="164,*,56">
+											<TextBlock Text="Music volume" Foreground="#E6FFFB" FontSize="18" VerticalAlignment="Center" Margin="0,0,16,0"
+													   FontFamily="Consolas, Courier New, monospace" />
+											<Slider Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"
+													Value="{Binding MusicVolume}" IsEnabled="{Binding !IsMusicMuted}" VerticalAlignment="Center" />
+											<TextBlock Grid.Column="2" Text="{Binding MusicVolumeText}" Width="56" TextAlignment="Right"
+													   Foreground="#E6FFFB" FontSize="18" VerticalAlignment="Center"
+													   FontFamily="Consolas, Courier New, monospace" />
+										</Grid>
+										<CheckBox Content="Mute music" IsChecked="{Binding IsMusicMuted}" Foreground="#E6FFFB" FontSize="18"
+												  FontFamily="Consolas, Courier New, monospace" Cursor="Hand" />
+
+										<Grid ColumnDefinitions="164,*,56">
+											<TextBlock Text="SFX volume" Foreground="#E6FFFB" FontSize="18" VerticalAlignment="Center" Margin="0,0,16,0"
+													   FontFamily="Consolas, Courier New, monospace" />
+											<Slider Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"
+													Value="{Binding SfxVolume}" IsEnabled="{Binding !IsSfxMuted}" VerticalAlignment="Center" />
+											<TextBlock Grid.Column="2" Text="{Binding SfxVolumeText}" Width="56" TextAlignment="Right"
+													   Foreground="#E6FFFB" FontSize="18" VerticalAlignment="Center"
+													   FontFamily="Consolas, Courier New, monospace" />
+										</Grid>
+										<CheckBox Content="Mute SFX" IsChecked="{Binding IsSfxMuted}" Foreground="#E6FFFB" FontSize="18"
+												  FontFamily="Consolas, Courier New, monospace" Cursor="Hand" />
+									</StackPanel>
 								</StackPanel>
+
+								<TextBlock Text="DIMENSION" Foreground="#7DE8DA" FontSize="16" FontWeight="Bold"
+										   FontFamily="Consolas, Courier New, monospace" />
+								<CheckBox Content="Full screen (F11)" IsChecked="{Binding IsFullScreen}" Foreground="#E6FFFB" FontSize="18"
+										  FontFamily="Consolas, Courier New, monospace" Cursor="Hand" />
+
+								<Button Classes="panelbtn" HorizontalAlignment="Right" Content="DONE" Click="OnSettingsClose" />
 							</StackPanel>
-
-							<TextBlock Text="DIMENSION" Foreground="#7DE8DA" FontSize="16" FontWeight="Bold"
-									   FontFamily="Consolas, Courier New, monospace" />
-							<CheckBox Content="Full screen (F11)" IsChecked="{Binding IsFullScreen}" Foreground="#E6FFFB" FontSize="18"
-									  FontFamily="Consolas, Courier New, monospace" Cursor="Hand" />
-
-							<Button Classes="panelbtn" HorizontalAlignment="Right" Content="DONE" Click="OnSettingsClose" />
 						</StackPanel>
-					</StackPanel>
-				</Border>
+					</Border>
+				</Grid>
 			</Grid>
-		</Grid>
-	</Viewbox>
+		</Viewbox>
 	</Grid>
 </UserControl>
