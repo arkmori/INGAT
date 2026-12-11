@@ -22,22 +22,29 @@ public class ShiftObjectivesServiceTests
 
     private static void CompleteEverything(Setup s)
     {
-        var ticket = s.Tickets.GetTickets(1)[0];
-        var seed = new InMemoryTicketSeed().Tickets.First(t => t.Id == ticket.Id);
-        s.Tickets.Answer(1, ticket.Id, seed.Options.ToList().FindIndex(o => o.IsCorrect));
+        // Every shift draws one to five tickets, so answer all of them
+        foreach (var ticket in s.Tickets.GetTickets(1))
+        {
+            var seed = new InMemoryTicketSeed().Tickets.First(t => t.Id == ticket.Id);
+            s.Tickets.Answer(1, ticket.Id, seed.Options.ToList().FindIndex(o => o.IsCorrect));
+        }
 
         foreach (var order in s.Logistics.GetOrders().Where(o => o.CanDecide)) s.Logistics.Decide(order.Id, true);
     }
 
     [Fact]
-    public void TutorialShift_ListsAllFourObjectives_WithTheAdminAccountAlreadyDone()
+    public void TutorialShift_ListsAllObjectives_WithTheAdminAccountAlreadyDone()
     {
         var s = Create();
 
         var list = s.Objectives.Objectives;
 
         Assert.Equal(
-            new[] { ObjectiveKind.AdminCredentials, ObjectiveKind.Tickets, ObjectiveKind.Orders, ObjectiveKind.DailyReport },
+            new[]
+            {
+                ObjectiveKind.AdminCredentials, ObjectiveKind.Tickets, ObjectiveKind.Orders, ObjectiveKind.DailyReport,
+                ObjectiveKind.EndShift, ObjectiveKind.Logout
+            },
             list.Select(o => o.Kind));
         Assert.True(list[0].IsComplete);
         Assert.False(s.Objectives.IsReportReady);
@@ -55,6 +62,47 @@ public class ShiftObjectivesServiceTests
         Assert.NotNull(s.Objectives.GenerateReport());
         Assert.True(s.Objectives.Objectives.Single(o => o.Kind == ObjectiveKind.DailyReport).IsComplete);
     }
+
+    [Fact]
+    public void EndShiftAndLogout_AreTheLastObjectives_AndNeverBlockTheReport()
+    {
+        var s = Create();
+        CompleteEverything(s);
+
+        Assert.True(s.Objectives.IsReportReady);   // End shift and Log out are still open
+        var report = s.Objectives.GenerateReport()!;
+
+        Assert.DoesNotContain(report.ToLines(), line => line.Contains("End shift") || line.Contains("Log out"));
+    }
+
+    [Fact]
+    public void EndShiftObjective_IsDoneOnceTheShiftIsEnded_AndLogoutOnceThePlayerLogsOut()
+    {
+        var s = Create();
+        CompleteEverything(s);
+        Assert.False(Objective(s, ObjectiveKind.EndShift).IsComplete);
+        Assert.False(Objective(s, ObjectiveKind.Logout).IsComplete);
+
+        s.Logistics.EndShift();
+        Assert.True(Objective(s, ObjectiveKind.EndShift).IsComplete);
+        Assert.False(Objective(s, ObjectiveKind.Logout).IsComplete);
+
+        s.Objectives.MarkLoggedOut();
+        Assert.True(Objective(s, ObjectiveKind.Logout).IsComplete);
+    }
+
+    [Fact]
+    public void ANewRun_ClearsTheLogoutObjective()
+    {
+        var s = Create();
+        s.Objectives.MarkLoggedOut();
+
+        s.Objectives.StartRun("admin1");
+
+        Assert.False(Objective(s, ObjectiveKind.Logout).IsComplete);
+    }
+
+    private static ObjectiveDto Objective(Setup s, ObjectiveKind kind) => s.Objectives.Objectives.Single(o => o.Kind == kind);
 
     [Fact]
     public void TheReport_CountsThwartedAttemptsAndNamesTheAdmin()

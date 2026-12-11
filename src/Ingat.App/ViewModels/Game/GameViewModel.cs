@@ -15,6 +15,7 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage, IDisposable
     private readonly TicketService _tickets;
     private readonly ThreatLog _threats;
     private readonly ISoundEffects _sfx;
+    private readonly IShiftCompletePresenter _shiftScreen;
     private readonly Stack<ViewModelBase> _back = new();
     private ViewModelBase _currentScreen;
     private AccountDto? _activeAccount;
@@ -23,7 +24,7 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage, IDisposable
 
     public GameViewModel(AccountService accounts, LogisticsRunService logistics,
         ShiftObjectivesService? objectives = null, TicketService? tickets = null, ThreatLog? threats = null,
-        ISoundEffects? sfx = null)
+        ISoundEffects? sfx = null, IShiftCompletePresenter? shiftScreen = null)
     {
         _accounts = accounts;
         _logistics = logistics;
@@ -31,6 +32,7 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage, IDisposable
         _threats = threats ?? new ThreatLog();
         _objectives = objectives ?? new ShiftObjectivesService(logistics, _tickets, _threats);
         _sfx = sfx ?? new NullSoundEffects();
+        _shiftScreen = shiftScreen ?? new NullShiftCompletePresenter();
         _currentScreen = NewLoginScreen("", "");
     }
 
@@ -136,7 +138,7 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage, IDisposable
         // Every login starts a new run at the opening state of Shift 1
         _logistics.Reset();
         _objectives.StartRun(account.Username);
-        var shell = new MainShellViewModel(account, _logistics, _objectives, _tickets, _sfx, () => ShowLogin());
+        var shell = new MainShellViewModel(account, _logistics, _objectives, _tickets, _sfx, _shiftScreen, () => ShowLogin());
         shell.Navigated += kind => Navigated?.Invoke(kind);
 
         _back.Clear();

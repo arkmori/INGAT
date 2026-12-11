@@ -12,6 +12,7 @@ public sealed class EmailViewModel : ViewModelBase, IBrowserPage, IDisposable
     // One screen of the mail page: which folder is shown and which mail is open (if any)
     private sealed record EmailState(EmailFolderViewModel? Folder, EmailMessage? Message);
 
+    private readonly ISoundEffects _sfx;
     private readonly NoteService _note;
     private readonly MailboxService _mailbox;
     private readonly ShiftObjectivesService? _objectives;
@@ -24,8 +25,10 @@ public sealed class EmailViewModel : ViewModelBase, IBrowserPage, IDisposable
     private EmailMessage? _openMessage;
     private string _statusText = "";
 
-    public EmailViewModel(NoteService note, MailboxService mailbox, ShiftObjectivesService? objectives = null)
+    public EmailViewModel(NoteService note, MailboxService mailbox, ShiftObjectivesService? objectives = null,
+        ISoundEffects? sfx = null)
     {
+        _sfx = sfx ?? new NullSoundEffects();
         _note = note;
         _mailbox = mailbox;
         _objectives = objectives;
@@ -230,6 +233,12 @@ public sealed class EmailViewModel : ViewModelBase, IBrowserPage, IDisposable
 
         var updated = _mailbox.GetMessage(id);
         if (updated is not null) OpenMessage = ToMessage(updated);
+
+        // The best verdict is correct (reporting phishing, or marking a harmless mail read); anything weaker is wrong
+        int bestPoints = updated?.Category == Ingat.Domain.Enums.MailCategory.Phishing ? 2 : 1;
+        if ((updated?.Points ?? 0) >= bestPoints) _sfx.PlayCorrect();
+        else _sfx.PlayIncorrect();
+
         StatusText = action switch
         {
             Ingat.Domain.Enums.MailAction.MarkRead => $"Marked as read. +{updated?.Points ?? 0}.",
@@ -244,6 +253,9 @@ public sealed class EmailViewModel : ViewModelBase, IBrowserPage, IDisposable
     private void OpenCurrentLink()
     {
         if (OpenMessage?.Id is not string id || !_mailbox.ClickLink(id)) return;
+
+        // Opening the link of a phishing mail is a wrong choice
+        if (OpenMessage.Category == Ingat.Domain.Enums.MailCategory.Phishing) _sfx.PlayIncorrect();
 
         var updated = _mailbox.GetMessage(id);
         if (updated is not null) OpenMessage = ToMessage(updated);

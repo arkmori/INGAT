@@ -20,5 +20,6 @@ public static class AppInfoText
         "Built with C#, .NET 8, Avalonia UI, MVVM, Entity Framework Core and SQLite.",
         "Mouse cursors: Jeelh Retro Cursors.",
         "Music: osynthw (retro chill screen) and bombinsound (retro funky groove lightweight funk).",
+        "Sound effects: from khinsider.",
     };
 }

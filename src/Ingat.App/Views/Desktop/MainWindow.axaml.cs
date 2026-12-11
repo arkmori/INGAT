@@ -211,8 +211,9 @@ public partial class MainWindow : Window
         await FadeAsync(1, 0, half);            // fades in from black
     }
 
-    private async Task FadeAsync(double from, double to, TimeSpan duration)
+    private async Task FadeAsync(double from, double to, TimeSpan duration, Control? target = null)
     {
+        target ??= FadeCover;
         var clock = Stopwatch.StartNew();
         var done = new TaskCompletionSource();
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
@@ -220,7 +221,7 @@ public partial class MainWindow : Window
         timer.Tick += (_, _) =>
         {
             double t = Math.Min(1, clock.Elapsed / duration);
-            FadeCover.Opacity = from + (to - from) * t;
+            target.Opacity = from + (to - from) * t;
             if (t < 1) return;
             timer.Stop();
             done.TrySetResult();
@@ -228,6 +229,43 @@ public partial class MainWindow : Window
 
         timer.Start();
         await done.Task;
+    }
+
+    // ---------- "Shift complete" picture ----------
+    private const double ShiftCompleteFadeInSeconds = 1.5;   // fades in while the sound starts
+    private const double ShiftCompleteFadeOutSeconds = 3;     // fades out once the sound has ended
+    private bool _shiftCompleteShowing;
+
+    /// <summary>Hooks up the "Shift complete" picture. The presenter asks for it when the player ends a shift.</summary>
+    public void ConfigureShiftComplete(ShiftCompletePresenter presenter) =>
+        presenter.ShowRequested += soundLength => _ = PlayShiftCompleteAsync(soundLength);
+
+    private async Task PlayShiftCompleteAsync(TimeSpan soundLength)
+    {
+        if (_shiftCompleteShowing) return;
+        _shiftCompleteShowing = true;
+
+        try
+        {
+            var fadeIn = TimeSpan.FromSeconds(ShiftCompleteFadeInSeconds);
+            if (soundLength < fadeIn) soundLength = fadeIn; // no sound (muted file or no device): still show the picture
+
+            var clock = Stopwatch.StartNew();
+            ShiftCompleteScreen.Opacity = 0;
+            ShiftCompleteScreen.IsVisible = true;
+
+            await FadeAsync(0, 1, fadeIn, ShiftCompleteScreen);
+
+            var remaining = soundLength - clock.Elapsed;       // hold until the sound ends
+            if (remaining > TimeSpan.Zero) await Task.Delay(remaining);
+
+            await FadeAsync(1, 0, TimeSpan.FromSeconds(ShiftCompleteFadeOutSeconds), ShiftCompleteScreen);
+        }
+        finally
+        {
+            ShiftCompleteScreen.IsVisible = false;
+            _shiftCompleteShowing = false;
+        }
     }
 
     // ---------- Sticky note (drag to move) ----------

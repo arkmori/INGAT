@@ -6,7 +6,7 @@
     <!-- Sections -->
     <Border Grid.Column="0" Background="#D4D0C8" BorderBrush="#808080" BorderThickness="0,0,1,0" Padding="10,14,10,10">
       <StackPanel Spacing="6">
-        <Button Classes="taskbtn" Classes.active="{Binding IsMusicSection}" Content="Music" HorizontalAlignment="Stretch"
+        <Button Classes="taskbtn" Classes.active="{Binding IsMusicSection}" Content="Audio" HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Left" Margin="0" Command="{Binding SelectSectionCommand}" CommandParameter="Music" />
         <Button Classes="taskbtn" Classes.active="{Binding IsDimensionSection}" Content="Dimension" HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Left" Margin="0" Command="{Binding SelectSectionCommand}" CommandParameter="Dimension" />
@@ -20,17 +20,34 @@
     <!-- Section content -->
     <Grid Grid.Column="1">
 
-      <!-- 1. Music -->
+      <!-- 1. Audio: the master volume, with the music and the sound effects under it -->
       <StackPanel IsVisible="{Binding IsMusicSection}" Margin="24,20,22,20" Spacing="14">
-        <TextBlock Text="Music" FontSize="26" FontWeight="Bold" />
-        <Grid ColumnDefinitions="Auto,*,Auto">
-          <TextBlock Grid.Column="0" Text="Volume" VerticalAlignment="Center" Margin="0,0,14,0" />
+        <TextBlock Text="Audio" FontSize="26" FontWeight="Bold" />
+
+        <Grid ColumnDefinitions="130,*,48">
+          <TextBlock Grid.Column="0" Text="Master volume" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,14,0" />
           <Slider Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"
-                  Value="{Binding Volume}" IsEnabled="{Binding !IsMuted}" VerticalAlignment="Center" />
-          <TextBlock Grid.Column="2" Text="{Binding VolumeText}" Width="48" TextAlignment="Right"
-                     VerticalAlignment="Center" />
+                  Value="{Binding MasterVolume}" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="2" Text="{Binding MasterVolumeText}" TextAlignment="Right" VerticalAlignment="Center" />
         </Grid>
-        <CheckBox Content="Mute music" IsChecked="{Binding IsMuted}" />
+
+        <StackPanel Margin="22,0,0,0" Spacing="12">
+          <Grid ColumnDefinitions="108,*,48">
+            <TextBlock Grid.Column="0" Text="Music volume" VerticalAlignment="Center" Margin="0,0,14,0" />
+            <Slider Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"
+                    Value="{Binding MusicVolume}" IsEnabled="{Binding !IsMusicMuted}" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="2" Text="{Binding MusicVolumeText}" TextAlignment="Right" VerticalAlignment="Center" />
+          </Grid>
+          <CheckBox Content="Mute music" IsChecked="{Binding IsMusicMuted}" />
+
+          <Grid ColumnDefinitions="108,*,48">
+            <TextBlock Grid.Column="0" Text="SFX volume" VerticalAlignment="Center" Margin="0,0,14,0" />
+            <Slider Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"
+                    Value="{Binding SfxVolume}" IsEnabled="{Binding !IsSfxMuted}" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="2" Text="{Binding SfxVolumeText}" TextAlignment="Right" VerticalAlignment="Center" />
+          </Grid>
+          <CheckBox Content="Mute SFX" IsChecked="{Binding IsSfxMuted}" />
+        </StackPanel>
       </StackPanel>
 
       <!-- 2. Dimension -->

@@ -3,7 +3,7 @@
              x:Class="Ingat.App.Views.Game.Pages.OrdersPageView">
 	<Grid RowDefinitions="Auto,Auto,*">
 
-		<!-- Header: shift, how many orders are waiting, new flag reasons, End shift -->
+		<!-- Header: shift, how many orders are waiting, new flag reasons (End shift is in the sidebar) -->
 		<Border Grid.Row="0" BorderBrush="#C0C0C0" BorderThickness="0,0,0,1" Padding="18,12">
 			<Grid ColumnDefinitions="*,Auto">
 				<StackPanel Spacing="3">
@@ -13,8 +13,6 @@
 					<TextBlock Text="{Binding NewReasonsText}" IsVisible="{Binding HasNewReasons}"
 							   Foreground="#000080" TextWrapping="Wrap" />
 				</StackPanel>
-				<Button Grid.Column="1" Classes="default" Content="End shift" FontWeight="Bold" Padding="20,8"
-						Command="{Binding EndShiftCommand}" IsVisible="{Binding IsWorking}" VerticalAlignment="Top" />
 			</Grid>
 		</Border>
 

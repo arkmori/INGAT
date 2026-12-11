@@ -37,7 +37,8 @@ public sealed class LogsReportsPageViewModel : PageViewModelBase, IDisposable
 
     private void Generate()
     {
-        if (_objectives.GenerateReport() is not null) _sfx.PlayCorrect();
+        // Generating a report is not a right-or-wrong choice, so it makes no feedback sound
+        _objectives.GenerateReport();
     }
 
     private void OnChanged()

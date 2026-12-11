@@ -1,6 +1,6 @@
 namespace Ingat.Application.DTOs;
 
-public enum ObjectiveKind { AdminCredentials, CheckMails, Tickets, Orders, DailyReport }
+public enum ObjectiveKind { AdminCredentials, CheckMails, Tickets, Orders, DailyReport, EndShift, Logout }
 
 /// <summary>One line of the objective list, for example "Resolve tickets [1/3]".</summary>
 public sealed record ObjectiveDto(ObjectiveKind Kind, string Title, int Current, int Target)

@@ -33,7 +33,8 @@ public class TicketServiceTests
         var again = service.GetTickets(1).Select(t => t.Id).ToList();
 
         Assert.Equal(first, again);
-        Assert.Equal(1, service.Total(1));
+        Assert.InRange(service.Total(1), 1, 5);   // each shift draws one to five tickets
+        Assert.Equal(first.Count, service.Total(1));
     }
 
     [Fact]

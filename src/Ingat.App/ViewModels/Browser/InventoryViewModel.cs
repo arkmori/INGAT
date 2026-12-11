@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
+using Ingat.App.Services;
 using Ingat.App.ViewModels.Shared;
 using Ingat.Application.DTOs;
 using Ingat.Application.Services;
@@ -25,13 +26,15 @@ public sealed class InventoryViewModel : ViewModelBase, IBrowserPage, IDisposabl
     private string _warehouse = LogisticsRunService.AllWarehouses;
     private string _counterparty = LogisticsRunService.AllCounterparties;
     private bool _flaggedOnly;
+    private readonly ISoundEffects _sfx;
     private bool _isContactRevealed;
     private ContactDto _contact = new("—", "—", "—", true);
     private bool _syncing;
 
-    public InventoryViewModel(LogisticsRunService logistics)
+    public InventoryViewModel(LogisticsRunService logistics, ISoundEffects? sfx = null)
     {
         _logistics = logistics;
+        _sfx = sfx ?? new NullSoundEffects();
 
         Entries = new ObservableCollection<InventoryEntryDto>();
         StockLines = new ObservableCollection<StockLineDto>();
@@ -145,7 +148,7 @@ public sealed class InventoryViewModel : ViewModelBase, IBrowserPage, IDisposabl
     private void ToggleFlag(FlagReason reason)
     {
         if (_openEntry is null) return;
-        _logistics.ToggleFlag(RecordKind.InventoryEntry, _openEntry.Id, reason);
+        if (_logistics.ToggleFlag(RecordKind.InventoryEntry, _openEntry.Id, reason)) _sfx.PlayPutDown();
     }
 
     // Moves to a new screen and remembers the old one for the browser's Back button

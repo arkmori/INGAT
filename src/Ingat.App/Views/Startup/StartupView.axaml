@@ -139,21 +139,47 @@
 						</Border>
 
 						<StackPanel Margin="28,24,28,26" Spacing="20">
-							<TextBlock Text="MUSIC" Foreground="#7DE8DA" FontSize="16" FontWeight="Bold"
+							<TextBlock Text="AUDIO" Foreground="#7DE8DA" FontSize="16" FontWeight="Bold"
 									   FontFamily="Consolas, Courier New, monospace" />
 
-							<Grid ColumnDefinitions="Auto,*,Auto">
-								<TextBlock Text="Volume" Foreground="#E6FFFB" FontSize="18" VerticalAlignment="Center" Margin="0,0,16,0"
-										   FontFamily="Consolas, Courier New, monospace" />
-								<Slider Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"
-										Value="{Binding Volume}" IsEnabled="{Binding !IsMuted}" VerticalAlignment="Center" />
-								<TextBlock Grid.Column="2" Text="{Binding VolumeText}" Width="56" TextAlignment="Right"
-										   Foreground="#E6FFFB" FontSize="18" VerticalAlignment="Center"
-										   FontFamily="Consolas, Courier New, monospace" />
-							</Grid>
+							<StackPanel Spacing="12">
+								<Grid ColumnDefinitions="190,*,56">
+									<TextBlock Text="Master volume" Foreground="#E6FFFB" FontSize="18" VerticalAlignment="Center" Margin="0,0,16,0"
+											   FontFamily="Consolas, Courier New, monospace" />
+									<Slider Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"
+											Value="{Binding MasterVolume}" VerticalAlignment="Center" />
+									<TextBlock Grid.Column="2" Text="{Binding MasterVolumeText}" Width="56" TextAlignment="Right"
+											   Foreground="#E6FFFB" FontSize="18" VerticalAlignment="Center"
+											   FontFamily="Consolas, Courier New, monospace" />
+								</Grid>
 
-							<CheckBox Content="Mute music" IsChecked="{Binding IsMuted}" Foreground="#E6FFFB" FontSize="18"
-									  FontFamily="Consolas, Courier New, monospace" Cursor="Hand" />
+								<!-- The music and the SFX sit under the master volume -->
+								<StackPanel Margin="26,6,0,0" Spacing="12">
+									<Grid ColumnDefinitions="164,*,56">
+										<TextBlock Text="Music volume" Foreground="#E6FFFB" FontSize="18" VerticalAlignment="Center" Margin="0,0,16,0"
+												   FontFamily="Consolas, Courier New, monospace" />
+										<Slider Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"
+												Value="{Binding MusicVolume}" IsEnabled="{Binding !IsMusicMuted}" VerticalAlignment="Center" />
+										<TextBlock Grid.Column="2" Text="{Binding MusicVolumeText}" Width="56" TextAlignment="Right"
+												   Foreground="#E6FFFB" FontSize="18" VerticalAlignment="Center"
+												   FontFamily="Consolas, Courier New, monospace" />
+									</Grid>
+									<CheckBox Content="Mute music" IsChecked="{Binding IsMusicMuted}" Foreground="#E6FFFB" FontSize="18"
+											  FontFamily="Consolas, Courier New, monospace" Cursor="Hand" />
+
+									<Grid ColumnDefinitions="164,*,56">
+										<TextBlock Text="SFX volume" Foreground="#E6FFFB" FontSize="18" VerticalAlignment="Center" Margin="0,0,16,0"
+												   FontFamily="Consolas, Courier New, monospace" />
+										<Slider Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"
+												Value="{Binding SfxVolume}" IsEnabled="{Binding !IsSfxMuted}" VerticalAlignment="Center" />
+										<TextBlock Grid.Column="2" Text="{Binding SfxVolumeText}" Width="56" TextAlignment="Right"
+												   Foreground="#E6FFFB" FontSize="18" VerticalAlignment="Center"
+												   FontFamily="Consolas, Courier New, monospace" />
+									</Grid>
+									<CheckBox Content="Mute SFX" IsChecked="{Binding IsSfxMuted}" Foreground="#E6FFFB" FontSize="18"
+											  FontFamily="Consolas, Courier New, monospace" Cursor="Hand" />
+								</StackPanel>
+							</StackPanel>
 
 							<TextBlock Text="DIMENSION" Foreground="#7DE8DA" FontSize="16" FontWeight="Bold"
 									   FontFamily="Consolas, Courier New, monospace" />

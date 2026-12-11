@@ -25,6 +25,7 @@ public sealed class DesktopAppLauncher
     private readonly TicketService? _tickets;
     private readonly ThreatLog? _threats;
     private readonly ISoundEffects? _sfx;
+    private readonly IShiftCompletePresenter? _shiftScreen;
 
     public DesktopAppLauncher(
         WindowManagerService windows,
@@ -37,12 +38,14 @@ public sealed class DesktopAppLauncher
         ShiftObjectivesService? objectives = null,
         TicketService? tickets = null,
         ThreatLog? threats = null,
-        ISoundEffects? sfx = null)
+        ISoundEffects? sfx = null,
+        IShiftCompletePresenter? shiftScreen = null)
     {
         _objectives = objectives;
         _tickets = tickets;
         _threats = threats;
         _sfx = sfx;
+        _shiftScreen = shiftScreen;
         _audio = audio ?? new AudioSettings();
         _display = display ?? new DisplaySettings();
         _logistics = logistics;
@@ -130,8 +133,8 @@ public sealed class DesktopAppLauncher
         _hasShownBrowserUpdatePrompt = true;
 
         var browser = new BrowserViewModel(
-            new GameViewModel(_accounts, _logistics, _objectives, _tickets, _threats, _sfx),
-            new EmailViewModel(_note, _mailbox, _objectives),
+            new GameViewModel(_accounts, _logistics, _objectives, _tickets, _threats, _sfx, _shiftScreen),
+            new EmailViewModel(_note, _mailbox, _objectives, _sfx),
             showUpdatePrompt);
 
         _windows.Open(BrowserKey, "INGAT", def.IconUri, browser, 1000, 660);

@@ -6,49 +6,109 @@ namespace Ingat.App.Tests.Services;
 public class AudioSettingsTests
 {
     [Fact]
-    public void DefaultVolume_Is40Percent_AndNotMuted()
+    public void Defaults_AreMaster100_Music40_Sfx40_NothingMuted()
     {
         var audio = new AudioSettings();
 
-        Assert.Equal(40, audio.VolumePercent);
-        Assert.False(audio.IsMuted);
-        Assert.Equal(0.4f, audio.EffectiveVolume, 3);
+        Assert.Equal(100, audio.MasterVolumePercent);
+        Assert.Equal(40, audio.MusicVolumePercent);
+        Assert.Equal(40, audio.SfxVolumePercent);
+        Assert.False(audio.IsMusicMuted);
+        Assert.False(audio.IsSfxMuted);
+        Assert.Equal(0.4f, audio.MusicVolume, 3);
+        Assert.Equal(0.4f, audio.SfxVolume, 3);
     }
 
     [Fact]
-    public void Volume_IsKeptBetween0And100()
+    public void Volumes_AreKeptBetween0And100()
     {
         var audio = new AudioSettings();
 
-        audio.VolumePercent = 250;
-        Assert.Equal(100, audio.VolumePercent);
+        audio.MasterVolumePercent = 250;
+        audio.MusicVolumePercent = -5;
+        audio.SfxVolumePercent = 101;
 
-        audio.VolumePercent = -5;
-        Assert.Equal(0, audio.VolumePercent);
+        Assert.Equal(100, audio.MasterVolumePercent);
+        Assert.Equal(0, audio.MusicVolumePercent);
+        Assert.Equal(100, audio.SfxVolumePercent);
     }
 
     [Fact]
-    public void Muting_SilencesTheMusic_AndUnmutingBringsTheVolumeBack()
+    public void MasterVolume_ScalesBothMusicAndSfx()
     {
-        var audio = new AudioSettings { VolumePercent = 70 };
+        var audio = new AudioSettings { MusicVolumePercent = 80, SfxVolumePercent = 50 };
 
-        audio.IsMuted = true;
-        Assert.Equal(0f, audio.EffectiveVolume);
-        Assert.Equal(70, audio.VolumePercent); // the slider position is not lost
+        audio.MasterVolumePercent = 50;
 
-        audio.IsMuted = false;
-        Assert.Equal(0.7f, audio.EffectiveVolume, 3);
+        Assert.Equal(0.4f, audio.MusicVolume, 3);
+        Assert.Equal(0.25f, audio.SfxVolume, 3);
+
+        audio.MasterVolumePercent = 0;
+
+        Assert.Equal(0f, audio.MusicVolume);
+        Assert.Equal(0f, audio.SfxVolume);
     }
 
     [Fact]
-    public void ChangingTheVolume_RaisesPropertyChanged()
+    public void MutingMusic_DoesNotSilenceTheSfx_AndTheSliderPositionIsKept()
+    {
+        var audio = new AudioSettings { MusicVolumePercent = 70 };
+
+        audio.IsMusicMuted = true;
+
+        Assert.Equal(0f, audio.MusicVolume);
+        Assert.Equal(0.4f, audio.SfxVolume, 3);
+        Assert.Equal(70, audio.MusicVolumePercent);
+
+        audio.IsMusicMuted = false;
+
+        Assert.Equal(0.7f, audio.MusicVolume, 3);
+    }
+
+    [Fact]
+    public void MutingSfx_DoesNotSilenceTheMusic()
+    {
+        var audio = new AudioSettings();
+
+        audio.IsSfxMuted = true;
+
+        Assert.Equal(0f, audio.SfxVolume);
+        Assert.Equal(0.4f, audio.MusicVolume, 3);
+    }
+
+    [Fact]
+    public void ToggleSound_MutesBothThenUnmutesBoth()
+    {
+        var audio = new AudioSettings();
+
+        audio.ToggleSound();
+        Assert.True(audio.IsMusicMuted);
+        Assert.True(audio.IsSfxMuted);
+        Assert.False(audio.IsSoundOn);
+
+        audio.ToggleSound();
+        Assert.False(audio.IsMusicMuted);
+        Assert.False(audio.IsSfxMuted);
+        Assert.True(audio.IsSoundOn);
+    }
+
+    [Fact]
+    public void ChangingAVolume_RaisesPropertyChangedForTheMatchingLevel()
     {
         var audio = new AudioSettings();
         var changed = new List<string?>();
         audio.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
-        audio.VolumePercent = 10;
+        audio.MusicVolumePercent = 10;
+        Assert.Contains(nameof(AudioSettings.MusicVolume), changed);
 
-        Assert.Contains(nameof(AudioSettings.EffectiveVolume), changed);
+        changed.Clear();
+        audio.SfxVolumePercent = 10;
+        Assert.Contains(nameof(AudioSettings.SfxVolume), changed);
+
+        changed.Clear();
+        audio.MasterVolumePercent = 10;
+        Assert.Contains(nameof(AudioSettings.MusicVolume), changed);
+        Assert.Contains(nameof(AudioSettings.SfxVolume), changed);
     }
 }

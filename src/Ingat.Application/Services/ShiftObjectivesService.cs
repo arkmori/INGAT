@@ -15,6 +15,7 @@ public sealed class ShiftObjectivesService
     private readonly Dictionary<int, DailyReportDto> _reports = new();
     private string _adminUsername = "";
     private int? _objectivesEmailOpenedShift;
+    private int? _loggedOutShift;
 
     public ShiftObjectivesService(LogisticsRunService logistics, TicketService tickets, ThreatLog threats,
         MailboxService? mailbox = null)
@@ -40,6 +41,9 @@ public sealed class ShiftObjectivesService
 
     public string AdminUsername => _adminUsername;
 
+    /// <summary>True while the shift is still being worked (the End shift button only makes sense then).</summary>
+    public bool IsShiftInProgress => _logistics.Phase == RunPhase.Working;
+
     public bool AreObjectivesUnlocked => _mailbox is null || _objectivesEmailOpenedShift == CurrentShift;
 
     public IReadOnlyList<string> ObjectiveEmailLines => BuildObjectives()
@@ -52,6 +56,7 @@ public sealed class ShiftObjectivesService
         _adminUsername = adminUsername;
         _reports.Clear();
         _objectivesEmailOpenedShift = null;
+        _loggedOutShift = null;
         _threats.Reset();
         _tickets.Reset();
         Changed?.Invoke();
@@ -63,6 +68,15 @@ public sealed class ShiftObjectivesService
         {
             return AreObjectivesUnlocked ? BuildObjectives() : Array.Empty<ObjectiveDto>();
         }
+    }
+
+    /// <summary>The player logged out during the current shift (the last objective of the shift).</summary>
+    public void MarkLoggedOut()
+    {
+        if (_loggedOutShift == CurrentShift) return;
+
+        _loggedOutShift = CurrentShift;
+        Changed?.Invoke();
     }
 
     public void MarkObjectivesEmailOpened()
@@ -95,12 +109,21 @@ public sealed class ShiftObjectivesService
 
         list.Add(new ObjectiveDto(ObjectiveKind.DailyReport, "Generate daily report",
             _reports.ContainsKey(shift) ? 1 : 0, 1));
+
+        // The shift ends and the player logs out after everything else is done
+        list.Add(new ObjectiveDto(ObjectiveKind.EndShift, "End shift",
+            _logistics.Phase == RunPhase.Working ? 0 : 1, 1));
+        list.Add(new ObjectiveDto(ObjectiveKind.Logout, "Log out",
+            _loggedOutShift == shift ? 1 : 0, 1));
         return list;
     }
 
-    /// <summary>True when every objective except the report is complete.</summary>
-    public bool IsReportReady => AreObjectivesUnlocked &&
-        BuildObjectives().Where(o => o.Kind != ObjectiveKind.DailyReport).All(o => o.IsComplete);
+    // The report, ending the shift and logging out come after the work, so they never block the report
+    private static bool IsWork(ObjectiveDto o) =>
+        o.Kind is not (ObjectiveKind.DailyReport or ObjectiveKind.EndShift or ObjectiveKind.Logout);
+
+    /// <summary>True when every work objective (mails, tickets, orders) is complete.</summary>
+    public bool IsReportReady => AreObjectivesUnlocked && BuildObjectives().Where(IsWork).All(o => o.IsComplete);
 
     public bool HasReport => _reports.ContainsKey(_logistics.CurrentShift);
     public DailyReportDto? CurrentReport => _reports.TryGetValue(_logistics.CurrentShift, out var r) ? r : null;
@@ -114,7 +137,7 @@ public sealed class ShiftObjectivesService
 
         var objectives = Objectives;
         var completed = objectives
-            .Where(o => o.Kind != ObjectiveKind.DailyReport && o.IsComplete)
+            .Where(o => IsWork(o) && o.IsComplete)
             .Select(o => $"{o.Title} {o.CounterText}").ToList();
 
         var orderThreats = _logistics.OrderThreats(shift);

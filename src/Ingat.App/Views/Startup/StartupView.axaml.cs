@@ -9,7 +9,7 @@ namespace Ingat.App.Views.Startup;
 
 /// <summary>
 /// The title screen. CLOCK IN raises <see cref="ClockedIn"/> (the window does the rest), SETTINGS opens a panel
-/// with volume and mute, and SOUND toggles mute straight from the bottom bar.
+/// with the audio settings, and SOUND mutes or unmutes everything straight from the bottom bar.
 /// </summary>
 public partial class StartupView : UserControl
 {
@@ -43,7 +43,7 @@ public partial class StartupView : UserControl
     private void OnAudioChanged(object? sender, PropertyChangedEventArgs e) => RefreshSoundLabel();
 
     private void RefreshSoundLabel() =>
-        SoundLabel.Text = _audio is { IsMuted: true } ? "SOUND: OFF" : "SOUND: ON";
+        SoundLabel.Text = _audio is { IsSoundOn: false } ? "SOUND: OFF" : "SOUND: ON";
 
     private void OnClockInClick(object? sender, RoutedEventArgs e)
     {
@@ -63,7 +63,7 @@ public partial class StartupView : UserControl
 
     private void OnSoundClick(object? sender, RoutedEventArgs e)
     {
-        if (_audio is not null) _audio.IsMuted = !_audio.IsMuted;
+        _audio?.ToggleSound();
     }
 
     // Clicking the dimmed area outside the panel closes it; clicks on the panel itself do not

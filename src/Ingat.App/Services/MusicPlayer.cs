@@ -9,7 +9,7 @@ namespace Ingat.App.Services;
 /// Audio problems (no sound device, missing file, not running on Windows) are swallowed on purpose:
 /// the game must never crash because of music.
 /// </summary>
-public sealed class MusicPlayer : IDisposable
+public sealed class MusicPlayer : IMusicControl, IDisposable
 {
     private readonly AudioSettings _settings;
 
@@ -19,6 +19,7 @@ public sealed class MusicPlayer : IDisposable
     private MediaFoundationReader? _reader;
     private VolumeSampleProvider? _volume;
     private double _pendingFadeInSeconds;
+    private bool _suspended;
 
     public MusicPlayer(AudioSettings settings)
     {
@@ -31,6 +32,7 @@ public sealed class MusicPlayer : IDisposable
     public void PlayPlaylist(IEnumerable<string> paths, double fadeInSeconds = 0)
     {
         Stop();
+        _suspended = false;
         if (!OperatingSystem.IsWindows()) return;
 
         _pendingFadeInSeconds = fadeInSeconds;
@@ -38,6 +40,27 @@ public sealed class MusicPlayer : IDisposable
         _tracks = paths.Where(File.Exists).ToList();
         _index = 0;
         PlayCurrent();
+    }
+
+    /// <summary>Silences the music without touching the player's Settings (used while a shift is ending).</summary>
+    public void Suspend()
+    {
+        _suspended = true;
+        ApplyVolume();
+    }
+
+    /// <summary>Brings the music back to the volume chosen in Settings.</summary>
+    public void Resume()
+    {
+        _suspended = false;
+        ApplyVolume();
+    }
+
+    private float CurrentVolume => _suspended ? 0f : _settings.MusicVolume;
+
+    private void ApplyVolume()
+    {
+        if (_volume is not null) _volume.Volume = CurrentVolume;
     }
 
     public void Stop()
@@ -69,7 +92,7 @@ public sealed class MusicPlayer : IDisposable
                 _pendingFadeInSeconds = 0; // only the first play fades; later loops start at full volume
             }
 
-            _volume = new VolumeSampleProvider(source) { Volume = _settings.EffectiveVolume };
+            _volume = new VolumeSampleProvider(source) { Volume = CurrentVolume };
 
             _output = new WaveOutEvent();
             _output.Init(new SampleToWaveProvider16(_volume));
@@ -113,6 +136,6 @@ public sealed class MusicPlayer : IDisposable
     // Volume slider or mute switch changed: apply it to the track that is playing
     private void OnSettingsChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (_volume is not null) _volume.Volume = _settings.EffectiveVolume;
+        ApplyVolume();
     }
 }

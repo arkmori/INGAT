@@ -18,15 +18,27 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
     private PageViewModelBase _currentPage;
 
     public MainShellViewModel(AccountDto account, LogisticsRunService logistics, ShiftObjectivesService objectives,
-        TicketService tickets, ISoundEffects sfx, Action onLogout)
+        TicketService tickets, ISoundEffects sfx, IShiftCompletePresenter shiftScreen, Action onLogout)
     {
         Account = account;
         _logistics = logistics;
-        _orders = new OrdersPageViewModel(logistics);
+        _orders = new OrdersPageViewModel(logistics, sfx, shiftScreen);
 
-        var home = new HomePageViewModel(objectives);
+        // Logging out after the shift was ended celebrates; leaving in the middle of a shift just puts things down
+        EndShiftCommand = _orders.EndShiftCommand;
+        LogoutCommand = new RelayCommand(() =>
+        {
+            if (logistics.Phase == RunPhase.Working) sfx.PlayPutDown();
+            else sfx.PlayConfetti();
+
+            objectives.MarkLoggedOut();
+            shiftScreen.RestoreMusic();
+            onLogout();
+        });
+
+        var home = new HomePageViewModel(objectives, EndShiftCommand, LogoutCommand);
         var ticketsPage = new TicketsPageViewModel(logistics, tickets, sfx);
-        var inventory = new InventoryPageViewModel(logistics);
+        var inventory = new InventoryPageViewModel(logistics, sfx);
         var reports = new LogsReportsPageViewModel(objectives, sfx);
         _disposablePages = new IDisposable[] { home, ticketsPage, inventory, reports };
 
@@ -38,8 +50,6 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
             new NavItemViewModel(inventory, "manual.png", Select),
             new NavItemViewModel(reports, "history.png", Select),
         };
-
-        LogoutCommand = new RelayCommand(onLogout);
 
         // Home is the first view
         _currentItem = NavItems[0];
@@ -60,7 +70,11 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
 
     public PageViewModelBase CurrentPage { get => _currentPage; private set => SetProperty(ref _currentPage, value); }
 
+    public ICommand EndShiftCommand { get; }
     public ICommand LogoutCommand { get; }
+
+    // The End shift button only shows while the shift is still being worked
+    public bool IsWorking => _logistics.Phase == RunPhase.Working;
 
     public void Dispose()
     {
@@ -69,7 +83,11 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
         foreach (var page in _disposablePages) page.Dispose();
     }
 
-    private void OnLogisticsChanged() => OnPropertyChanged(nameof(StatusText));
+    private void OnLogisticsChanged()
+    {
+        OnPropertyChanged(nameof(StatusText));
+        OnPropertyChanged(nameof(IsWorking));
+    }
 
     // Returns to the page the player was on before
     public void GoBack()

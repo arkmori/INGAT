@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
+using Ingat.App.Services;
 using Ingat.Application.DTOs;
 using Ingat.Application.Services;
 using Ingat.Domain.Enums;
@@ -18,19 +19,24 @@ public sealed class OrdersPageViewModel : PageViewModelBase, IDisposable
     private const string All = "All", Pending = "Pending", Accepted = "Accepted", Denied = "Denied";
 
     private readonly LogisticsRunService _logistics;
+    private readonly ISoundEffects _sfx;
+    private readonly IShiftCompletePresenter _shiftScreen;
     private readonly RelayCommand _endShiftCommand;
     private readonly Dictionary<string, OrderRowViewModel> _rowsById = new();
     private string _filter = All;
     private OrderCheckViewModel? _check;
 
-    public OrdersPageViewModel(LogisticsRunService logistics) : base("Orders")
+    public OrdersPageViewModel(LogisticsRunService logistics, ISoundEffects? sfx = null,
+        IShiftCompletePresenter? shiftScreen = null) : base("Orders")
     {
         _logistics = logistics;
+        _sfx = sfx ?? new NullSoundEffects();
+        _shiftScreen = shiftScreen ?? new NullShiftCompletePresenter();
 
         Rows = new ObservableCollection<OrderRowViewModel>();
         FilterCommand = new RelayCommand(parameter => SelectFilter(parameter as string ?? All));
-        _endShiftCommand = new RelayCommand(_ => _logistics.EndShift(), _ => _logistics.CanEndShift);
-        ContinueCommand = new RelayCommand(() => _logistics.ContinueToNextShift());
+        _endShiftCommand = new RelayCommand(_ => EndShift(), _ => _logistics.CanEndShift);
+        ContinueCommand = new RelayCommand(ContinueToNextShift);
 
         _logistics.Changed += OnLogisticsChanged;
         Reload();
@@ -96,7 +102,7 @@ public sealed class OrdersPageViewModel : PageViewModelBase, IDisposable
             {
                 new TutorialStepItem($"1. Pick an order and click Check in inventory. Start with {first}.", current == 1),
                 new TutorialStepItem("2. Read both columns: the order is on the left, the warehouse record is on the right. If every row agrees, click Accept.", current == 2),
-                new TutorialStepItem("3. If a row is different, or the order is missing, click Deny and flag the reason. Decide every order, then click End shift.", current == 3),
+                new TutorialStepItem("3. If a row is different, or the order is missing, click Deny and flag the reason. Decide every order, then click End shift in the left panel.", current == 3),
             };
         }
     }
@@ -147,7 +153,27 @@ public sealed class OrdersPageViewModel : PageViewModelBase, IDisposable
             Check = null;
     }
 
-    private void Flag(OrderRowViewModel row, FlagReason reason) => _logistics.ToggleFlag(RecordKind.Order, row.Order.Id, reason);
+    // Flagging an order puts a mark on it: the "put down" sound
+    private void Flag(OrderRowViewModel row, FlagReason reason)
+    {
+        if (_logistics.ToggleFlag(RecordKind.Order, row.Order.Id, reason)) _sfx.PlayPutDown();
+    }
+
+    // Ending the shift (only possible once every order has a decision): the jingle plays, the "Shift complete"
+    // picture covers the window for as long as it lasts, and the background music goes quiet
+    private void EndShift()
+    {
+        if (_logistics.EndShift() is null) return;
+
+        _shiftScreen.Show(_sfx.PlayShiftComplete());
+    }
+
+    // The next shift starts, so the background music comes back
+    private void ContinueToNextShift()
+    {
+        _shiftScreen.RestoreMusic();
+        _logistics.ContinueToNextShift();
+    }
 
     private void OpenCheck(OrderRowViewModel row)
     {

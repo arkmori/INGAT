@@ -37,6 +37,7 @@ public partial class App : global::Avalonia.Application
                 Services.GetRequiredService<MusicPlayer>(),
                 Services.GetRequiredService<AudioSettings>(),
                 Services.GetRequiredService<DisplaySettings>());
+            window.ConfigureShiftComplete(Services.GetRequiredService<ShiftCompletePresenter>());
 
             desktop.MainWindow = window;
         }
@@ -73,6 +74,9 @@ public partial class App : global::Avalonia.Application
         services.AddSingleton<AudioSettings>();
         services.AddSingleton<DisplaySettings>();
         services.AddSingleton<MusicPlayer>();
+        services.AddSingleton<IMusicControl>(sp => sp.GetRequiredService<MusicPlayer>());
+        services.AddSingleton<ShiftCompletePresenter>();
+        services.AddSingleton<IShiftCompletePresenter>(sp => sp.GetRequiredService<ShiftCompletePresenter>());
         services.AddSingleton<ISoundEffects, SoundEffectPlayer>();
 
         services.AddSingleton<WindowManagerService>();

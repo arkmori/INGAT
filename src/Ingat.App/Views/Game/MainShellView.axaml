@@ -35,7 +35,11 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
 
-          <Button Grid.Row="1" Content="Logout" HorizontalAlignment="Stretch" Command="{Binding LogoutCommand}" />
+          <StackPanel Grid.Row="1" Spacing="6">
+            <Button Content="End shift" HorizontalAlignment="Stretch" Command="{Binding EndShiftCommand}"
+                    IsVisible="{Binding IsWorking}" />
+            <Button Content="Logout" HorizontalAlignment="Stretch" Command="{Binding LogoutCommand}" />
+          </StackPanel>
         </Grid>
       </Border>
 

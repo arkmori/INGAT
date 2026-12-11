@@ -3,7 +3,7 @@ using Ingat.App.Services;
 
 namespace Ingat.App.ViewModels.Windows;
 
-/// <summary>The Settings window: Music, Dimension (full screen or not), Help and About.</summary>
+/// <summary>The Settings window: Audio, Dimension (full screen or not), Help and About.</summary>
 public sealed class SettingsViewModel : ViewModelBase
 {
     public const string Music = "Music";
@@ -19,6 +19,8 @@ public sealed class SettingsViewModel : ViewModelBase
     {
         _audio = audio;
         _display = display ?? new DisplaySettings();
+        // The title screen's SOUND switch can change the audio too, so the sliders follow the real settings
+        _audio.PropertyChanged += (_, _) => NotifyAudioChanged();
         _display.PropertyChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(IsFullScreen));
@@ -48,29 +50,55 @@ public sealed class SettingsViewModel : ViewModelBase
 
     public ICommand SelectSectionCommand { get; }
 
-    // ---------- Music ----------
-    /// <summary>Volume from 0 to 100 (bound to the slider).</summary>
-    public double Volume
+    // ---------- Audio ----------
+    // The sliders work in whole percents; the music and the SFX sit under the master volume
+
+    /// <summary>Master volume from 0 to 100 (bound to the slider).</summary>
+    public double MasterVolume
     {
-        get => _audio.VolumePercent;
-        set
-        {
-            _audio.VolumePercent = (int)Math.Round(value);
-            OnPropertyChanged();
-            OnPropertyChanged(nameof(VolumeText));
-        }
+        get => _audio.MasterVolumePercent;
+        set => _audio.MasterVolumePercent = (int)Math.Round(value);
     }
 
-    public string VolumeText => $"{_audio.VolumePercent}%";
+    public string MasterVolumeText => $"{_audio.MasterVolumePercent}%";
 
-    public bool IsMuted
+    public double MusicVolume
     {
-        get => _audio.IsMuted;
-        set
+        get => _audio.MusicVolumePercent;
+        set => _audio.MusicVolumePercent = (int)Math.Round(value);
+    }
+
+    public string MusicVolumeText => $"{_audio.MusicVolumePercent}%";
+
+    public bool IsMusicMuted
+    {
+        get => _audio.IsMusicMuted;
+        set => _audio.IsMusicMuted = value;
+    }
+
+    public double SfxVolume
+    {
+        get => _audio.SfxVolumePercent;
+        set => _audio.SfxVolumePercent = (int)Math.Round(value);
+    }
+
+    public string SfxVolumeText => $"{_audio.SfxVolumePercent}%";
+
+    public bool IsSfxMuted
+    {
+        get => _audio.IsSfxMuted;
+        set => _audio.IsSfxMuted = value;
+    }
+
+    private void NotifyAudioChanged()
+    {
+        foreach (var name in new[]
         {
-            _audio.IsMuted = value;
-            OnPropertyChanged();
-        }
+            nameof(MasterVolume), nameof(MasterVolumeText),
+            nameof(MusicVolume), nameof(MusicVolumeText), nameof(IsMusicMuted),
+            nameof(SfxVolume), nameof(SfxVolumeText), nameof(IsSfxMuted)
+        })
+            OnPropertyChanged(name);
     }
 
     // ---------- Dimension ----------

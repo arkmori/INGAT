@@ -71,9 +71,24 @@ Ingat.Domain          EmployeeTicket, TicketOption
 Ingat.Application     ActionScoring (+2 first try, +1 second try, 0 after, +1 max when correct but unhealthy),
                       TicketService (1 to 3 tickets per shift, 3 tries each), ThreatLog, ShiftObjectivesService (objective list + daily report)
 Ingat.Infrastructure  InMemoryTicketSeed - PLACEHOLDER, member one replaces it with the real 100+ tickets
-Ingat.App             Home (objectives with ticks), Tickets (+ tutorial fake-update prompt), Inventory (moved from the browser), Logs and Reports (daily report), sfx_correct.wav / sfx_incorrect.wav
+Ingat.App             Home (objectives with ticks), Tickets (+ tutorial fake-update prompt), Inventory (moved from the browser), Logs and Reports (daily report), sound effects (see below)
 ```
 Shift 1 is the tutorial and is shown as shift 0 in the report; later shifts are numbered 1, 2, ...
+
+## Sound effects
+Files live in `src/Ingat.App/Assets/Audio` and are played by `SoundEffectPlayer` (volume and mute follow Settings). Credit: khinsider.
+
+| Action | Sound |
+|---|---|
+| Correct choice (right ticket answer, best mail verdict) | `fnaf_score.mp3` |
+| Wrong choice (wrong ticket answer, weaker mail verdict, opening a phishing link) | `fnaf_error.mp3` |
+| Flag an order or inventory record, or log out mid-shift | `put_down.mp3` |
+| End shift | `fnaf_shiftcomplete.mp3` |
+| Log out after the shift was ended | `confeti_yey.mp3` |
+
+When the shift ends, the "Shift complete" picture (`Assets/Screens/shift_comp.jpg`) fades in over 1.5 s while the sound plays, then fades out over 3 s once the sound has ended. The background music is silenced when the shift ends and comes back when the next shift starts or the player logs out (Settings volume and mute are not changed). The End shift button is in the sidebar above Logout, and "End shift" and "Log out" are the last two objectives of every shift.
+
+Accepting or denying an order makes no correct/wrong sound. Mail: Report on phishing is correct; any weaker verdict on phishing is wrong; Mark as read on a harmless mail is correct.
 
 ## Phase status
 - [x] Phase 1: retro desktop shell + layered solution structure
