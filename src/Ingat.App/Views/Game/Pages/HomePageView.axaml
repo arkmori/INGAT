@@ -12,7 +12,9 @@
     <TextBlock Text="{Binding ShiftHeading}" Foreground="#555555" />
 
     <TextBlock Text="Objectives" FontSize="18" FontWeight="Bold" Margin="0,10,0,0" />
-    <ItemsControl ItemsSource="{Binding Objectives}">
+    <TextBlock Text="{Binding ObjectivesLockedText}" IsVisible="{Binding IsObjectivesLocked}"
+               Foreground="#555555" TextWrapping="Wrap" />
+    <ItemsControl ItemsSource="{Binding Objectives}" IsVisible="{Binding AreObjectivesUnlocked}">
       <ItemsControl.ItemTemplate>
         <DataTemplate>
           <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,8">

@@ -25,7 +25,9 @@ public sealed class LogsReportsPageViewModel : PageViewModelBase, IDisposable
     public bool CanGenerate => _objectives.IsReportReady && !_objectives.HasReport;
     public bool IsLocked => !_objectives.IsReportReady && !_objectives.HasReport;
 
-    public string LockedText => "Finish the other objectives on the Home page to unlock the daily report.";
+    public string LockedText => _objectives.AreObjectivesUnlocked
+        ? "Finish the other objectives on the Home page to unlock the daily report."
+        : "Open the Daily Objective email in the Emails tab to unlock the shift objectives.";
 
     public IReadOnlyList<string> ReportLines => _objectives.CurrentReport?.ToLines() ?? Array.Empty<string>();
 
@@ -43,6 +45,7 @@ public sealed class LogsReportsPageViewModel : PageViewModelBase, IDisposable
         OnPropertyChanged(nameof(HasReport));
         OnPropertyChanged(nameof(CanGenerate));
         OnPropertyChanged(nameof(IsLocked));
+        OnPropertyChanged(nameof(LockedText));
         OnPropertyChanged(nameof(ReportLines));
         (GenerateReportCommand as RelayCommand)?.RaiseCanExecuteChanged();
     }

@@ -19,6 +19,12 @@ public sealed class HomePageViewModel : PageViewModelBase, IDisposable
 
     public string ShiftHeading => $"Shift {ShiftObjectivesService.ShiftText(_objectives.CurrentShift)}";
 
+    public bool AreObjectivesUnlocked => _objectives.AreObjectivesUnlocked;
+
+    public bool IsObjectivesLocked => !AreObjectivesUnlocked;
+
+    public string ObjectivesLockedText => "Open the Daily Objective email in the Emails tab to view this shift's tasks.";
+
     public IReadOnlyList<ObjectiveItem> Objectives =>
         _objectives.Objectives.Select(o => new ObjectiveItem(o.Title, o.CounterText, o.IsComplete)).ToList();
 
@@ -29,6 +35,9 @@ public sealed class HomePageViewModel : PageViewModelBase, IDisposable
     private void OnChanged()
     {
         OnPropertyChanged(nameof(ShiftHeading));
+        OnPropertyChanged(nameof(IsObjectivesLocked));
+        OnPropertyChanged(nameof(AreObjectivesUnlocked));
+        OnPropertyChanged(nameof(ObjectivesLockedText));
         OnPropertyChanged(nameof(Objectives));
     }
 }

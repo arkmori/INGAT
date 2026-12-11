@@ -11,16 +11,21 @@ public sealed class ShiftObjectivesService
     private readonly LogisticsRunService _logistics;
     private readonly TicketService _tickets;
     private readonly ThreatLog _threats;
+    private readonly MailboxService? _mailbox;
     private readonly Dictionary<int, DailyReportDto> _reports = new();
     private string _adminUsername = "";
+    private int? _objectivesEmailOpenedShift;
 
-    public ShiftObjectivesService(LogisticsRunService logistics, TicketService tickets, ThreatLog threats)
+    public ShiftObjectivesService(LogisticsRunService logistics, TicketService tickets, ThreatLog threats,
+        MailboxService? mailbox = null)
     {
         _logistics = logistics;
         _tickets = tickets;
         _threats = threats;
+        _mailbox = mailbox;
         _logistics.Changed += () => Changed?.Invoke();
         _tickets.Changed += () => Changed?.Invoke();
+        if (_mailbox is not null) _mailbox.Changed += () => Changed?.Invoke();
     }
 
     public event Action? Changed;
@@ -35,11 +40,18 @@ public sealed class ShiftObjectivesService
 
     public string AdminUsername => _adminUsername;
 
+    public bool AreObjectivesUnlocked => _mailbox is null || _objectivesEmailOpenedShift == CurrentShift;
+
+    public IReadOnlyList<string> ObjectiveEmailLines => BuildObjectives()
+        .Select(objective => $"{(objective.IsComplete ? "[x]" : "[ ]")} {objective.Title} {objective.CounterText}")
+        .ToList();
+
     /// <summary>Starts a new run for this admin (called at login). The admin account already exists at that point.</summary>
     public void StartRun(string adminUsername)
     {
         _adminUsername = adminUsername;
         _reports.Clear();
+        _objectivesEmailOpenedShift = null;
         _threats.Reset();
         _tickets.Reset();
         Changed?.Invoke();
@@ -49,26 +61,46 @@ public sealed class ShiftObjectivesService
     {
         get
         {
-            int shift = _logistics.CurrentShift;
-            var list = new List<ObjectiveDto>();
-
-            if (IsTutorial)
-                list.Add(new ObjectiveDto(ObjectiveKind.AdminCredentials, "Create secure admin credentials",
-                    _adminUsername.Length > 0 ? 1 : 0, 1));
-
-            list.Add(new ObjectiveDto(ObjectiveKind.Tickets, "Resolve tickets", _tickets.Resolved(shift), _tickets.Total(shift)));
-
-            var orders = _logistics.OrderProgress();
-            list.Add(new ObjectiveDto(ObjectiveKind.Orders, "Check orders", orders.Done, orders.Total));
-
-            list.Add(new ObjectiveDto(ObjectiveKind.DailyReport, "Generate daily report",
-                _reports.ContainsKey(shift) ? 1 : 0, 1));
-            return list;
+            return AreObjectivesUnlocked ? BuildObjectives() : Array.Empty<ObjectiveDto>();
         }
     }
 
+    public void MarkObjectivesEmailOpened()
+    {
+        if (AreObjectivesUnlocked) return;
+
+        _objectivesEmailOpenedShift = CurrentShift;
+        Changed?.Invoke();
+    }
+
+    private IReadOnlyList<ObjectiveDto> BuildObjectives()
+    {
+        int shift = CurrentShift;
+        var list = new List<ObjectiveDto>();
+
+        if (IsTutorial)
+            list.Add(new ObjectiveDto(ObjectiveKind.AdminCredentials, "Create secure admin credentials",
+                _adminUsername.Length > 0 ? 1 : 0, 1));
+
+        if (_mailbox is not null)
+        {
+            int mailCount = _mailbox.CountForShift(shift);
+            int processedMailCount = _mailbox.ProcessedCount(shift);
+            list.Add(new ObjectiveDto(ObjectiveKind.CheckMails, "Check mails", processedMailCount, mailCount));
+        }
+        list.Add(new ObjectiveDto(ObjectiveKind.Tickets, "Resolve tickets", _tickets.Resolved(shift), _tickets.Total(shift)));
+
+        var orders = _logistics.OrderProgress();
+        list.Add(new ObjectiveDto(ObjectiveKind.Orders, "Check orders", orders.Done, orders.Total));
+
+        list.Add(new ObjectiveDto(ObjectiveKind.DailyReport, "Generate daily report",
+            _reports.ContainsKey(shift) ? 1 : 0, 1));
+        return list;
+    }
+
     /// <summary>True when every objective except the report is complete.</summary>
-    public bool IsReportReady => Objectives.Where(o => o.Kind != ObjectiveKind.DailyReport).All(o => o.IsComplete);
+    public bool IsReportReady => AreObjectivesUnlocked &&
+        BuildObjectives().Where(o => o.Kind != ObjectiveKind.DailyReport).All(o => o.IsComplete);
 
     public bool HasReport => _reports.ContainsKey(_logistics.CurrentShift);
     public DailyReportDto? CurrentReport => _reports.TryGetValue(_logistics.CurrentShift, out var r) ? r : null;
@@ -89,7 +121,7 @@ public sealed class ShiftObjectivesService
         int total = orderThreats.Total + _threats.Total(shift);
         int accepted = orderThreats.Accepted + _threats.Accepted(shift);
 
-        int score = _tickets.Points(shift) + _logistics.PreviewShiftPoints();
+        int score = _tickets.Points(shift) + _logistics.PreviewShiftPoints() + (_mailbox?.Points(shift) ?? 0);
 
         var report = new DailyReportDto(ShiftText(shift), completed, Math.Max(0, total - accepted), score, _adminUsername);
         _reports[shift] = report;

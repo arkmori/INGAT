@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
+using Avalonia.Threading;
 using Ingat.App.Services;
 using Ingat.Application.DTOs;
 using Ingat.Application.Services;
@@ -10,6 +11,8 @@ namespace Ingat.App.ViewModels.Game.Pages;
 public sealed class TicketItemViewModel : ViewModelBase
 {
     private TicketDto _dto;
+    private bool _isWrongPulse;
+    private DispatcherTimer? _wrongPulseTimer;
 
     public TicketItemViewModel(TicketDto dto, Action<TicketItemViewModel, int> answer)
     {
@@ -23,6 +26,7 @@ public sealed class TicketItemViewModel : ViewModelBase
     public string Subject => _dto.Subject;
     public string Message => _dto.Message;
     public IReadOnlyList<ChoiceViewModel> Options { get; }
+    public bool IsWrongPulse => _isWrongPulse;
 
     public bool IsOpen => _dto.IsOpen;
     public bool HasFeedback => !string.IsNullOrEmpty(_dto.LastFeedback);
@@ -34,6 +38,33 @@ public sealed class TicketItemViewModel : ViewModelBase
         !_dto.IsResolved ? $"Open - {_dto.AttemptsLeft} {(_dto.AttemptsLeft == 1 ? "try" : "tries")} left"
         : _dto.IsCorrect ? $"Resolved (+{_dto.Points})"
         : "Closed (0)";
+
+    public void PulseWrong(int optionIndex)
+    {
+        if (optionIndex >= 0 && optionIndex < Options.Count)
+            Options[optionIndex].PulseWrong();
+
+        _wrongPulseTimer?.Stop();
+        IsWrongPulseSet(false);
+        Dispatcher.UIThread.Post(() =>
+        {
+            IsWrongPulseSet(true);
+            _wrongPulseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(380) };
+            _wrongPulseTimer.Tick += (_, _) =>
+            {
+                _wrongPulseTimer?.Stop();
+                IsWrongPulseSet(false);
+            };
+            _wrongPulseTimer.Start();
+        }, DispatcherPriority.Background);
+    }
+
+    private void IsWrongPulseSet(bool value)
+    {
+        if (_isWrongPulse == value) return;
+        _isWrongPulse = value;
+        OnPropertyChanged(nameof(IsWrongPulse));
+    }
 
     public void Update(TicketDto dto)
     {
@@ -167,7 +198,11 @@ public sealed class TicketsPageViewModel : PageViewModelBase, IDisposable
         if (result is null) return;
 
         if (result.IsCorrect) _sfx.PlayCorrect();
-        else _sfx.PlayIncorrect();
+        else
+        {
+            _sfx.PlayIncorrect();
+            item.PulseWrong(optionIndex);
+        }
 
         var updated = _tickets.GetTickets(shift).First(t => t.Id == item.Id);
         item.Update(updated);

@@ -31,9 +31,17 @@ public sealed class MailboxService
     private readonly Func<int> _seedFactory;
     private readonly List<IReadOnlyList<MailDto>> _batches = new();   // index 0 = shift 1
     private readonly HashSet<string> _usedTemplates = new();
+    private readonly Dictionary<string, MailProgress> _progress = new();
     private int _runNumber = -1;
     private int _seed;
     private (int Run, int Shift) _announced = (-1, -1);
+
+    private sealed class MailProgress
+    {
+        public MailAction Action { get; set; }
+        public bool LinkClicked { get; set; }
+        public int Points { get; set; }
+    }
 
     public MailboxService(IMailTemplateSource source, LogisticsRunService run, Func<int>? seedFactory = null)
     {
@@ -54,9 +62,11 @@ public sealed class MailboxService
         return _batches
             .SelectMany(b => b)
             .Where(m => m.Folder == folder)
+            .Where(m => _progress[m.Id].Action != MailAction.Delete)
             .OrderByDescending(m => m.Shift)
             .ThenByDescending(m => m.MinuteOfDay)
             .ThenBy(m => m.Id, StringComparer.Ordinal)
+            .Select(WithProgress)
             .ToList();
     }
 
@@ -64,7 +74,48 @@ public sealed class MailboxService
     public IReadOnlyList<MailDto> GetAll()
     {
         Sync();
-        return _batches.SelectMany(b => b).ToList();
+        return _batches.SelectMany(b => b).Select(WithProgress).ToList();
+    }
+
+    public MailDto? GetMessage(string id)
+    {
+        Sync();
+        var mail = _batches.SelectMany(batch => batch).FirstOrDefault(message => message.Id == id);
+        return mail is null ? null : WithProgress(mail);
+    }
+
+    public int CountForShift(int shift) => GetAll().Count(mail => mail.Shift == shift);
+
+    public int ProcessedCount(int shift) => GetAll().Count(mail => mail.Shift == shift && mail.Action != MailAction.None);
+
+    public int Points(int shift) => GetAll().Where(mail => mail.Shift == shift).Sum(mail => mail.Points);
+
+    public bool Resolve(string id, MailAction action)
+    {
+        if (action == MailAction.None) return false;
+
+        var mail = GetMessage(id);
+        if (mail is null || mail.Action != MailAction.None) return false;
+
+        var state = _progress[id];
+        state.Action = action;
+        state.Points = state.LinkClicked && mail.Category == MailCategory.Phishing
+            ? 0
+            : Score(mail.Category, action);
+        Changed?.Invoke();
+        return true;
+    }
+
+    public bool ClickLink(string id)
+    {
+        var mail = GetMessage(id);
+        if (mail is null || mail.Action != MailAction.None || !HasLink(mail)) return false;
+
+        var state = _progress[id];
+        state.LinkClicked = true;
+        if (mail.Category == MailCategory.Phishing) state.Points = 0;
+        Changed?.Invoke();
+        return true;
     }
 
     private void OnRunChanged()
@@ -86,6 +137,7 @@ public sealed class MailboxService
             _seed = _seedFactory();
             _batches.Clear();
             _usedTemplates.Clear();
+            _progress.Clear();
         }
 
         while (_batches.Count < _run.CurrentShift) _batches.Add(Deliver(_batches.Count + 1));
@@ -112,7 +164,9 @@ public sealed class MailboxService
                 var template = candidates[random.Next(candidates.Count)];
                 unused.Remove(template);
                 _usedTemplates.Add(template.Id);
-                batch.Add(ToMail(template, shift, FirstMinute + random.Next(MinutesInWorkday)));
+                var mail = ToMail(template, shift, FirstMinute + random.Next(MinutesInWorkday));
+                batch.Add(mail);
+                _progress[mail.Id] = new MailProgress();
             }
         }
 
@@ -122,4 +176,22 @@ public sealed class MailboxService
     private static MailDto ToMail(MailTemplate t, int shift, int minute) => new(
         $"{t.Id}@{shift}", t.Category, t.Folder.ToString(), t.SenderName, t.SenderAddress, t.Subject,
         ShiftCalendar.Sent(shift, minute), shift, minute, t.Body, t.Attachment);
+
+    private MailDto WithProgress(MailDto mail)
+    {
+        var state = _progress[mail.Id];
+        return mail with { Action = state.Action, LinkClicked = state.LinkClicked, Points = state.Points };
+    }
+
+    private static int Score(MailCategory category, MailAction action) => action switch
+    {
+        MailAction.MarkRead => 1,
+        MailAction.Report when category == MailCategory.Phishing => 2,
+        MailAction.Delete when category is MailCategory.Phishing or MailCategory.Advertisement => 1,
+        _ => 0
+    };
+
+    private static bool HasLink(MailDto mail) => mail.Body.Any(line =>
+        line.Contains("http://", StringComparison.OrdinalIgnoreCase) ||
+        line.Contains("https://", StringComparison.OrdinalIgnoreCase));
 }

@@ -127,7 +127,7 @@ public sealed class DesktopAppLauncher
 
         var browser = new BrowserViewModel(
             new GameViewModel(_accounts, _logistics, _objectives, _tickets, _threats, _sfx),
-            new EmailViewModel(_note, _mailbox));
+            new EmailViewModel(_note, _mailbox, _objectives));
 
         _windows.Open(BrowserKey, "INGAT", def.IconUri, browser, 1000, 660);
     }

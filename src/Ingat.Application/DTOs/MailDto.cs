@@ -14,4 +14,7 @@ public sealed record MailDto(
     int Shift,
     int MinuteOfDay,
     IReadOnlyList<string> Body,
-    string? Attachment);
+    string? Attachment,
+    MailAction Action = MailAction.None,
+    bool LinkClicked = false,
+    int Points = 0);

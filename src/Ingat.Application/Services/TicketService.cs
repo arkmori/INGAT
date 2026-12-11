@@ -6,7 +6,7 @@ using Ingat.Domain.Entities;
 namespace Ingat.Application.Services;
 
 /// <summary>
-/// Employee tickets. Each shift draws a few tickets from the seed (1 to 3, harder in later shifts); the player answers a
+/// Employee tickets. Each shift draws one to five tickets from the seed; later shifts allow harder questions. The player answers a
 /// multiple-choice question per ticket. A ticket closes on the first correct answer, or after the third wrong one.
 /// </summary>
 public sealed class TicketService
@@ -36,7 +36,7 @@ public sealed class TicketService
 
     public event Action? Changed;
 
-    /// <summary>How many tickets a shift has: 1 for the first two shifts, 2 for the next two, then 3.</summary>
+    /// <summary>Legacy progression target retained for older callers; runs use a random count from one to five.</summary>
     public static int TicketCountForShift(int shift) => Math.Clamp(1 + (Math.Max(shift, 1) - 1) / 2, 1, 3);
 
     /// <summary>The hardest ticket a shift may draw.</summary>
@@ -88,11 +88,12 @@ public sealed class TicketService
     {
         if (_byShift.TryGetValue(shift, out var existing)) return existing;
 
-        int wanted = TicketCountForShift(shift);
+        int wanted = _random.Next(1, 6);
         int maxDifficulty = MaxDifficultyForShift(shift);
+        var allTickets = _seed.Tickets.Where(t => t.Options.Any(o => o.IsCorrect)).ToList();
         var used = _byShift.Values.SelectMany(v => v).Select(s => s.Ticket.Id).ToHashSet();
 
-        var pool = _seed.Tickets.Where(t => t.Options.Any(o => o.IsCorrect) && !used.Contains(t.Id)).ToList();
+        var pool = allTickets.Where(t => !used.Contains(t.Id)).ToList();
         var fitting = pool.Where(t => t.Difficulty <= maxDifficulty).ToList();
 
         // Prefer tickets at the shift's difficulty, fall back to easier ones, then to anything left
@@ -100,6 +101,8 @@ public sealed class TicketService
             .Take(wanted).ToList();
         if (picked.Count < wanted)
             picked.AddRange(pool.Except(picked).OrderBy(_ => _random.Next()).Take(wanted - picked.Count));
+        if (picked.Count < wanted)
+            picked.AddRange(allTickets.Except(picked).OrderBy(_ => _random.Next()).Take(wanted - picked.Count));
 
         var drawn = picked.Select(t => new State(t)).ToList();
         _byShift[shift] = drawn;

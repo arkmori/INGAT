@@ -5,3 +5,5 @@ public enum MailCategory { NonMalicious, Newsletter, Advertisement, Spam, Phishi
 
 /// <summary>The folder the mail filter delivers a mail to. Some junk slips into the Inbox, some phishing is caught.</summary>
 public enum MailFolder { Inbox, Spam }
+
+public enum MailAction { None, MarkRead, Report, Delete }
