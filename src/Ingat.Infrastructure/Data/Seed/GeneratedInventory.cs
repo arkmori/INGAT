@@ -3,7 +3,7 @@ using Ingat.Domain.Enums;
 
 namespace Ingat.Infrastructure.Data.Seed;
 
-// 120 background records; they never change stock totals or order answers
+// 120 routine records for the inventory view and generated order scenarios; excluded from stock totals
 internal static class GeneratedInventory
 {
     public static IReadOnlyList<InventoryEntry> Build(IReadOnlyList<CatalogItem> items, IReadOnlyList<Partner> partners, int shifts)

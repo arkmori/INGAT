@@ -29,16 +29,22 @@ public sealed class LogisticsRunService
     private readonly ILogisticsSeed _seed;
     private readonly InventoryProjection _inventory;
     private readonly Dictionary<string, string> _orderNumberByEntry;
+    private readonly int? _randomSeed;
     private readonly Dictionary<string, Decision> _decisions = new();
     private readonly List<FlagRecord> _flags = new();
     private readonly List<ShiftResultDto> _results = new();
+    private Random _random;
+    private IReadOnlyList<OrderRequest> _ordersForRun;
 
-    public LogisticsRunService(ILogisticsSeed seed)
+    public LogisticsRunService(ILogisticsSeed seed, int? randomSeed = null)
     {
         _seed = seed;
+        _randomSeed = randomSeed;
+        _random = CreateRandom();
         _inventory = new InventoryProjection(seed);
         _orderNumberByEntry = seed.Entries.Concat(seed.PoolEntries).ToDictionary(e => e.Id, e => e.OrderNumber);
         CurrentShift = 1;
+        _ordersForRun = DrawOrdersForRun();
     }
 
     /// <summary>Raised after anything the pages show has changed.</summary>
@@ -74,6 +80,8 @@ public sealed class LogisticsRunService
         CurrentShift = 1;
         Phase = RunPhase.Working;
         RunNumber++;
+        _random = CreateRandom();
+        _ordersForRun = DrawOrdersForRun();
         Changed?.Invoke();
     }
 
@@ -81,7 +89,7 @@ public sealed class LogisticsRunService
 
     /// <summary>Orders visible now (earlier accepted ones and everything received up to this shift), newest shift first.</summary>
     public IReadOnlyList<OrderDto> GetOrders(OrderStatus? status = null) =>
-        _seed.Orders
+        _ordersForRun
             .Select((o, index) => (o, index))
             .Where(x => x.o.ReceivedShift <= CurrentShift)
             .OrderByDescending(x => x.o.ReceivedShift)
@@ -90,14 +98,14 @@ public sealed class LogisticsRunService
             .Where(o => status is null || o.Status == status)
             .ToList();
 
-    public int PendingCount => _seed.Orders.Count(o => IsDecidable(o) && !_decisions.ContainsKey(o.Id));
+    public int PendingCount => _ordersForRun.Count(o => IsDecidable(o) && !_decisions.ContainsKey(o.Id));
 
     public bool CanEndShift => Phase == RunPhase.Working && PendingCount == 0;
 
     /// <summary>Accept or deny a pending order. A decision is final (rule R9).</summary>
     public bool Decide(string orderId, bool accept)
     {
-        var order = _seed.Orders.FirstOrDefault(o => o.Id == orderId);
+        var order = _ordersForRun.FirstOrDefault(o => o.Id == orderId);
         if (Phase != RunPhase.Working || order is null || !IsDecidable(order) || _decisions.ContainsKey(orderId)) return false;
 
         _decisions[orderId] = new Decision(accept, CurrentShift);
@@ -111,10 +119,10 @@ public sealed class LogisticsRunService
     /// </summary>
     public OrderComparisonDto? CompareOrder(string orderId)
     {
-        var order = _seed.Orders.FirstOrDefault(o => o.Id == orderId);
+        var order = _ordersForRun.FirstOrDefault(o => o.Id == orderId);
         if (order is null || order.ReceivedShift > CurrentShift) return null;
 
-        var entry = _seed.Entries.FirstOrDefault(e => e.OrderNumber == order.OrderNumber);
+        var entry = _seed.Entries.Concat(_seed.PoolEntries).FirstOrDefault(e => e.OrderNumber == order.OrderNumber);
         var entryDto = entry is null ? null : _inventory.Find(entry.Id, CurrentShift);
         bool found = entry is not null && entryDto is not null;
 
@@ -212,7 +220,7 @@ public sealed class LogisticsRunService
     private List<ScoredItemDto> ScoreCurrentShift()
     {
         var items = new List<ScoredItemDto>();
-        foreach (var order in _seed.Orders.Where(o => o.ReceivedShift == CurrentShift && o.Truth is not null && _decisions.ContainsKey(o.Id)))
+        foreach (var order in _ordersForRun.Where(o => o.ReceivedShift == CurrentShift && o.Truth is not null && _decisions.ContainsKey(o.Id)))
             items.Add(ScoreOrder(order));
         foreach (var check in _seed.Checks.Where(c => c.VisibleShift == CurrentShift))
             items.Add(ScoreCheck(check));
@@ -225,14 +233,14 @@ public sealed class LogisticsRunService
     /// <summary>How many of this shift's orders have a decision, and how many there are.</summary>
     public (int Done, int Total) OrderProgress()
     {
-        var orders = _seed.Orders.Where(IsDecidable).ToList();
+        var orders = _ordersForRun.Where(IsDecidable).ToList();
         return (orders.Count(o => _decisions.ContainsKey(o.Id)), orders.Count);
     }
 
     /// <summary>Suspicious orders (the hidden truth says deny) received in a shift, and how many of them were accepted.</summary>
     public (int Total, int Accepted) OrderThreats(int shift)
     {
-        var suspicious = _seed.Orders
+        var suspicious = _ordersForRun
             .Where(o => o.ReceivedShift == shift && o.Truth is not null && !o.Truth.ShouldAccept).ToList();
         return (suspicious.Count, suspicious.Count(o => _decisions.TryGetValue(o.Id, out var d) && d.Accepted));
     }
@@ -312,11 +320,39 @@ public sealed class LogisticsRunService
 
     private bool IsDecidable(OrderRequest o) => !o.IsEarlier && o.ReceivedShift == CurrentShift;
 
+    private Random CreateRandom() => _randomSeed is null
+        ? new Random()
+        : new Random(unchecked(_randomSeed.Value + RunNumber));
+
+    private IReadOnlyList<OrderRequest> DrawOrdersForRun()
+    {
+        var selected = _seed.Orders.Where(order => order.IsEarlier).ToList();
+
+        for (int shift = 1; shift <= LastShift; shift++)
+        {
+            var candidates = _seed.Orders
+                .Where(order => !order.IsEarlier && order.ReceivedShift == shift)
+                .OrderBy(_ => _random.Next())
+                .ToList();
+            int wanted = Math.Min(_random.Next(3, 6), candidates.Count);
+            var chosen = new List<OrderRequest>();
+
+            var legitimate = candidates.FirstOrDefault(order => order.Truth?.ShouldAccept == true);
+            var suspicious = candidates.FirstOrDefault(order => order.Truth?.ShouldAccept == false);
+            if (legitimate is not null) chosen.Add(legitimate);
+            if (suspicious is not null && chosen.Count < wanted) chosen.Add(suspicious);
+            chosen.AddRange(candidates.Where(order => !chosen.Contains(order)).Take(wanted - chosen.Count));
+            selected.AddRange(chosen);
+        }
+
+        return selected;
+    }
+
     private bool IsLocked(FlagRecord f) => f.Shift < CurrentShift || Phase != RunPhase.Working;
 
     private bool CanFlag(RecordKind kind, string recordId) =>
         kind == RecordKind.Order
-            ? _seed.Orders.Any(o => o.Id == recordId && IsDecidable(o))
+            ? _ordersForRun.Any(o => o.Id == recordId && IsDecidable(o))
             : _inventory.Find(recordId, CurrentShift) is not null;
 
     private HashSet<FlagReason> FlagReasonsOf(RecordKind kind, string id) =>
@@ -330,7 +366,7 @@ public sealed class LogisticsRunService
 
     // The order numbers of the orders that wait for a decision right now
     private HashSet<string> PendingOrderNumbers() =>
-        _seed.Orders
+        _ordersForRun
             .Where(o => IsDecidable(o) && !_decisions.ContainsKey(o.Id))
             .Select(o => o.OrderNumber)
             .ToHashSet(StringComparer.Ordinal);
@@ -380,11 +416,6 @@ public sealed class LogisticsRunService
                 FromEntry((_, _) => item is null ? "—" : Money.Format(item.UnitValueCentavos))),
             new("Route", $"{order.ShipFrom} → {order.ShipTo}", FromEntry((e, _) => $"{e.Origin} → {e.Destination}")),
             new("Shipment reference", order.ShipmentReference ?? "—", FromEntry((e, _) => e.ShipmentReference ?? "—")),
-            new("Timing", $"Required by shift {order.RequiredByShift}",
-                FromEntry((_, d) => d.ExpectedShiftText == "—"
-                    ? d.StatusText
-                    : $"{d.StatusText}, next step due shift {d.ExpectedShiftText}")),
-            new("Payment terms", order.Terms, "—"),
             new("Attachment", order.Attachment ?? "—", "—"),
         };
 

@@ -1,7 +1,10 @@
 using System.ComponentModel;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using AvaloniaApplication = Avalonia.Application;
 using Ingat.App.Services;
 using Ingat.App.ViewModels.Windows;
 
@@ -60,6 +63,12 @@ public partial class StartupView : UserControl
     }
 
     private void OnSettingsClose(object? sender, RoutedEventArgs e) => SettingsOverlay.IsVisible = false;
+
+    private void OnExitClick(object? sender, RoutedEventArgs e)
+    {
+        if (AvaloniaApplication.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+            desktop.Shutdown();
+    }
 
     private void OnSoundClick(object? sender, RoutedEventArgs e)
     {

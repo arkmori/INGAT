@@ -21,7 +21,7 @@ public sealed class InMemoryLogisticsSeed : ILogisticsSeed
         Partners = BuildPartners();
         Entries = BuildEntries();
         PoolEntries = GeneratedInventory.Build(Items, Partners, Last);
-        Orders = BuildOrders();
+        Orders = BuildOrders().Concat(GeneratedOrders.Build(PoolEntries, Items, Last)).ToList();
         Checks = BuildChecks();
     }
 
