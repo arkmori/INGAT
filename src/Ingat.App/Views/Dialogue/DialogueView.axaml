@@ -36,9 +36,5 @@
 			</StackPanel>
 		</Border>
 
-		<!-- Skip (bottom right) -->
-		<Button Grid.Column="1" Grid.Row="0" Grid.RowSpan="2" Content="Skip" FontSize="16"
-				HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,24,20"
-				Padding="24,9" Command="{Binding SkipCommand}" />
 	</Grid>
 </UserControl>

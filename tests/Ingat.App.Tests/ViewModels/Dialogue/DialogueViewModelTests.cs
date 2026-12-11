@@ -68,33 +68,6 @@ public class DialogueViewModelTests
     }
 
     [Fact]
-    public void Skip_BeforeTheNameIsChosen_UsesPlayer007_AndFinishes()
-    {
-        var (vm, session) = Create();
-        int finished = 0;
-        vm.Finished += () => finished++;
-
-        vm.Skip();
-        vm.Skip();
-
-        Assert.Equal("Player 007", session.Name);
-        Assert.Equal(1, finished);
-    }
-
-    [Fact]
-    public void Skip_AfterTheNameIsChosen_KeepsTheName()
-    {
-        var (vm, session) = Create();
-        GoToNamePrompt(vm);
-        vm.NameInput = "Kel";
-        vm.ConfirmName();
-
-        vm.Skip();
-
-        Assert.Equal("Kel", session.Name);
-    }
-
-    [Fact]
     public void ReadingToTheEnd_Finishes()
     {
         var (vm, _) = Create();
