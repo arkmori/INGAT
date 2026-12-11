@@ -39,8 +39,8 @@ public sealed class TicketService
     /// <summary>Legacy progression target retained for older callers; runs use a random count from one to five.</summary>
     public static int TicketCountForShift(int shift) => Math.Clamp(1 + (Math.Max(shift, 1) - 1) / 2, 1, 3);
 
-    /// <summary>The hardest ticket a shift may draw.</summary>
-    public static int MaxDifficultyForShift(int shift) => Math.Clamp(1 + (Math.Max(shift, 1) - 1) / 2, 1, 3);
+    /// <summary>The highest ticket tier available on a shift.</summary>
+    public static int MaxDifficultyForShift(int shift) => Math.Clamp(shift, 1, 5);
 
     /// <summary>Starts a new run: every shift draws again.</summary>
     public void Reset()

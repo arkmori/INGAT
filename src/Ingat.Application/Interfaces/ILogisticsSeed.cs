@@ -13,6 +13,7 @@ public interface ILogisticsSeed
     IReadOnlyList<Partner> Partners { get; }
     IReadOnlyList<CatalogItem> Items { get; }
     IReadOnlyList<InventoryEntry> Entries { get; }
+    IReadOnlyList<InventoryEntry> PoolEntries => Array.Empty<InventoryEntry>();
     IReadOnlyList<OrderRequest> Orders { get; }
     IReadOnlyList<InventoryCheck> Checks { get; }
 

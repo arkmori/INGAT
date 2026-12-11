@@ -51,7 +51,7 @@ public sealed class InventoryProjection
 
     /// <summary>One line per change of every entry up to the shift (rule R7).</summary>
     public IReadOnlyList<ChangeLineDto> ChangeHistory(int shift) =>
-        _seed.Entries.SelectMany(e => HistoryOf(e, shift)).OrderBy(l => l.Shift).ThenBy(l => l.EntryId, StringComparer.Ordinal).ToList();
+        AllEntries.SelectMany(e => HistoryOf(e, shift)).OrderBy(l => l.Shift).ThenBy(l => l.EntryId, StringComparer.Ordinal).ToList();
 
     /// <summary>On hand, reserved and available per item (section 5). Calculated, never stored.</summary>
     public IReadOnlyList<StockLineDto> StockSummary(int shift)
@@ -99,7 +99,7 @@ public sealed class InventoryProjection
     {
         var stock = StockSummary(shift).ToDictionary(s => s.Sku);
 
-        foreach (var entry in _seed.Entries)
+        foreach (var entry in AllEntries)
         {
             var state = entry.StateAt(shift);
             if (state is null) continue;
@@ -107,6 +107,8 @@ public sealed class InventoryProjection
             yield return Build(entry, state, shift, stock[entry.Sku]);
         }
     }
+
+    private IEnumerable<InventoryEntry> AllEntries => _seed.Entries.Concat(_seed.PoolEntries);
 
     private InventoryEntryDto Build(InventoryEntry entry, EntryShiftState state, int shift, StockLineDto stock)
     {

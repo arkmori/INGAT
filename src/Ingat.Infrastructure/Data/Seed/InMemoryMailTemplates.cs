@@ -12,7 +12,7 @@ namespace Ingat.Infrastructure.Data.Seed;
 /// </summary>
 public sealed class InMemoryMailTemplates : IMailTemplateSource
 {
-    public IReadOnlyList<MailTemplate> Templates { get; } = Build();
+    public IReadOnlyList<MailTemplate> Templates { get; } = Build().Concat(GeneratedMail.Build()).ToList();
 
     private static MailTemplate M(string id, MailCategory category, MailFolder folder, string sender, string address,
         string subject, string? attachment, params string[] body) =>

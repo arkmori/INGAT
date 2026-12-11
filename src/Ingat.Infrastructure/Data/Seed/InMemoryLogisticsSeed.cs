@@ -20,6 +20,7 @@ public sealed class InMemoryLogisticsSeed : ILogisticsSeed
         Items = BuildItems();
         Partners = BuildPartners();
         Entries = BuildEntries();
+        PoolEntries = GeneratedInventory.Build(Items, Partners, Last);
         Orders = BuildOrders();
         Checks = BuildChecks();
     }
@@ -29,6 +30,7 @@ public sealed class InMemoryLogisticsSeed : ILogisticsSeed
     public IReadOnlyList<Partner> Partners { get; }
     public IReadOnlyList<CatalogItem> Items { get; }
     public IReadOnlyList<InventoryEntry> Entries { get; }
+    public IReadOnlyList<InventoryEntry> PoolEntries { get; }
     public IReadOnlyList<OrderRequest> Orders { get; }
     public IReadOnlyList<InventoryCheck> Checks { get; }
 

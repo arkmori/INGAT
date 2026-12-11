@@ -37,7 +37,7 @@ public sealed class LogisticsRunService
     {
         _seed = seed;
         _inventory = new InventoryProjection(seed);
-        _orderNumberByEntry = seed.Entries.ToDictionary(e => e.Id, e => e.OrderNumber);
+        _orderNumberByEntry = seed.Entries.Concat(seed.PoolEntries).ToDictionary(e => e.Id, e => e.OrderNumber);
         CurrentShift = 1;
     }
 
