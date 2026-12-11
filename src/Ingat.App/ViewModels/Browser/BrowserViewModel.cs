@@ -1,6 +1,8 @@
 ﻿using System.Collections.ObjectModel;
 using System.Windows.Input;
 
+using Ingat.App.ViewModels.Game;
+
 namespace Ingat.App.ViewModels.Browser;
 
 /// <summary>The fake browser: a tab strip, back and refresh buttons, an address bar and the active tab's page.</summary>
@@ -8,6 +10,8 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
 {
     public const string SystemKey = "system";
     public const string EmailsKey = "emails";
+    private const string SystemUrl = "https://ingat.system.com";
+    private const string PhishingSystemUrl = "https://ingatt.system.com";
 
     private enum StepKind { Page, TabSwitch }
 
@@ -17,6 +21,8 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
     private readonly List<HistoryStep> _history = new();
     private readonly RelayCommand _backCommand;
     private readonly RelayCommand _refreshCommand;
+    private readonly GameViewModel? _gamePage;
+    private readonly BrowserTabViewModel _systemTab;
     private BrowserTabViewModel? _activeTab;
 
     public BrowserViewModel(ViewModelBase systemPage, ViewModelBase emailPage)
@@ -25,14 +31,21 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
         _backCommand = new RelayCommand(_ => GoBack(), _ => CanGoBack);
         _refreshCommand = new RelayCommand(_ => Refresh(), _ => CanRefresh);
 
-        var system = AddTab(SystemKey, "INGAT", "https://ingat.system.com", systemPage, false);
+        _gamePage = systemPage as GameViewModel;
+        _systemTab = AddTab(SystemKey, "INGAT", SystemUrl, systemPage, false);
         AddTab(EmailsKey, "Emails", "https://ingatmail.com", emailPage, false);
-        Activate(system, recordHistory: false);
+        Activate(_systemTab, recordHistory: false);
+
+        if (_gamePage is not null)
+            _gamePage.LoginPhishingDomainEventChanged += OnLoginPhishingDomainEventChanged;
     }
 
     // Called when the browser window closes: every page stops listening to the run and the mailbox
     public void Dispose()
     {
+        if (_gamePage is not null)
+            _gamePage.LoginPhishingDomainEventChanged -= OnLoginPhishingDomainEventChanged;
+
         foreach (var tab in Tabs) (tab.Content as IDisposable)?.Dispose();
     }
 
@@ -49,6 +62,9 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
 
     public string AddressText => ActiveTab?.Url ?? "";
 
+    public bool IsLoginPhishingDomainEventActive =>
+        ActiveTab?.Key == SystemKey && _gamePage?.IsLoginPhishingEventActive == true;
+
     // Back is locked while the player is on their first view
     public bool CanGoBack => _history.Count > 0;
 
@@ -57,6 +73,11 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
 
     public ICommand BackCommand => _backCommand;
     public ICommand RefreshCommand => _refreshCommand;
+
+    public Task<bool> CompleteLoginPhishingDomainEventAsync() =>
+        IsLoginPhishingDomainEventActive && _gamePage is not null
+            ? _gamePage.CompleteLoginPhishingTutorialAsync()
+            : Task.FromResult(false);
 
     private BrowserTabViewModel AddTab(string key, string title, string url, ViewModelBase content, bool canClose)
     {
@@ -78,6 +99,13 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
             _history.Add(new HistoryStep(StepKind.Page, tab));
 
         UpdateNavigationState();
+    }
+
+    private void OnLoginPhishingDomainEventChanged(bool isActive)
+    {
+        _systemTab.Url = isActive ? PhishingSystemUrl : SystemUrl;
+        OnPropertyChanged(nameof(AddressText));
+        OnPropertyChanged(nameof(IsLoginPhishingDomainEventActive));
     }
 
     // Called when the player clicks a tab

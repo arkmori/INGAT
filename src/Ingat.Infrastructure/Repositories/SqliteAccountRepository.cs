@@ -50,4 +50,20 @@ public sealed class SqliteAccountRepository : IAccountRepository
             return false;
         }
     }
+
+    public async Task<bool> CompleteLoginPhishingTutorialAsync(
+        Guid accountId,
+        CancellationToken cancellationToken = default)
+    {
+        await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+
+        var account = await context.UserAccounts
+            .SingleOrDefaultAsync(candidate => candidate.Id == accountId, cancellationToken);
+
+        if (account is null) return false;
+
+        account.CompleteLoginPhishingTutorial();
+        await context.SaveChangesAsync(cancellationToken);
+        return true;
+    }
 }

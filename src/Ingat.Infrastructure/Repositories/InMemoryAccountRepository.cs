@@ -26,4 +26,17 @@ public sealed class InMemoryAccountRepository : IAccountRepository
             return Task.FromResult(_accounts.TryAdd(account.NormalizedUsername, account));
         }
     }
+
+    public Task<bool> CompleteLoginPhishingTutorialAsync(Guid accountId,
+        CancellationToken cancellationToken = default)
+    {
+        lock (_lock)
+        {
+            var account = _accounts.Values.FirstOrDefault(candidate => candidate.Id == accountId);
+            if (account is null) return Task.FromResult(false);
+
+            account.CompleteLoginPhishingTutorial();
+            return Task.FromResult(true);
+        }
+    }
 }

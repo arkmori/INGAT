@@ -47,6 +47,11 @@ public sealed class IngatDbContext : DbContext
             entity.Property(account => account.CreatedAtUtc)
                 .HasColumnName("created_at_utc")
                 .IsRequired();
+
+            entity.Property(account => account.HasCompletedLoginPhishingTutorial)
+                .HasColumnName("login_phishing_tutorial_completed")
+                .HasDefaultValue(false)
+                .IsRequired();
         });
     }
 }

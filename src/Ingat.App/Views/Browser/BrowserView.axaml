@@ -59,8 +59,10 @@
 				</Button>
 
 				<Border Grid.Column="2" Classes="sunken" Background="White" Padding="8,5">
-					<TextBlock Text="{Binding AddressText}" FontFamily="Consolas, Courier New, monospace"
-							   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+					<TextBox Text="{Binding AddressText, Mode=OneWay}" IsReadOnly="True"
+							 Background="Transparent" BorderThickness="0" Padding="0,3"
+							 FontFamily="Consolas, Courier New, monospace"
+							 KeyDown="AddressBar_OnKeyDown" />
 				</Border>
 			</Grid>
 		</Border>

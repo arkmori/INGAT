@@ -63,5 +63,10 @@ public sealed class AccountService
         return AccountResult.Ok(ToDto(account));
     }
 
-    private static AccountDto ToDto(UserAccount account) => new(account.Id, account.Username);
+    public Task<bool> CompleteLoginPhishingTutorialAsync(Guid accountId,
+        CancellationToken cancellationToken = default) =>
+        _accounts.CompleteLoginPhishingTutorialAsync(accountId, cancellationToken);
+
+    private static AccountDto ToDto(UserAccount account) =>
+        new(account.Id, account.Username, account.HasCompletedLoginPhishingTutorial);
 }

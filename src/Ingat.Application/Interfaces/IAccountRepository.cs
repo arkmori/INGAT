@@ -9,4 +9,6 @@ public interface IAccountRepository
 
     // Returns false when the user name is already taken
     Task<bool> AddAsync(UserAccount account, CancellationToken cancellationToken = default);
+
+    Task<bool> CompleteLoginPhishingTutorialAsync(Guid accountId, CancellationToken cancellationToken = default);
 }

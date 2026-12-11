@@ -20,6 +20,16 @@ public class AccountServiceTests
 
         public Task<bool> AddAsync(UserAccount account, CancellationToken cancellationToken = default) =>
             Task.FromResult(Accounts.TryAdd(account.NormalizedUsername, account));
+
+        public Task<bool> CompleteLoginPhishingTutorialAsync(Guid accountId,
+            CancellationToken cancellationToken = default)
+        {
+            var account = Accounts.Values.FirstOrDefault(candidate => candidate.Id == accountId);
+            if (account is null) return Task.FromResult(false);
+
+            account.CompleteLoginPhishingTutorial();
+            return Task.FromResult(true);
+        }
     }
 
     private static (AccountService Service, FakeAccountRepository Repository) Create()

@@ -17,6 +17,9 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage, IDisposable
     private readonly ISoundEffects _sfx;
     private readonly Stack<ViewModelBase> _back = new();
     private ViewModelBase _currentScreen;
+    private AccountDto? _activeAccount;
+    private AccountDto? _phishingTutorialAccount;
+    private bool _loginPhishingEventActive;
 
     public GameViewModel(AccountService accounts, LogisticsRunService logistics,
         ShiftObjectivesService? objectives = null, TicketService? tickets = null, ThreatLog? threats = null,
@@ -32,6 +35,9 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage, IDisposable
     }
 
     public event Action<PageNavigationKind>? Navigated;
+    public event Action<bool>? LoginPhishingDomainEventChanged;
+
+    public bool IsLoginPhishingEventActive => _loginPhishingEventActive;
 
     public ViewModelBase CurrentScreen
     {
@@ -56,12 +62,39 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage, IDisposable
 
     public void Dispose() => (CurrentScreen as IDisposable)?.Dispose();
 
+    public async Task<bool> CompleteLoginPhishingTutorialAsync()
+    {
+        var tutorialAccount = _phishingTutorialAccount ?? _activeAccount;
+        if (!_loginPhishingEventActive || tutorialAccount is null) return false;
+
+        bool saved;
+        try
+        {
+            saved = await _accounts.CompleteLoginPhishingTutorialAsync(tutorialAccount.Id);
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+
+        if (!saved) return false;
+
+        if (_activeAccount?.Id == tutorialAccount.Id)
+            _activeAccount = _activeAccount with { HasCompletedLoginPhishingTutorial = true };
+
+        _phishingTutorialAccount = null;
+        _loginPhishingEventActive = false;
+        LoginPhishingDomainEventChanged?.Invoke(false);
+        return true;
+    }
+
     private LoginViewModel NewLoginScreen(string username, string infoMessage) =>
         new(_accounts, ShowMain, ShowCreateAccount, username, infoMessage);
 
     // Login is the first view, so showing it clears the history
     private void ShowLogin(string username = "", string infoMessage = "")
     {
+        _activeAccount = null;
         // Leaving the main screen: its pages stop listening to the run
         (CurrentScreen as IDisposable)?.Dispose();
         _back.Clear();
@@ -69,12 +102,22 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage, IDisposable
         Navigated?.Invoke(PageNavigationKind.Reset);
     }
 
+    private void ShowPostRegistrationLogin(AccountDto account)
+    {
+        _phishingTutorialAccount = account;
+        ShowLogin(account.Username, "Account created. Log in to continue.");
+        _loginPhishingEventActive = !account.HasCompletedLoginPhishingTutorial;
+
+        if (_loginPhishingEventActive)
+            LoginPhishingDomainEventChanged?.Invoke(true);
+    }
+
     private void ShowCreateAccount()
     {
         _back.Push(CurrentScreen);
         CurrentScreen = new CreateAccountViewModel(
             _accounts,
-            account => ShowLogin(account.Username, "Account created. Log in to continue."),
+            ShowPostRegistrationLogin,
             () => ShowLogin());
         Navigated?.Invoke(PageNavigationKind.Forward);
     }
@@ -82,6 +125,14 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage, IDisposable
     // Home is the first view after login, so showing the main screen clears the history
     private void ShowMain(AccountDto account)
     {
+        _activeAccount = account;
+        if (!_loginPhishingEventActive && !account.HasCompletedLoginPhishingTutorial)
+        {
+            _phishingTutorialAccount = account;
+            _loginPhishingEventActive = true;
+            LoginPhishingDomainEventChanged?.Invoke(true);
+        }
+
         // Every login starts a new run at the opening state of Shift 1
         _logistics.Reset();
         _objectives.StartRun(account.Username);

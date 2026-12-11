@@ -24,4 +24,8 @@ public sealed class UserAccount
     public string PasswordHash { get; private set; }
 
     public DateTime CreatedAtUtc { get; private set; }
+
+    public bool HasCompletedLoginPhishingTutorial { get; private set; }
+
+    public void CompleteLoginPhishingTutorial() => HasCompletedLoginPhishingTutorial = true;
 }
