@@ -14,7 +14,7 @@ public class BrowserViewModelTests
         var logistics = new LogisticsRunService(new InMemoryLogisticsSeed());
         var mailbox = new MailboxService(new InMemoryMailTemplates(), logistics, () => 1);
         return new(new TextWindowViewModel("System", new[] { "placeholder" }),
-            new EmailViewModel(new NoteService(), mailbox), logistics);
+            new EmailViewModel(new NoteService(), mailbox));
     }
 
     [Fact]
@@ -42,44 +42,14 @@ public class BrowserViewModelTests
     }
 
     [Fact]
-    public void OpeningInventoryTwice_CreatesOnlyOneTab_AndSelectsIt()
-    {
-        var browser = Create();
-
-        browser.OpenInventoryCommand.Execute(null);
-        browser.Tabs[0].SelectCommand.Execute(null);
-        browser.OpenInventoryCommand.Execute(null);
-
-        Assert.Equal(3, browser.Tabs.Count);
-        Assert.Equal("Inventory", browser.ActiveTab!.Title);
-        Assert.Equal("https://ingat.inventory.com", browser.AddressText);
-    }
-
-    [Fact]
-    public void StartupTabs_CannotBeClosed_ButInventoryCan()
+    public void StartupTabs_CannotBeClosed()
     {
         var browser = Create();
 
         browser.Tabs[0].CloseCommand.Execute(null);
         browser.Tabs[1].CloseCommand.Execute(null);
-        Assert.Equal(2, browser.Tabs.Count);
-
-        browser.OpenInventoryCommand.Execute(null);
-        browser.Tabs[2].CloseCommand.Execute(null);
 
         Assert.Equal(2, browser.Tabs.Count);
         Assert.NotNull(browser.ActiveTab);
     }
-
-    [Fact]
-    public void NewTabMenu_ClosesAfterOpeningInventory()
-    {
-        var browser = Create();
-        browser.ToggleNewTabMenuCommand.Execute(null);
-        Assert.True(browser.IsNewTabMenuOpen);
-
-        browser.OpenInventoryCommand.Execute(null);
-
-        Assert.False(browser.IsNewTabMenuOpen);
-    }
-}
+}

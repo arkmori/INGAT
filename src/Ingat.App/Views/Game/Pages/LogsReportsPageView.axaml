@@ -1,8 +1,26 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="Ingat.App.Views.Game.Pages.LogsReportsPageView">
-  <StackPanel Margin="26,22" Spacing="10">
-    <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="Bold" />
-    <TextBlock Text="{Binding Placeholder}" Foreground="#555555" />
-  </StackPanel>
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="26,22" Spacing="12">
+      <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="Bold" />
+
+      <TextBlock IsVisible="{Binding IsLocked}" Text="{Binding LockedText}" Foreground="#555555" TextWrapping="Wrap" />
+
+      <Button IsVisible="{Binding !HasReport}" Classes="default" Content="Generate daily report"
+              Command="{Binding GenerateReportCommand}" HorizontalAlignment="Left" Padding="20,8" FontWeight="Bold" />
+
+      <!-- The report -->
+      <Border IsVisible="{Binding HasReport}" BorderBrush="#808080" BorderThickness="1" Background="#FAFAFA" Padding="18,14">
+        <ItemsControl ItemsSource="{Binding ReportLines}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <TextBlock Text="{Binding}" FontFamily="Consolas, Courier New, monospace" TextWrapping="Wrap"
+                         Margin="0,0,0,4" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
 </UserControl>

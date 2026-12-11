@@ -5,7 +5,7 @@ namespace Ingat.App.ViewModels.Dialogue;
 
 /// <summary>
 /// The opening scene with Mane-san (storyboard: "Hey, you! Janitor!"). Walks through the lines one by one,
-/// asks for the player's name and raises <see cref="Finished"/> when the scene is over.
+/// asks for the player's name and raises <see cref="Finished"/> when the scene is over or skipped.
 /// </summary>
 public sealed class DialogueViewModel : ViewModelBase
 {
@@ -29,6 +29,7 @@ public sealed class DialogueViewModel : ViewModelBase
 
     private readonly PlayerSession _session;
     private int _index;
+    private bool _nameChosen;
     private bool _finished;
     private string _speaker = ManeSan;
     private string _text = "";
@@ -40,10 +41,11 @@ public sealed class DialogueViewModel : ViewModelBase
         _session = session;
         AdvanceCommand = new RelayCommand(Advance);
         ConfirmNameCommand = new RelayCommand(ConfirmName);
+        SkipCommand = new RelayCommand(Skip);
         ShowStep();
     }
 
-    /// <summary>Raised once, when the last line was read.</summary>
+    /// <summary>Raised once, when the last line was read or the scene was skipped.</summary>
     public event Action? Finished;
 
     public string Speaker { get => _speaker; private set => SetProperty(ref _speaker, value); }
@@ -54,12 +56,14 @@ public sealed class DialogueViewModel : ViewModelBase
 
     public ICommand AdvanceCommand { get; }
     public ICommand ConfirmNameCommand { get; }
+    public ICommand SkipCommand { get; }
 
     /// <summary>Starts the scene from the first line.</summary>
     public void Begin()
     {
         _index = 0;
         _finished = false;
+        _nameChosen = false;
         NameInput = "";
         ShowStep();
     }
@@ -85,10 +89,18 @@ public sealed class DialogueViewModel : ViewModelBase
         if (_finished || !IsNameInput) return;
 
         _session.Name = NameInput; // the session turns a blank name into the default one
+        _nameChosen = true;
         _index++;
         ShowStep();
     }
 
+    /// <summary>Skips the rest of the scene. A name that was not chosen yet becomes Player 007.</summary>
+    public void Skip()
+    {
+        if (_finished) return;
+        if (!_nameChosen) _session.Name = PlayerSession.DefaultName;
+        Finish();
+    }
 
     private void ShowStep()
     {

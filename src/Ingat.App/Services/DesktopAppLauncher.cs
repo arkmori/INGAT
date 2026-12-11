@@ -20,6 +20,10 @@ public sealed class DesktopAppLauncher
     private readonly MailboxService _mailbox;
     private readonly AudioSettings _audio;
     private readonly DisplaySettings _display;
+    private readonly ShiftObjectivesService? _objectives;
+    private readonly TicketService? _tickets;
+    private readonly ThreatLog? _threats;
+    private readonly ISoundEffects? _sfx;
 
     public DesktopAppLauncher(
         WindowManagerService windows,
@@ -28,8 +32,16 @@ public sealed class DesktopAppLauncher
         LogisticsRunService logistics,
         MailboxService mailbox,
         AudioSettings? audio = null,
-        DisplaySettings? display = null)
+        DisplaySettings? display = null,
+        ShiftObjectivesService? objectives = null,
+        TicketService? tickets = null,
+        ThreatLog? threats = null,
+        ISoundEffects? sfx = null)
     {
+        _objectives = objectives;
+        _tickets = tickets;
+        _threats = threats;
+        _sfx = sfx;
         _audio = audio ?? new AudioSettings();
         _display = display ?? new DisplaySettings();
         _logistics = logistics;
@@ -114,9 +126,8 @@ public sealed class DesktopAppLauncher
         }
 
         var browser = new BrowserViewModel(
-            new GameViewModel(_accounts, _logistics),
-            new EmailViewModel(_note, _mailbox),
-            _logistics);
+            new GameViewModel(_accounts, _logistics, _objectives, _tickets, _threats, _sfx),
+            new EmailViewModel(_note, _mailbox));
 
         _windows.Open(BrowserKey, "INGAT", def.IconUri, browser, 1000, 660);
     }

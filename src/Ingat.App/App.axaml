@@ -59,6 +59,9 @@
 		<DataTemplate DataType="vmpages:OrdersPageViewModel">
 			<pages:OrdersPageView />
 		</DataTemplate>
+		<DataTemplate DataType="vmpages:InventoryPageViewModel">
+			<pages:InventoryPageView />
+		</DataTemplate>
 		<DataTemplate DataType="vmpages:LogsReportsPageViewModel">
 			<pages:LogsReportsPageView />
 		</DataTemplate>

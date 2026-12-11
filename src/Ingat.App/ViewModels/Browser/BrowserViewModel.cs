@@ -1,6 +1,5 @@
 ﻿using System.Collections.ObjectModel;
 using System.Windows.Input;
-using Ingat.Application.Services;
 
 namespace Ingat.App.ViewModels.Browser;
 
@@ -9,26 +8,20 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
 {
     public const string SystemKey = "system";
     public const string EmailsKey = "emails";
-    public const string InventoryKey = "inventory";
 
     private enum StepKind { Page, TabSwitch }
 
     // Page: the tab moved to a new screen. TabSwitch: the player left this tab for another one.
     private sealed record HistoryStep(StepKind Kind, BrowserTabViewModel Tab);
 
-    private readonly LogisticsRunService _logistics;
     private readonly List<HistoryStep> _history = new();
     private readonly RelayCommand _backCommand;
     private readonly RelayCommand _refreshCommand;
     private BrowserTabViewModel? _activeTab;
-    private bool _isNewTabMenuOpen;
 
-    public BrowserViewModel(ViewModelBase systemPage, ViewModelBase emailPage, LogisticsRunService logistics)
+    public BrowserViewModel(ViewModelBase systemPage, ViewModelBase emailPage)
     {
-        _logistics = logistics;
         Tabs = new ObservableCollection<BrowserTabViewModel>();
-        ToggleNewTabMenuCommand = new RelayCommand(() => IsNewTabMenuOpen = !IsNewTabMenuOpen);
-        OpenInventoryCommand = new RelayCommand(OpenInventory);
         _backCommand = new RelayCommand(_ => GoBack(), _ => CanGoBack);
         _refreshCommand = new RelayCommand(_ => Refresh(), _ => CanRefresh);
 
@@ -56,16 +49,12 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
 
     public string AddressText => ActiveTab?.Url ?? "";
 
-    public bool IsNewTabMenuOpen { get => _isNewTabMenuOpen; set => SetProperty(ref _isNewTabMenuOpen, value); }
-
     // Back is locked while the player is on their first view
     public bool CanGoBack => _history.Count > 0;
 
     // Refresh is locked on tabs that have nothing to reset
     public bool CanRefresh => ActiveTab?.Content is IRefreshable;
 
-    public ICommand ToggleNewTabMenuCommand { get; }
-    public ICommand OpenInventoryCommand { get; }
     public ICommand BackCommand => _backCommand;
     public ICommand RefreshCommand => _refreshCommand;
 
@@ -102,15 +91,12 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
 
         foreach (var t in Tabs) t.IsActive = ReferenceEquals(t, tab);
         ActiveTab = tab;
-        IsNewTabMenuOpen = false;
         UpdateNavigationState();
     }
 
     // Sends the player back to the last place they were: a previous screen or a previous tab
     private void GoBack()
     {
-        IsNewTabMenuOpen = false;
-
         while (_history.Count > 0)
         {
             var step = _history[^1];
@@ -144,7 +130,6 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
     // Resets the current screen of the active tab. The player stays logged in.
     private void Refresh()
     {
-        IsNewTabMenuOpen = false;
         (ActiveTab?.Content as IRefreshable)?.Refresh();
         UpdateNavigationState();
     }
@@ -181,16 +166,6 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
         }
 
         return null;
-    }
-
-    // Opens the inventory tab, or focuses it if it is already open
-    private void OpenInventory()
-    {
-        var existing = Tabs.FirstOrDefault(t => t.Key == InventoryKey);
-        if (existing is null)
-            existing = AddTab(InventoryKey, "Inventory", "https://ingat.inventory.com", new InventoryViewModel(_logistics), true);
-
-        SelectTab(existing);
     }
 
     private void UpdateNavigationState()

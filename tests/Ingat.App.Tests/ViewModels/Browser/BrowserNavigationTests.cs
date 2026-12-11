@@ -20,7 +20,7 @@ public class BrowserNavigationTests
         var logistics = new LogisticsRunService(new InMemoryLogisticsSeed());
         var game = new GameViewModel(accounts, logistics);
         var email = new EmailViewModel(new NoteService(), new MailboxService(new InMemoryMailTemplates(), logistics, () => 1));
-        return new Setup(new BrowserViewModel(game, email, logistics), game, email);
+        return new Setup(new BrowserViewModel(game, email), game, email);
     }
 
     // Creates an account through the screens and logs in
@@ -155,20 +155,6 @@ public class BrowserNavigationTests
     }
 
     [Fact]
-    public void ClosingATab_ReturnsToThePreviousTab_AndDropsItsHistory()
-    {
-        var s = Create();
-        s.Browser.OpenInventoryCommand.Execute(null);
-        Assert.Equal("Inventory", s.Browser.ActiveTab!.Title);
-
-        s.Browser.Tabs[2].CloseCommand.Execute(null);
-
-        Assert.Equal(2, s.Browser.Tabs.Count);
-        Assert.Equal("INGAT", s.Browser.ActiveTab!.Title);
-        Assert.False(s.Browser.BackCommand.CanExecute(null));
-    }
-
-    [Fact]
     public async Task Refresh_OnTheLoginScreen_ClearsTheFormAndMessages()
     {
         var s = Create();
@@ -235,7 +221,7 @@ public class BrowserNavigationTests
         var s = Create();
         Assert.True(s.Browser.RefreshCommand.CanExecute(null));
 
-        s.Browser.OpenInventoryCommand.Execute(null);
+        s.Browser.Tabs[1].SelectCommand.Execute(null);
         Assert.True(s.Browser.RefreshCommand.CanExecute(null));
 
         s.Browser.Tabs[0].SelectCommand.Execute(null);

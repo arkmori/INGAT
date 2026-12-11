@@ -1,4 +1,5 @@
 ﻿using System.Windows.Input;
+using Ingat.App.Services;
 using Ingat.App.ViewModels.Browser;
 using Ingat.App.ViewModels.Game.Pages;
 using Ingat.Application.DTOs;
@@ -11,22 +12,31 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
 {
     private readonly LogisticsRunService _logistics;
     private readonly OrdersPageViewModel _orders;
+    private readonly IReadOnlyList<IDisposable> _disposablePages;
     private readonly Stack<NavItemViewModel> _back = new();
     private NavItemViewModel _currentItem;
     private PageViewModelBase _currentPage;
 
-    public MainShellViewModel(AccountDto account, LogisticsRunService logistics, Action onLogout)
+    public MainShellViewModel(AccountDto account, LogisticsRunService logistics, ShiftObjectivesService objectives,
+        TicketService tickets, ThreatLog threats, ISoundEffects sfx, Action onLogout)
     {
         Account = account;
         _logistics = logistics;
         _orders = new OrdersPageViewModel(logistics);
 
+        var home = new HomePageViewModel(objectives);
+        var ticketsPage = new TicketsPageViewModel(logistics, tickets, threats, sfx);
+        var inventory = new InventoryPageViewModel(logistics);
+        var reports = new LogsReportsPageViewModel(objectives, sfx);
+        _disposablePages = new IDisposable[] { home, ticketsPage, inventory, reports };
+
         NavItems = new[]
         {
-            new NavItemViewModel(new HomePageViewModel(), "start.png", Select),
-            new NavItemViewModel(new TicketsPageViewModel(), "readme.png", Select),
+            new NavItemViewModel(home, "start.png", Select),
+            new NavItemViewModel(ticketsPage, "readme.png", Select),
             new NavItemViewModel(_orders, "programs.png", Select),
-            new NavItemViewModel(new LogsReportsPageViewModel(), "history.png", Select),
+            new NavItemViewModel(inventory, "manual.png", Select),
+            new NavItemViewModel(reports, "history.png", Select),
         };
 
         LogoutCommand = new RelayCommand(onLogout);
@@ -56,6 +66,7 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
     {
         _logistics.Changed -= OnLogisticsChanged;
         _orders.Dispose();
+        foreach (var page in _disposablePages) page.Dispose();
     }
 
     private void OnLogisticsChanged() => OnPropertyChanged(nameof(StatusText));

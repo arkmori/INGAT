@@ -1,8 +1,33 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="Ingat.App.Views.Game.Pages.HomePageView">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.done">
+      <Setter Property="Foreground" Value="#006000" />
+    </Style>
+  </UserControl.Styles>
+
   <StackPanel Margin="26,22" Spacing="10">
     <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="Bold" />
-    <TextBlock Text="{Binding Placeholder}" Foreground="#555555" />
+    <TextBlock Text="{Binding ShiftHeading}" Foreground="#555555" />
+
+    <TextBlock Text="Objectives" FontSize="18" FontWeight="Bold" Margin="0,10,0,0" />
+    <ItemsControl ItemsSource="{Binding Objectives}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,8">
+            <!-- Check box that gets a tick when the objective is complete -->
+            <Border Grid.Column="0" Width="22" Height="22" Margin="0,0,10,0" Background="White"
+                    BorderBrush="#808080" BorderThickness="1" VerticalAlignment="Center">
+              <Path IsVisible="{Binding IsComplete}" Data="M4,11 L9,16 L18,5" Stroke="#006000" StrokeThickness="3" />
+            </Border>
+            <TextBlock Grid.Column="1" Text="{Binding Title}" Classes.done="{Binding IsComplete}"
+                       VerticalAlignment="Center" />
+            <TextBlock Grid.Column="2" Text="{Binding CounterText}" Classes.done="{Binding IsComplete}"
+                       FontFamily="Consolas, Courier New, monospace" VerticalAlignment="Center" />
+          </Grid>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
   </StackPanel>
 </UserControl>

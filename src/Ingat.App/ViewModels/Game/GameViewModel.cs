@@ -1,6 +1,8 @@
-﻿using Ingat.App.ViewModels.Browser;
+﻿using Ingat.App.Services;
+using Ingat.App.ViewModels.Browser;
 using Ingat.Application.DTOs;
 using Ingat.Application.Services;
+using Ingat.Infrastructure.Data.Seed;
 
 namespace Ingat.App.ViewModels.Game;
 
@@ -9,13 +11,23 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage, IDisposable
 {
     private readonly AccountService _accounts;
     private readonly LogisticsRunService _logistics;
+    private readonly ShiftObjectivesService _objectives;
+    private readonly TicketService _tickets;
+    private readonly ThreatLog _threats;
+    private readonly ISoundEffects _sfx;
     private readonly Stack<ViewModelBase> _back = new();
     private ViewModelBase _currentScreen;
 
-    public GameViewModel(AccountService accounts, LogisticsRunService logistics)
+    public GameViewModel(AccountService accounts, LogisticsRunService logistics,
+        ShiftObjectivesService? objectives = null, TicketService? tickets = null, ThreatLog? threats = null,
+        ISoundEffects? sfx = null)
     {
         _accounts = accounts;
         _logistics = logistics;
+        _tickets = tickets ?? new TicketService(new InMemoryTicketSeed());
+        _threats = threats ?? new ThreatLog();
+        _objectives = objectives ?? new ShiftObjectivesService(logistics, _tickets, _threats);
+        _sfx = sfx ?? new NullSoundEffects();
         _currentScreen = NewLoginScreen("", "");
     }
 
@@ -72,7 +84,8 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage, IDisposable
     {
         // Every login starts a new run at the opening state of Shift 1
         _logistics.Reset();
-        var shell = new MainShellViewModel(account, _logistics, () => ShowLogin());
+        _objectives.StartRun(account.Username);
+        var shell = new MainShellViewModel(account, _logistics, _objectives, _tickets, _threats, _sfx, () => ShowLogin());
         shell.Navigated += kind => Navigated?.Invoke(kind);
 
         _back.Clear();

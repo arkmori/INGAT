@@ -54,6 +54,12 @@ public partial class App : global::Avalonia.Application
         services.AddSingleton<ILogisticsSeed, InMemoryLogisticsSeed>();
         services.AddSingleton<LogisticsRunService>();
 
+        // Employee tickets, threat events, objectives and the daily report (the ticket seed is member one's data)
+        services.AddSingleton<ITicketSeed, InMemoryTicketSeed>();
+        services.AddSingleton<TicketService>();
+        services.AddSingleton<ThreatLog>();
+        services.AddSingleton<ShiftObjectivesService>();
+
         // Mail: a random batch arrives every shift.
         services.AddSingleton<IMailTemplateSource, InMemoryMailTemplates>();
         services.AddSingleton(sp => new MailboxService(
@@ -65,6 +71,7 @@ public partial class App : global::Avalonia.Application
         services.AddSingleton<AudioSettings>();
         services.AddSingleton<DisplaySettings>();
         services.AddSingleton<MusicPlayer>();
+        services.AddSingleton<ISoundEffects, SoundEffectPlayer>();
 
         services.AddSingleton<WindowManagerService>();
         services.AddSingleton<NoteService>();

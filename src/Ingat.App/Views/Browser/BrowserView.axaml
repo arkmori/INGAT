@@ -30,23 +30,6 @@
 					</ItemsControl.ItemTemplate>
 				</ItemsControl>
 
-				<!-- New tab button sits right after the last tab -->
-				<Button Name="PlusButton" Classes="newtab" Command="{Binding ToggleNewTabMenuCommand}">
-					<Path Data="M0,5 L10,5 M5,0 L5,10" Stroke="Black" StrokeThickness="2" />
-				</Button>
-
-				<!-- New tab menu: only Inventory is available -->
-				<Popup IsOpen="{Binding IsNewTabMenuOpen, Mode=TwoWay}"
-					   PlacementTarget="{Binding #PlusButton}"
-					   Placement="BottomEdgeAlignedLeft"
-					   IsLightDismissEnabled="True">
-					<Border Classes="raised" Padding="3" MinWidth="150">
-						<Button Classes="plain menuitem" Command="{Binding OpenInventoryCommand}">
-							<TextBlock Text="Inventory" />
-						</Button>
-					</Border>
-				</Popup>
-
 			</StackPanel>
 		</Border>
 

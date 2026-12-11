@@ -65,6 +65,16 @@ Ingat.App             InventoryViewModel/View (Inventory tab), OrdersPageViewMod
 ## Mail (Email tab)
 Every shift a random batch of 5 to 9 mails arrives: harmless work mail, newsletters, advertisements, spam and phishing attempts (`MailboxService`, pool in `InMemoryMailTemplates`). The draw is random per run but fixed by the run's seed, so tests can replay it. Nothing repeats within a run, mails of later shifts are hidden until their shift starts, and the player never sees the category. All senders, links and attachments are fictional (`.example` domains, display text only). The filter puts most junk in Spam, but some slips into the Inbox and some phishing is caught.
 
+## Shift objectives, tickets and the daily report
+```
+Ingat.Domain          EmployeeTicket, TicketOption
+Ingat.Application     ActionScoring (+2 first try, +1 second try, 0 after, +1 max when correct but unhealthy),
+                      TicketService (1 to 3 tickets per shift, 3 tries each), ThreatLog, ShiftObjectivesService (objective list + daily report)
+Ingat.Infrastructure  InMemoryTicketSeed - PLACEHOLDER, member one replaces it with the real 100+ tickets
+Ingat.App             Home (objectives with ticks), Tickets (+ tutorial fake-update prompt), Inventory (moved from the browser), Logs and Reports (daily report), sfx_correct.wav / sfx_incorrect.wav
+```
+Shift 1 is the tutorial and is shown as shift 0 in the report; later shifts are numbered 1, 2, ...
+
 ## Phase status
 - [x] Phase 1: retro desktop shell + layered solution structure
 - [ ] Phase 2: Domain entities, IngatDbContext, ScenarioSeedAndTriggerService (idempotent seed + validation)

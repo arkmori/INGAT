@@ -1,6 +1,49 @@
-﻿namespace Ingat.App.ViewModels.Game.Pages;
+using System.Windows.Input;
+using Ingat.App.Services;
+using Ingat.Application.Services;
 
-public sealed class LogsReportsPageViewModel : PageViewModelBase
+namespace Ingat.App.ViewModels.Game.Pages;
+
+/// <summary>Logs and Reports: generates the shift's daily report once the other objectives are done.</summary>
+public sealed class LogsReportsPageViewModel : PageViewModelBase, IDisposable
 {
-    public LogsReportsPageViewModel() : base("Logs and Reports") { }
+    private readonly ShiftObjectivesService _objectives;
+    private readonly ISoundEffects _sfx;
+
+    public LogsReportsPageViewModel(ShiftObjectivesService objectives, ISoundEffects? sfx = null)
+        : base("Logs and Reports")
+    {
+        _objectives = objectives;
+        _sfx = sfx ?? new NullSoundEffects();
+        GenerateReportCommand = new RelayCommand(_ => Generate(), _ => CanGenerate);
+        _objectives.Changed += OnChanged;
+    }
+
+    public ICommand GenerateReportCommand { get; }
+
+    public bool HasReport => _objectives.HasReport;
+    public bool CanGenerate => _objectives.IsReportReady && !_objectives.HasReport;
+    public bool IsLocked => !_objectives.IsReportReady && !_objectives.HasReport;
+
+    public string LockedText => "Finish the other objectives on the Home page to unlock the daily report.";
+
+    public IReadOnlyList<string> ReportLines => _objectives.CurrentReport?.ToLines() ?? Array.Empty<string>();
+
+    public override void Refresh() => OnChanged();
+
+    public void Dispose() => _objectives.Changed -= OnChanged;
+
+    private void Generate()
+    {
+        if (_objectives.GenerateReport() is not null) _sfx.PlayCorrect();
+    }
+
+    private void OnChanged()
+    {
+        OnPropertyChanged(nameof(HasReport));
+        OnPropertyChanged(nameof(CanGenerate));
+        OnPropertyChanged(nameof(IsLocked));
+        OnPropertyChanged(nameof(ReportLines));
+        (GenerateReportCommand as RelayCommand)?.RaiseCanExecuteChanged();
+    }
 }

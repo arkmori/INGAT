@@ -1,8 +1,87 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="Ingat.App.Views.Game.Pages.TicketsPageView">
-  <StackPanel Margin="26,22" Spacing="10">
-    <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="Bold" />
-    <TextBlock Text="{Binding Placeholder}" Foreground="#555555" />
-  </StackPanel>
+  <UserControl.Styles>
+    <Style Selector="TextBlock.good">
+      <Setter Property="Foreground" Value="#006000" />
+    </Style>
+    <Style Selector="TextBlock.bad">
+      <Setter Property="Foreground" Value="#B00000" />
+    </Style>
+  </UserControl.Styles>
+
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="26,22,26,22" Spacing="12">
+      <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="Bold" />
+      <TextBlock Text="{Binding SummaryText}" Foreground="#555555" />
+
+      <!-- Manager comment after the update prompt -->
+      <Border IsVisible="{Binding HasManagerMessage}" Background="#FFFFC0" BorderBrush="#000000"
+              BorderThickness="1" Padding="12,8">
+        <TextBlock Text="{Binding ManagerMessage}" TextWrapping="Wrap" Foreground="Black" />
+      </Border>
+
+      <!-- Fake update prompt (tutorial) -->
+      <Border IsVisible="{Binding IsUpdatePromptVisible}" Classes="raised" Padding="16">
+        <StackPanel Spacing="10">
+          <TextBlock Text="Software update available" FontWeight="Bold" FontSize="16" />
+          <TextBlock TextWrapping="Wrap"
+                     Text="A newer version of the ticket system is ready. Update now to keep this workstation protected." />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Update now" Padding="18,6" Command="{Binding OpenDownloadSiteCommand}" />
+            <Button Content="Close" Padding="18,6" Command="{Binding CloseUpdatePromptCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- Fake download site -->
+      <Border IsVisible="{Binding IsDownloadSiteVisible}" Classes="raised" Padding="16">
+        <StackPanel Spacing="10">
+          <TextBlock Text="free-ticket-updates.example" FontFamily="Consolas, Courier New, monospace" Foreground="#555555" />
+          <TextBlock Text="Get the latest version" FontWeight="Bold" FontSize="16" />
+          <ItemsControl ItemsSource="{Binding DownloadButtons}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Button Content="{Binding Text}" Command="{Binding Command}" Padding="18,6" Margin="0,0,0,6"
+                        HorizontalAlignment="Left" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <!-- Tickets -->
+      <ItemsControl IsVisible="{Binding AreTicketsVisible}" ItemsSource="{Binding Items}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Border BorderBrush="#808080" BorderThickness="1" Background="White" Padding="14,10" Margin="0,0,0,10">
+              <StackPanel Spacing="6">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Text="{Binding Subject}" FontSize="17" FontWeight="Bold" TextWrapping="Wrap" />
+                  <TextBlock Grid.Column="1" Text="{Binding StatusText}" FontWeight="Bold"
+                             Classes.good="{Binding IsCorrect}" />
+                </Grid>
+                <TextBlock Text="{Binding Employee}" Foreground="#555555" />
+                <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Foreground="#333333" />
+
+                <ItemsControl IsVisible="{Binding IsOpen}" ItemsSource="{Binding Options}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Button Command="{Binding Command}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                              Padding="12,6" Margin="0,0,0,6">
+                        <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock IsVisible="{Binding HasFeedback}" Text="{Binding Feedback}" TextWrapping="Wrap"
+                           FontWeight="Bold" Classes.good="{Binding IsCorrect}" Classes.bad="{Binding IsWrong}" />
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </ScrollViewer>
 </UserControl>

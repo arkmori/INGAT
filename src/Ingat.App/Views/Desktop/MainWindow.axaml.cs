@@ -184,7 +184,7 @@ public partial class MainWindow : Window
         _poweringOff = false;
     }
 
-    // The dialogue is over (read to the end): the dark layer goes away, the desktop becomes usable
+    // The dialogue is over (read to the end or skipped): the dark layer goes away, the desktop becomes usable
     // and the music starts
     private void OnDialogueFinished()
     {

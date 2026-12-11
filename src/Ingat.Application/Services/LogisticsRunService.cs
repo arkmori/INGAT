@@ -199,17 +199,42 @@ public sealed class LogisticsRunService
     {
         if (!CanEndShift) return null;
 
-        var items = new List<ScoredItemDto>();
-        foreach (var order in _seed.Orders.Where(o => o.ReceivedShift == CurrentShift && o.Truth is not null))
-            items.Add(ScoreOrder(order));
-        foreach (var check in _seed.Checks.Where(c => c.VisibleShift == CurrentShift))
-            items.Add(ScoreCheck(check));
+        var items = ScoreCurrentShift();
 
         var result = new ShiftResultDto(CurrentShift, items, CurrentShift == LastShift);
         _results.Add(result);
         Phase = RunPhase.ReviewingResults;
         Changed?.Invoke();
         return result;
+    }
+
+    // The scored items of the current shift, without closing it
+    private List<ScoredItemDto> ScoreCurrentShift()
+    {
+        var items = new List<ScoredItemDto>();
+        foreach (var order in _seed.Orders.Where(o => o.ReceivedShift == CurrentShift && o.Truth is not null && _decisions.ContainsKey(o.Id)))
+            items.Add(ScoreOrder(order));
+        foreach (var check in _seed.Checks.Where(c => c.VisibleShift == CurrentShift))
+            items.Add(ScoreCheck(check));
+        return items;
+    }
+
+    /// <summary>Points the current shift has earned so far (orders and inventory checks). Used by the daily report.</summary>
+    public int PreviewShiftPoints() => ScoreCurrentShift().Sum(i => i.Points);
+
+    /// <summary>How many of this shift's orders have a decision, and how many there are.</summary>
+    public (int Done, int Total) OrderProgress()
+    {
+        var orders = _seed.Orders.Where(IsDecidable).ToList();
+        return (orders.Count(o => _decisions.ContainsKey(o.Id)), orders.Count);
+    }
+
+    /// <summary>Suspicious orders (the hidden truth says deny) received in a shift, and how many of them were accepted.</summary>
+    public (int Total, int Accepted) OrderThreats(int shift)
+    {
+        var suspicious = _seed.Orders
+            .Where(o => o.ReceivedShift == shift && o.Truth is not null && !o.Truth.ShouldAccept).ToList();
+        return (suspicious.Count, suspicious.Count(o => _decisions.TryGetValue(o.Id, out var d) && d.Accepted));
     }
 
     public ShiftResultDto? LastResult => _results.Count == 0 ? null : _results[^1];
