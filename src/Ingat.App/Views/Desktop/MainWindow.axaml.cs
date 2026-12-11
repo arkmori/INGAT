@@ -19,6 +19,10 @@ public partial class MainWindow : Window
     // Total length of the black fade between the opening picture and the desktop (fade out + fade in)
     private const double FadeSeconds = 2.5;
 
+    // Title screen fade-ins
+    private const double TitleFadeInSeconds = 1;
+    private const double TitleMusicFadeInSeconds = 5;
+
     // Played one after another, forever, once the dialogue is over
     private static readonly string[] MusicFiles =
     {
@@ -46,6 +50,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        FadeCover.Opacity = 1; // start black so the title screen can fade in
+        SizeChanged += (_, e) => UpdateUiScale(e.NewSize);
 
         // View plumbing only: the timer just tells the ViewModel "a second passed".
         _clock.Tick += (_, _) => (DataContext as MainWindowViewModel)?.Tick();
@@ -73,14 +79,68 @@ public partial class MainWindow : Window
     {
         _display = display;
         display.IsFullScreen = WindowState == WindowState.FullScreen;
-        display.PropertyChanged += (_, _) => WindowState = display.IsFullScreen ? WindowState.FullScreen : WindowState.Normal;
+        display.PropertyChanged += (_, _) =>
+        {
+            if (display.IsFullScreen) WindowState = WindowState.FullScreen;
+            else ShowWindowed();
+        };
         StartupScreen.ConfigureSettings(audio, display);
         _dialogue = dialogue;
         _music = music;
         DialogueScreen.DataContext = dialogue;
         dialogue.Finished += OnDialogueFinished;
         Closed += (_, _) => music.Dispose();
-        Opened += (_, _) => music.PlayPlaylist(AudioPaths(TitleMusicFiles)); // title screen music
+        // Title screen: the picture fades in from black over 1 s and its music fades in over 5 s
+        Opened += (_, _) =>
+        {
+            music.PlayPlaylist(AudioPaths(TitleMusicFiles), TitleMusicFadeInSeconds);
+            _ = FadeAsync(1, 0, TimeSpan.FromSeconds(TitleFadeInSeconds));
+        };
+    }
+
+    // The desktop is designed for about 1280x760. Bigger windows scale everything up (never below normal size),
+    // so windowed and full screen look the same and nothing needs its own size rules.
+    private const double DesignWidth = 1280, DesignHeight = 760;
+    private const double MinUiScale = 1.0, MaxUiScale = 1.5;
+
+    private void UpdateUiScale(Size size)
+    {
+        if (size.Width <= 0 || size.Height <= 0) return;
+        double scale = Math.Clamp(Math.Min(size.Width / DesignWidth, size.Height / DesignHeight), MinUiScale, MaxUiScale);
+        DesktopScaler.LayoutTransform = new ScaleTransform(scale, scale);
+    }
+
+    // Leaving full screen: a big window (90% of the screen's usable area), centred
+    private void ShowWindowed()
+    {
+        double width = 1440, height = 900;
+        PixelPoint? position = null;
+
+        var screen = Screens.ScreenFromWindow(this) ?? Screens.Primary;
+        if (screen is not null)
+        {
+            double scale = screen.Scaling <= 0 ? 1 : screen.Scaling;
+            var area = screen.WorkingArea;
+            width = area.Width / scale * 0.9;
+            height = area.Height / scale * 0.9;
+            position = new PixelPoint(
+                area.X + (int)((area.Width - width * scale) / 2),
+                area.Y + (int)((area.Height - height * scale) / 2));
+        }
+
+        width = Math.Max(MinWidth, width);
+        height = Math.Max(MinHeight, height);
+
+        void Apply()
+        {
+            Width = width;
+            Height = height;
+            if (position is { } p) Position = p;
+        }
+
+        Apply();
+        WindowState = WindowState.Normal;
+        Dispatcher.UIThread.Post(Apply); // the system restores its old bounds first; set the size again afterwards
     }
 
     // F11 switches between full screen and a normal window
@@ -101,8 +161,28 @@ public partial class MainWindow : Window
             _display.IsFullScreen = WindowState == WindowState.FullScreen;
     }
 
-    // Start menu -> Power off
-    private void OnPowerOff(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => Close();
+    // Start menu -> Power off: back to the title screen
+    private void OnPowerOff(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => _ = PowerOffAsync();
+
+    private bool _poweringOff;
+
+    private async Task PowerOffAsync()
+    {
+        if (_poweringOff) return; // ignore extra clicks while the fade plays
+        _poweringOff = true;
+        var half = TimeSpan.FromSeconds(FadeSeconds / 2);
+
+        _music?.Stop();
+        await FadeAsync(0, 1, half);               // desktop fades to black
+        (DataContext as MainWindowViewModel)?.ShutDown();
+        DialogueScreen.IsVisible = false;
+        DesktopRoot.IsVisible = false;
+        StartupScreen.Reset();
+        StartupScreen.IsVisible = true;
+        _music?.PlayPlaylist(AudioPaths(TitleMusicFiles), TitleMusicFadeInSeconds);
+        await FadeAsync(1, 0, TimeSpan.FromSeconds(TitleFadeInSeconds)); // title screen fades in
+        _poweringOff = false;
+    }
 
     // The dialogue is over (read to the end or skipped): the dark layer goes away, the desktop becomes usable
     // and the music starts

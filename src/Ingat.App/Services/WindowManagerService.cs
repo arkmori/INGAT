@@ -12,6 +12,7 @@ public sealed class WindowManagerService
 {
     private int _zCounter;
     private int _openedCount;
+    private double _desktopWidth, _desktopHeight;
 
     public ObservableCollection<DesktopWindowViewModel> Windows { get; } = new();
 
@@ -34,9 +35,18 @@ public sealed class WindowManagerService
             X = 260 + slot * 28,
             Y = 30 + slot * 28
         };
+        window.FitTo(_desktopWidth, _desktopHeight);
         Windows.Add(window);
         Activate(window);
         return window;
+    }
+
+    /// <summary>The desktop area changed size (window resized, full screen switched): fit every window inside it.</summary>
+    public void FitToDesktop(double width, double height)
+    {
+        _desktopWidth = width;
+        _desktopHeight = height;
+        foreach (var window in Windows) window.FitTo(width, height);
     }
 
     public void Activate(DesktopWindowViewModel window)

@@ -33,6 +33,13 @@ public partial class StartupView : UserControl
         RefreshSoundLabel();
     }
 
+    /// <summary>Back to the first state (used by Power off): CLOCK IN works again and the settings panel is closed.</summary>
+    public void Reset()
+    {
+        _clicked = false;
+        SettingsOverlay.IsVisible = false;
+    }
+
     private void OnAudioChanged(object? sender, PropertyChangedEventArgs e) => RefreshSoundLabel();
 
     private void RefreshSoundLabel() =>

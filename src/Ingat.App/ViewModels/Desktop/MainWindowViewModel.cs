@@ -62,6 +62,13 @@ public sealed class MainWindowViewModel : ViewModelBase
     public ICommand DismissNoteCommand { get; }
     public ICommand EscapeCommand { get; }
 
+    /// <summary>Power off: closes the Start menu and every open window.</summary>
+    public void ShutDown()
+    {
+        IsProgramsMenuOpen = false;
+        foreach (var window in _windows.Windows.ToList()) _windows.Close(window);
+    }
+
     public void Tick() => ClockText = DateTime.Now.ToString("HH:mm");
 
     /// <summary>Called when the empty desktop is clicked.</summary>
@@ -76,6 +83,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     {
         _columns = DesktopGrid.ColumnCount(width);
         _rows = DesktopGrid.RowCount(height);
+        _windows.FitToDesktop(width, height);
         ArrangeAll();
     }
 

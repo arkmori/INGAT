@@ -115,6 +115,26 @@ public class MainWindowViewModelTests
     }
 
     [Fact]
+    public void SmallDesktop_ShrinksWindows_AndBigDesktopRestoresThem()
+    {
+        var vm = Create();
+        vm.UpdateDesktopSize(1900, 1000);
+        vm.Icons.First(i => i.Title == "INGAT").OpenCommand.Execute(null);
+        var window = vm.Windows[0];
+        Assert.Equal(1000, window.Width);
+
+        vm.UpdateDesktopSize(800, 500);
+        Assert.Equal(800, window.Width);
+        Assert.Equal(500, window.Height);
+        Assert.Equal(0, window.X);
+        Assert.Equal(0, window.Y);
+
+        vm.UpdateDesktopSize(1900, 1000);
+        Assert.Equal(1000, window.Width);
+        Assert.Equal(660, window.Height);
+    }
+
+    [Fact]
     public void Escape_ClosesProgramsMenuFirst_ThenActiveWindow()
     {
         var vm = Create();

@@ -18,6 +18,7 @@ public sealed class MusicPlayer : IDisposable
     private WaveOutEvent? _output;
     private MediaFoundationReader? _reader;
     private VolumeSampleProvider? _volume;
+    private double _pendingFadeInSeconds;
 
     public MusicPlayer(AudioSettings settings)
     {
@@ -26,10 +27,13 @@ public sealed class MusicPlayer : IDisposable
     }
 
     /// <summary>Starts the first track that exists, then moves on to the next one when it ends. The list repeats.</summary>
-    public void PlayPlaylist(IEnumerable<string> paths)
+    /// <param name="fadeInSeconds">If above 0, the first track starts silent and rises to full volume over this time.</param>
+    public void PlayPlaylist(IEnumerable<string> paths, double fadeInSeconds = 0)
     {
         Stop();
         if (!OperatingSystem.IsWindows()) return;
+
+        _pendingFadeInSeconds = fadeInSeconds;
 
         _tracks = paths.Where(File.Exists).ToList();
         _index = 0;
@@ -56,7 +60,16 @@ public sealed class MusicPlayer : IDisposable
         try
         {
             _reader = new MediaFoundationReader(_tracks[_index]);
-            _volume = new VolumeSampleProvider(_reader.ToSampleProvider()) { Volume = _settings.EffectiveVolume };
+            ISampleProvider source = _reader.ToSampleProvider();
+            if (_pendingFadeInSeconds > 0)
+            {
+                var fade = new FadeInOutSampleProvider(source, initiallySilent: true);
+                fade.BeginFadeIn(_pendingFadeInSeconds * 1000);
+                source = fade;
+                _pendingFadeInSeconds = 0; // only the first play fades; later loops start at full volume
+            }
+
+            _volume = new VolumeSampleProvider(source) { Volume = _settings.EffectiveVolume };
 
             _output = new WaveOutEvent();
             _output.Init(new SampleToWaveProvider16(_volume));

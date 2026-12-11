@@ -9,7 +9,7 @@
         x:Class="Ingat.App.Views.Desktop.MainWindow"
         Title="INGAT"
         Icon="/Assets/Icons/start.png"
-        Width="1280" Height="800" MinWidth="960" MinHeight="640"
+        Width="1440" Height="900" MinWidth="960" MinHeight="640"
         WindowState="FullScreen"
         WindowStartupLocation="CenterScreen"
         FontFamily="Segoe UI, Tahoma, Arial, sans-serif" FontSize="14"
@@ -27,6 +27,8 @@
 	</Window.Styles>
 
 	<Grid>
+	<!-- The whole desktop is scaled with the window, so windowed and full screen look like the same screen -->
+	<LayoutTransformControl x:Name="DesktopScaler">
 	<Grid x:Name="DesktopRoot" IsVisible="False" RowDefinitions="*,Auto" Classes.busy="{Binding IsBusy}">
 
 		<!-- ===== Desktop ===== -->
@@ -177,6 +179,7 @@
 			</DockPanel>
 		</Border>
 	</Grid>
+	</LayoutTransformControl>
 
 	<!-- Opening scene with Mane-san: shown after CLOCK IN, then the desktop above appears -->
 	<dialogue:DialogueView x:Name="DialogueScreen" IsVisible="False" />

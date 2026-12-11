@@ -25,13 +25,35 @@
 			<Setter Property="BorderBrush" Value="#FFFFFF" />
 		</Style>
 
+		<!-- Mug: only the cup (body + handle) reacts, not a box around it -->
+		<Style Selector="Button.mug">
+			<Setter Property="Cursor" Value="Hand" />
+			<Setter Property="Template">
+				<ControlTemplate>
+					<Path Name="Shape" Data="M4,10 L16,3 L84,3 L98,10 L98,29 L124,29 L124,76 L98,76 L98,100 L6,102 L4,100 Z"
+						  Fill="Transparent" Stroke="Transparent" StrokeThickness="3" StrokeJoin="Round" />
+				</ControlTemplate>
+			</Setter>
+		</Style>
+		<Style Selector="Button.mug:pointerover /template/ Path#Shape">
+			<Setter Property="Fill" Value="#33B6FFF0" />
+			<Setter Property="Stroke" Value="#8CF5E6" />
+			<Setter Property="Effect">
+				<DropShadowEffect Color="#8CF5E6" BlurRadius="18" OffsetX="0" OffsetY="0" Opacity="0.9" />
+			</Setter>
+		</Style>
+		<Style Selector="Button.mug:pressed /template/ Path#Shape">
+			<Setter Property="Fill" Value="#66000000" />
+			<Setter Property="Stroke" Value="#FFFFFF" />
+		</Style>
+
 		<!-- The SOUND button in the bottom bar is redrawn so its label can follow the mute state -->
 		<Style Selector="Button.sound">
 			<Setter Property="Padding" Value="0" />
 			<Setter Property="Cursor" Value="Hand" />
 			<Setter Property="Template">
 				<ControlTemplate>
-					<Border Name="Face" Background="#EDEDED" BorderBrush="#1E1E1E" BorderThickness="2">
+					<Border Name="Face" Background="#BDBDBD" BorderBrush="#F5F5F5" BorderThickness="1">
 						<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
 										  Content="{TemplateBinding Content}" />
 					</Border>
@@ -83,21 +105,21 @@
 
 	<!-- The picture and everything on it scale together, so hotspots always stay on top of the drawn buttons -->
 	<Viewbox Stretch="Uniform">
-		<Grid Width="1440" Height="1024">
-			<Image Source="avares://Ingat.App/Assets/Startup/ingat_title.jpg" Width="1440" Height="1024" Stretch="Fill"
+		<Grid Width="1280" Height="1080">
+			<Image Source="avares://Ingat.App/Assets/Startup/ingat_title.jpg" Width="1280" Height="1080" Stretch="Fill"
 				   RenderOptions.BitmapInterpolationMode="HighQuality" />
 
 			<!-- CLOCK IN -->
 			<Button x:Name="ClockInButton" Classes="hot" HorizontalAlignment="Left" VerticalAlignment="Top"
-					Margin="651,482,0,0" Width="104" Height="40" Click="OnClockInClick" />
+					Margin="570,537,0,0" Width="107" Height="43" Click="OnClockInClick" />
 
 			<!-- SETTINGS (on the mug) -->
-			<Button x:Name="SettingsButton" Classes="hot" HorizontalAlignment="Left" VerticalAlignment="Top"
-					Margin="393,753,0,0" Width="100" Height="30" Click="OnSettingsClick" />
+			<Button x:Name="SettingsButton" Classes="mug" HorizontalAlignment="Left" VerticalAlignment="Top"
+					Margin="349,680,0,0" Width="128" Height="106" Click="OnSettingsClick" />
 
 			<!-- SOUND: ON / OFF (bottom bar) -->
 			<Button x:Name="SoundButton" Classes="sound" HorizontalAlignment="Left" VerticalAlignment="Top"
-					Margin="1162,989,0,0" Width="83" Height="28" Click="OnSoundClick">
+					Margin="1002,1041,0,0" Width="82" Height="29" Click="OnSoundClick">
 				<TextBlock x:Name="SoundLabel" Text="SOUND: ON" FontSize="12" FontWeight="Bold"
 						   FontFamily="Consolas, Courier New, monospace" Foreground="#111111" />
 			</Button>
