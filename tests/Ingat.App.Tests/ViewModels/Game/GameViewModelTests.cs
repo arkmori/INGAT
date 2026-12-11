@@ -1,4 +1,4 @@
-﻿using Ingat.App.ViewModels.Game;
+using Ingat.App.ViewModels.Game;
 using Ingat.App.ViewModels.Game.Pages;
 using Ingat.Application.Services;
 using Ingat.Infrastructure.Data.Seed;
@@ -113,7 +113,7 @@ public class GameViewModelTests
         var shell = await RegisterAndLoginAsync(game);
 
         Assert.Equal("agent_one", shell.Username);
-        Assert.Equal(new[] { "Home", "Tickets", "Orders", "Logs and Reports" }, shell.NavItems.Select(n => n.Title));
+        Assert.Equal(new[] { "Home", "Tickets", "Orders", "Inventory", "Logs and Reports" }, shell.NavItems.Select(n => n.Title));
         Assert.IsType<HomePageViewModel>(shell.CurrentPage);
         Assert.True(shell.NavItems[0].IsSelected);
     }
@@ -146,7 +146,7 @@ public class GameViewModelTests
         shell.NavItems[2].SelectCommand.Execute(null);
         Assert.IsType<OrdersPageViewModel>(shell.CurrentPage);
 
-        shell.NavItems[3].SelectCommand.Execute(null);
+        shell.NavItems[4].SelectCommand.Execute(null);
         Assert.IsType<LogsReportsPageViewModel>(shell.CurrentPage);
     }
 
