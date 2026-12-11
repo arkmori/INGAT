@@ -22,11 +22,11 @@ public class MainWindowViewModelTests
     }
 
     [Fact]
-    public void Startup_ShowsFourIcons_AndOpensNoWindows()
+    public void Startup_ShowsThreeIcons_AndOpensNoWindows()
     {
         var vm = Create();
 
-        Assert.Equal(new[] { "Browser", "Settings", "About", "History" }, vm.Icons.Select(i => i.Title));
+        Assert.Equal(new[] { "INGAT", "Settings", "History" }, vm.Icons.Select(i => i.Title));
         Assert.Empty(vm.Windows);
     }
 
@@ -36,7 +36,7 @@ public class MainWindowViewModelTests
         var vm = Create();
 
         Assert.All(vm.Icons, i => Assert.Equal(8, i.X));
-        Assert.Equal(new[] { 8.0, 112.0, 216.0, 320.0 }, vm.Icons.Select(i => i.Y));
+        Assert.Equal(new[] { 8.0, 112.0, 216.0 }, vm.Icons.Select(i => i.Y));
     }
 
     [Fact]
@@ -47,7 +47,7 @@ public class MainWindowViewModelTests
 
         var vm = Create(store);
 
-        var play = vm.Icons.First(i => i.Title == "Browser");
+        var play = vm.Icons.First(i => i.Title == "INGAT");
         Assert.Equal(296, play.X);
         Assert.Equal(216, play.Y);
     }
@@ -58,17 +58,17 @@ public class MainWindowViewModelTests
         var store = new InMemoryDesktopLayoutStore();
         var vm = Create(store);
         vm.UpdateDesktopSize(1000, 600);
-        var about = vm.Icons.First(i => i.Title == "About");
+        var history = vm.Icons.First(i => i.Title == "History");
 
-        about.X = 130;
-        about.Y = 40;
-        about.CompleteMove();
+        history.X = 130;
+        history.Y = 40;
+        history.CompleteMove();
 
-        Assert.Equal(104, about.X);
-        Assert.Equal(8, about.Y);
+        Assert.Equal(104, history.X);
+        Assert.Equal(8, history.Y);
         Assert.Equal(1, store.SaveCount);
-        Assert.Equal(4, store.Saved.Count);
-        Assert.Equal(new IconPosition(104, 8), store.Saved["About"]);
+        Assert.Equal(3, store.Saved.Count);
+        Assert.Equal(new IconPosition(104, 8), store.Saved["RunHistory"]);
     }
 
     [Fact]
@@ -76,21 +76,21 @@ public class MainWindowViewModelTests
     {
         var vm = Create();
         vm.UpdateDesktopSize(1000, 600);
-        var about = vm.Icons.First(i => i.Title == "About");
+        var history = vm.Icons.First(i => i.Title == "History");
 
-        about.X = 10;
-        about.Y = 12;
-        about.CompleteMove();
+        history.X = 10;
+        history.Y = 12;
+        history.CompleteMove();
 
-        Assert.Equal(104, about.X);
-        Assert.Equal(8, about.Y);
+        Assert.Equal(104, history.X);
+        Assert.Equal(8, history.Y);
     }
 
     [Fact]
     public void UpdateDesktopSize_PullsIconsBackInsideTheGrid()
     {
         var vm = Create();
-        var play = vm.Icons.First(i => i.Title == "Browser");
+        var play = vm.Icons.First(i => i.Title == "INGAT");
         play.X = 5000;
         play.Y = 5000;
 
@@ -118,7 +118,7 @@ public class MainWindowViewModelTests
     public void Escape_ClosesProgramsMenuFirst_ThenActiveWindow()
     {
         var vm = Create();
-        vm.Icons.First(i => i.Title == "About").OpenCommand.Execute(null);
+        vm.Icons.First(i => i.Title == "History").OpenCommand.Execute(null);
         vm.ToggleProgramsMenuCommand.Execute(null);
         Assert.True(vm.IsProgramsMenuOpen);
 
@@ -136,23 +136,23 @@ public class MainWindowViewModelTests
         var vm = Create();
         vm.ToggleProgramsMenuCommand.Execute(null);
 
-        vm.Icons.First(i => i.Title == "About").OpenCommand.Execute(null);
+        vm.Icons.First(i => i.Title == "History").OpenCommand.Execute(null);
 
         Assert.False(vm.IsProgramsMenuOpen);
-        Assert.Contains(vm.Windows, w => w.Key == "about");
+        Assert.Contains(vm.Windows, w => w.Key == "history");
     }
 
     [Fact]
     public void OpeningPlayTwice_KeepsASingleBrowserWindow()
     {
         var vm = Create();
-        var play = vm.Icons.First(i => i.Title == "Browser");
+        var play = vm.Icons.First(i => i.Title == "INGAT");
 
         play.OpenCommand.Execute(null);
         play.OpenCommand.Execute(null);
 
         Assert.Single(vm.Windows);
         Assert.Equal("play", vm.Windows[0].Key);
-        Assert.Equal("Browser", vm.Windows[0].Title);
+        Assert.Equal("INGAT", vm.Windows[0].Title);
     }
 }

@@ -133,6 +133,11 @@
 							<CheckBox Content="Mute music" IsChecked="{Binding IsMuted}" Foreground="#E6FFFB" FontSize="18"
 									  FontFamily="Consolas, Courier New, monospace" Cursor="Hand" />
 
+							<TextBlock Text="DIMENSION" Foreground="#7DE8DA" FontSize="16" FontWeight="Bold"
+									   FontFamily="Consolas, Courier New, monospace" />
+							<CheckBox Content="Full screen (F11)" IsChecked="{Binding IsFullScreen}" Foreground="#E6FFFB" FontSize="18"
+									  FontFamily="Consolas, Courier New, monospace" Cursor="Hand" />
+
 							<Button Classes="panelbtn" HorizontalAlignment="Right" Content="DONE" Click="OnSettingsClose" />
 						</StackPanel>
 					</StackPanel>

@@ -1,3 +1,3 @@
 namespace Ingat.App.ViewModels.Desktop;
 
-public enum DesktopApp { Play, Settings, About, RunHistory, HowToPlay }
+public enum DesktopApp { Play, Settings, RunHistory, HowToPlay }

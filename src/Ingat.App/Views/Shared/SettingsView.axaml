@@ -1,18 +1,73 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="Ingat.App.Views.Shared.SettingsView">
-  <StackPanel Margin="26,20,22,22" Spacing="14">
-    <TextBlock Text="Settings" FontSize="28" FontWeight="Bold" />
-    <TextBlock Text="Music" FontSize="16" FontWeight="Bold" />
+  <Grid ColumnDefinitions="150,*">
 
-    <Grid ColumnDefinitions="Auto,*,Auto">
-      <TextBlock Grid.Column="0" Text="Volume" VerticalAlignment="Center" Margin="0,0,14,0" />
-      <Slider Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"
-              Value="{Binding Volume}" IsEnabled="{Binding !IsMuted}" VerticalAlignment="Center" />
-      <TextBlock Grid.Column="2" Text="{Binding VolumeText}" Width="48" TextAlignment="Right"
-                 VerticalAlignment="Center" />
+    <!-- Sections -->
+    <Border Grid.Column="0" Background="#D4D0C8" BorderBrush="#808080" BorderThickness="0,0,1,0" Padding="10,14,10,10">
+      <StackPanel Spacing="6">
+        <Button Classes="taskbtn" Classes.active="{Binding IsMusicSection}" Content="Music" HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Left" Margin="0" Command="{Binding SelectSectionCommand}" CommandParameter="Music" />
+        <Button Classes="taskbtn" Classes.active="{Binding IsDimensionSection}" Content="Dimension" HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Left" Margin="0" Command="{Binding SelectSectionCommand}" CommandParameter="Dimension" />
+        <Button Classes="taskbtn" Classes.active="{Binding IsHelpSection}" Content="Help" HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Left" Margin="0" Command="{Binding SelectSectionCommand}" CommandParameter="Help" />
+        <Button Classes="taskbtn" Classes.active="{Binding IsAboutSection}" Content="About" HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Left" Margin="0" Command="{Binding SelectSectionCommand}" CommandParameter="About" />
+      </StackPanel>
+    </Border>
+
+    <!-- Section content -->
+    <Grid Grid.Column="1">
+
+      <!-- 1. Music -->
+      <StackPanel IsVisible="{Binding IsMusicSection}" Margin="24,20,22,20" Spacing="14">
+        <TextBlock Text="Music" FontSize="26" FontWeight="Bold" />
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <TextBlock Grid.Column="0" Text="Volume" VerticalAlignment="Center" Margin="0,0,14,0" />
+          <Slider Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"
+                  Value="{Binding Volume}" IsEnabled="{Binding !IsMuted}" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="2" Text="{Binding VolumeText}" Width="48" TextAlignment="Right"
+                     VerticalAlignment="Center" />
+        </Grid>
+        <CheckBox Content="Mute music" IsChecked="{Binding IsMuted}" />
+      </StackPanel>
+
+      <!-- 2. Dimension -->
+      <StackPanel IsVisible="{Binding IsDimensionSection}" Margin="24,20,22,20" Spacing="14">
+        <TextBlock Text="Dimension" FontSize="26" FontWeight="Bold" />
+        <TextBlock Text="Choose how the game fills your screen." Foreground="#333333" TextWrapping="Wrap" />
+        <CheckBox Content="Full screen" IsChecked="{Binding IsFullScreen}" />
+        <TextBlock Text="{Binding DisplayModeText, StringFormat='Current: {0}  (F11 also switches)'}" Foreground="#555555" />
+      </StackPanel>
+
+      <!-- 3. Help -->
+      <ScrollViewer IsVisible="{Binding IsHelpSection}" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="24,20,22,20" Spacing="10">
+          <TextBlock Text="Help" FontSize="26" FontWeight="Bold" />
+          <ItemsControl ItemsSource="{Binding HelpParagraphs}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="#333333" Margin="0,0,0,8" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- 4. About -->
+      <ScrollViewer IsVisible="{Binding IsAboutSection}" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="24,20,22,20" Spacing="10">
+          <TextBlock Text="About INGAT" FontSize="26" FontWeight="Bold" />
+          <ItemsControl ItemsSource="{Binding AboutParagraphs}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="#333333" Margin="0,0,0,8" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </ScrollViewer>
     </Grid>
-
-    <CheckBox Content="Mute music" IsChecked="{Binding IsMuted}" />
-  </StackPanel>
+  </Grid>
 </UserControl>

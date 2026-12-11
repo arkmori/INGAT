@@ -19,6 +19,7 @@ public sealed class DesktopAppLauncher
     private readonly LogisticsRunService _logistics;
     private readonly MailboxService _mailbox;
     private readonly AudioSettings _audio;
+    private readonly DisplaySettings _display;
 
     public DesktopAppLauncher(
         WindowManagerService windows,
@@ -26,9 +27,11 @@ public sealed class DesktopAppLauncher
         AccountService accounts,
         LogisticsRunService logistics,
         MailboxService mailbox,
-        AudioSettings? audio = null)
+        AudioSettings? audio = null,
+        DisplaySettings? display = null)
     {
         _audio = audio ?? new AudioSettings();
+        _display = display ?? new DisplaySettings();
         _logistics = logistics;
         _mailbox = mailbox;
         _windows = windows;
@@ -50,9 +53,9 @@ public sealed class DesktopAppLauncher
                     "settings",
                     "Settings" + Suffix,
                     def.IconUri,
-                    new SettingsViewModel(_audio),
-                    480,
-                    260,
+                    new SettingsViewModel(_audio, _display),
+                    640,
+                    420,
                     canResize: false);
                 break;
 
@@ -76,36 +79,11 @@ public sealed class DesktopAppLauncher
                     "howto",
                     "How to play" + Suffix,
                     def.IconUri,
-                    new TextWindowViewModel("How to play", new[]
-                    {
-                        "1. Start a new run and follow Mane-san's short tutorial.",
-                        "2. Create a fictional practice username and password, then recall the password to confirm it.",
-                        "3. Work through five shifts. In each one, inspect the message, link, page or file, then choose how to respond.",
-                        "4. Best choices earn 2 points, Acceptable earns 1, Unsafe earns 0. Acceptable and Unsafe choices show a correction, and the timer pauses while you read it.",
-                        "5. After each shift you see your accuracy, decision quality, time and stars. Finished runs are kept in Run History and can be exported to CSV."
-                    }),
+                    new TextWindowViewModel("How to play", AppInfoText.HowToPlay),
                     600,
                     420);
                 break;
 
-            case DesktopApp.About:
-                _windows.Open(
-                    "about",
-                    "About" + Suffix,
-                    def.IconUri,
-                    new TextWindowViewModel("About INGAT", new[]
-                    {
-                        "Cybersecurity awareness simulation game. Standalone Windows desktop prototype for ITSD81.",
-                        "Prototype 0.1 (Phase 1: retro desktop shell and browser).",
-                        "Built with C#, .NET 8, Avalonia UI, MVVM, Entity Framework Core and SQLite.",
-                        "Mouse cursors: Jeelh Retro Cursors.",
-                        "Music: \"Retro Jazz\" by AtlasAudio.",
-                        "Music: \"Lofi Jazz Retro Coffee Shop\" by Alex Morgan."
-                    }),
-                    480,
-                    420,
-                    canResize: false);
-                break;
         }
     }
 
@@ -140,6 +118,6 @@ public sealed class DesktopAppLauncher
             new EmailViewModel(_note, _mailbox),
             _logistics);
 
-        _windows.Open(BrowserKey, "Browser", def.IconUri, browser, 1000, 660);
+        _windows.Open(BrowserKey, "INGAT", def.IconUri, browser, 1000, 660);
     }
 }

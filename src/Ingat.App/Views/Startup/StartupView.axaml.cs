@@ -24,12 +24,12 @@ public partial class StartupView : UserControl
     public event EventHandler? ClockedIn;
 
     /// <summary>Shares the game's audio settings with the title screen so the panel changes the real volume.</summary>
-    public void ConfigureAudio(AudioSettings audio)
+    public void ConfigureSettings(AudioSettings audio, DisplaySettings display)
     {
         if (_audio is not null) _audio.PropertyChanged -= OnAudioChanged;
         _audio = audio;
         _audio.PropertyChanged += OnAudioChanged;
-        SettingsPanel.DataContext = new SettingsViewModel(audio);
+        SettingsPanel.DataContext = new SettingsViewModel(audio, display);
         RefreshSoundLabel();
     }
 

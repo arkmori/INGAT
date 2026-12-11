@@ -36,6 +36,7 @@ public partial class MainWindow : Window
 
     private DialogueViewModel? _dialogue;
     private MusicPlayer? _music;
+    private DisplaySettings? _display;
 
     // Sticky note dragging (view plumbing only)
     private bool _noteDragging;
@@ -68,9 +69,12 @@ public partial class MainWindow : Window
 
     // ---------- Opening picture -> Mane-san's dialogue -> desktop ----------
     /// <summary>Hooks up the opening scene. Without it, CLOCK IN goes straight to the desktop.</summary>
-    public void ConfigureIntro(DialogueViewModel dialogue, MusicPlayer music, AudioSettings audio)
+    public void ConfigureIntro(DialogueViewModel dialogue, MusicPlayer music, AudioSettings audio, DisplaySettings display)
     {
-        StartupScreen.ConfigureAudio(audio);
+        _display = display;
+        display.IsFullScreen = WindowState == WindowState.FullScreen;
+        display.PropertyChanged += (_, _) => WindowState = display.IsFullScreen ? WindowState.FullScreen : WindowState.Normal;
+        StartupScreen.ConfigureSettings(audio, display);
         _dialogue = dialogue;
         _music = music;
         DialogueScreen.DataContext = dialogue;
@@ -84,9 +88,21 @@ public partial class MainWindow : Window
     {
         base.OnKeyDown(e);
         if (e.Key != Key.F11) return;
-        WindowState = WindowState == WindowState.FullScreen ? WindowState.Normal : WindowState.FullScreen;
+        if (_display is not null) _display.IsFullScreen = !_display.IsFullScreen;
+        else WindowState = WindowState == WindowState.FullScreen ? WindowState.Normal : WindowState.FullScreen;
         e.Handled = true;
     }
+
+    // Keeps the Settings switch in step when the window state changes some other way
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == WindowStateProperty && _display is not null)
+            _display.IsFullScreen = WindowState == WindowState.FullScreen;
+    }
+
+    // Start menu -> Power off
+    private void OnPowerOff(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => Close();
 
     // The dialogue is over (read to the end or skipped): the dark layer goes away, the desktop becomes usable
     // and the music starts

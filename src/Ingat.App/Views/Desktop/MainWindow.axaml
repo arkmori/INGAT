@@ -107,6 +107,7 @@
 							<TextBlock Text="INGAT" Foreground="White" FontWeight="Bold" FontSize="20" />
 						</LayoutTransformControl>
 					</Border>
+					<StackPanel>
 					<ItemsControl ItemsSource="{Binding Icons}" MinWidth="190">
 						<ItemsControl.ItemTemplate>
 							<DataTemplate>
@@ -120,6 +121,18 @@
 							</DataTemplate>
 						</ItemsControl.ItemTemplate>
 					</ItemsControl>
+					<Border Height="2" Background="#808080" Margin="4,3" />
+					<Button Classes="plain menuitem" Click="OnPowerOff">
+						<StackPanel Orientation="Horizontal" Spacing="10">
+							<Viewbox Width="28" Height="28">
+								<Canvas Width="20" Height="20">
+									<Path Data="M10,2 L10,9 M5.5,4.8 A7,7 0 1 0 14.5,4.8" Stroke="#B00000" StrokeThickness="2" StrokeLineCap="Round" />
+								</Canvas>
+							</Viewbox>
+							<TextBlock Text="Power off" VerticalAlignment="Center" />
+						</StackPanel>
+					</Button>
+					</StackPanel>
 				</StackPanel>
 			</Border>
 		</Grid>
