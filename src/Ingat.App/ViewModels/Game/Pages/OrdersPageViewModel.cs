@@ -159,14 +159,9 @@ public sealed class OrdersPageViewModel : PageViewModelBase, IDisposable
         if (_logistics.ToggleFlag(RecordKind.Order, row.Order.Id, reason)) _sfx.PlayPutDown();
     }
 
-    // Ending the shift (only possible once every order has a decision): the jingle plays, the "Shift complete"
-    // picture covers the window for as long as it lasts, and the background music goes quiet
-    private void EndShift()
-    {
-        if (_logistics.EndShift() is null) return;
-
-        _shiftScreen.Show(_sfx.PlayShiftComplete());
-    }
+    // Ending the shift (only possible once every order has a decision) shows the results.
+    // The "Shift complete" moment comes later, when the player logs out.
+    private void EndShift() => _logistics.EndShift();
 
     // The next shift starts, so the background music comes back
     private void ContinueToNextShift()

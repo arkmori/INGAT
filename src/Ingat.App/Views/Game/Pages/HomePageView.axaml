@@ -32,11 +32,5 @@
       </ItemsControl.ItemTemplate>
     </ItemsControl>
 
-    <!-- End shift above Logout, both the same size -->
-    <StackPanel Spacing="6" Width="160" HorizontalAlignment="Left" Margin="0,6,0,0">
-      <Button Content="End shift" HorizontalAlignment="Stretch" Command="{Binding EndShiftCommand}"
-              IsVisible="{Binding IsWorking}" />
-      <Button Content="Logout" HorizontalAlignment="Stretch" Command="{Binding LogoutCommand}" />
-    </StackPanel>
   </StackPanel>
 </UserControl>

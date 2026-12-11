@@ -28,30 +28,19 @@ public class SoundEffectsWiringTests
 
     // ---------- End shift ----------
     [Fact]
-    public void EndingTheShift_PlaysTheShiftCompleteSound()
+    public void EndingTheShift_DoesNotPlayTheShiftCompleteSound_OrShowTheScreen()
     {
         var run = new LogisticsRunService(new InMemoryLogisticsSeed());
         var sfx = new RecordingSoundEffects();
-        var orders = new OrdersPageViewModel(run, sfx);
-        DecideEveryOrder(run);
-
-        orders.EndShiftCommand.Execute(null);
-
-        Assert.Equal(new[] { "shiftcomplete" }, sfx.Played);
-    }
-
-    [Fact]
-    public void EndingTheShift_ShowsTheShiftCompleteScreen_ForAsLongAsTheSoundLasts()
-    {
-        var run = new LogisticsRunService(new InMemoryLogisticsSeed());
-        var sfx = new RecordingSoundEffects { ShiftCompleteLength = TimeSpan.FromSeconds(5) };
         var screen = new RecordingShiftCompletePresenter();
         var orders = new OrdersPageViewModel(run, sfx, screen);
         DecideEveryOrder(run);
 
         orders.EndShiftCommand.Execute(null);
 
-        Assert.Equal(new[] { TimeSpan.FromSeconds(5) }, screen.Shown);
+        Assert.Empty(sfx.Played);
+        Assert.Empty(screen.Shown);
+        Assert.False(run.Phase == RunPhase.Working);
     }
 
     [Fact]
@@ -123,17 +112,22 @@ public class SoundEffectsWiringTests
     }
 
     [Fact]
-    public void LoggingOutAfterEndingTheShift_PlaysTheConfettiSound()
+    public void LoggingOutAfterEndingTheShift_PlaysTheShiftCompleteSound_AndShowsTheScreen()
     {
         var run = new LogisticsRunService(new InMemoryLogisticsSeed());
-        var sfx = new RecordingSoundEffects();
-        var shell = CreateShell(run, sfx, () => { });
+        var sfx = new RecordingSoundEffects { ShiftCompleteLength = TimeSpan.FromSeconds(5) };
+        var screen = new RecordingShiftCompletePresenter();
+        bool loggedOut = false;
+        var shell = CreateShell(run, sfx, () => loggedOut = true, screen);
         DecideEveryOrder(run);
         run.EndShift();
 
         shell.LogoutCommand.Execute(null);
 
-        Assert.Equal(new[] { "confetti" }, sfx.Played);
+        Assert.True(loggedOut);
+        Assert.Equal(new[] { "shiftcomplete" }, sfx.Played);
+        Assert.Equal(new[] { TimeSpan.FromSeconds(5) }, screen.Shown);
+        Assert.Equal(new[] { true }, screen.RestoreAfter);
     }
 
     // ---------- Mail verdicts ----------

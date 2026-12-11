@@ -5,7 +5,7 @@ public enum ObjectiveKind { AdminCredentials, CheckMails, Tickets, Orders, Daily
 /// <summary>One line of the objective list, for example "Resolve tickets [1/3]".</summary>
 public sealed record ObjectiveDto(ObjectiveKind Kind, string Title, int Current, int Target)
 {
-    public bool IsComplete => Target > 0 && Current >= Target;
+    public bool IsComplete => Current >= Target;
     public string CounterText => $"[{Current}/{Target}]";
 }
 

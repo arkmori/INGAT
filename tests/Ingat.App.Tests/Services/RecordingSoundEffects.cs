@@ -9,7 +9,13 @@ public sealed class RecordingShiftCompletePresenter : IShiftCompletePresenter
     public List<TimeSpan> Shown { get; } = new();
     public int MusicRestored { get; private set; }
 
-    public void Show(TimeSpan soundLength) => Shown.Add(soundLength);
+    public List<bool> RestoreAfter { get; } = new();
+
+    public void Show(TimeSpan soundLength, bool restoreMusicAfter = false)
+    {
+        Shown.Add(soundLength);
+        RestoreAfter.Add(restoreMusicAfter);
+    }
     public void RestoreMusic() => MusicRestored++;
 }
 

@@ -11,7 +11,7 @@ public class AudioSettingsTests
         var audio = new AudioSettings();
 
         Assert.Equal(100, audio.MasterVolumePercent);
-        Assert.Equal(40, audio.MusicVolumePercent);
+        Assert.Equal(30, audio.MusicVolumePercent);
         Assert.Equal(40, audio.SfxVolumePercent);
         Assert.False(audio.IsMusicMuted);
         Assert.False(audio.IsSfxMuted);

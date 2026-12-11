@@ -236,7 +236,7 @@ public partial class MainWindow : Window
     private const double ShiftCompleteFadeOutSeconds = 3;     // fades out once the sound has ended
     private bool _shiftCompleteShowing;
 
-    /// <summary>Hooks up the "Shift complete" picture. The presenter asks for it when the player ends a shift.</summary>
+    /// <summary>Hooks up the "Shift complete" picture. The presenter asks for it when the player logs out after ending a shift.</summary>
     public void ConfigureShiftComplete(ShiftCompletePresenter presenter) =>
         presenter.ShowRequested += soundLength => _ = PlayShiftCompleteAsync(soundLength);
 

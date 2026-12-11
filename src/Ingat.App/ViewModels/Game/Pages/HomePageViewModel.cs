@@ -1,4 +1,3 @@
-using System.Windows.Input;
 using Ingat.Application.DTOs;
 using Ingat.Application.Services;
 
@@ -12,12 +11,9 @@ public sealed class HomePageViewModel : PageViewModelBase, IDisposable
 {
     private readonly ShiftObjectivesService _objectives;
 
-    public HomePageViewModel(ShiftObjectivesService objectives, ICommand? endShiftCommand = null,
-        ICommand? logoutCommand = null) : base("Home")
+    public HomePageViewModel(ShiftObjectivesService objectives) : base("Home")
     {
         _objectives = objectives;
-        EndShiftCommand = endShiftCommand;
-        LogoutCommand = logoutCommand;
         _objectives.Changed += OnChanged;
     }
 
@@ -32,13 +28,6 @@ public sealed class HomePageViewModel : PageViewModelBase, IDisposable
     public IReadOnlyList<ObjectiveItem> Objectives =>
         _objectives.Objectives.Select(o => new ObjectiveItem(o.Title, o.CounterText, o.IsComplete)).ToList();
 
-    // The End shift and Logout buttons under the objective list (the same commands as the sidebar buttons)
-    public ICommand? EndShiftCommand { get; }
-    public ICommand? LogoutCommand { get; }
-
-    // End shift is only shown while the shift is still being worked
-    public bool IsWorking => _objectives.IsShiftInProgress;
-
     public override void Refresh() => OnChanged();
 
     public void Dispose() => _objectives.Changed -= OnChanged;
@@ -50,6 +39,5 @@ public sealed class HomePageViewModel : PageViewModelBase, IDisposable
         OnPropertyChanged(nameof(AreObjectivesUnlocked));
         OnPropertyChanged(nameof(ObjectivesLockedText));
         OnPropertyChanged(nameof(Objectives));
-        OnPropertyChanged(nameof(IsWorking));
     }
 }

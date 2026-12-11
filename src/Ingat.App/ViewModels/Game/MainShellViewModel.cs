@@ -24,19 +24,28 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
         _logistics = logistics;
         _orders = new OrdersPageViewModel(logistics, sfx, shiftScreen);
 
-        // Logging out after the shift was ended celebrates; leaving in the middle of a shift just puts things down
+        // Logging out after the shift was ended shows the "Shift complete" moment;
+        // leaving in the middle of a shift just puts things down
         EndShiftCommand = _orders.EndShiftCommand;
         LogoutCommand = new RelayCommand(() =>
         {
-            if (logistics.Phase == RunPhase.Working) sfx.PlayPutDown();
-            else sfx.PlayConfetti();
-
             objectives.MarkLoggedOut();
-            shiftScreen.RestoreMusic();
+
+            if (logistics.Phase == RunPhase.Working)
+            {
+                sfx.PlayPutDown();
+                shiftScreen.RestoreMusic();
+            }
+            else
+            {
+                // The music stays quiet for the jingle and comes back once it has ended
+                shiftScreen.Show(sfx.PlayShiftComplete(), restoreMusicAfter: true);
+            }
+
             onLogout();
         });
 
-        var home = new HomePageViewModel(objectives, EndShiftCommand, LogoutCommand);
+        var home = new HomePageViewModel(objectives);
         var ticketsPage = new TicketsPageViewModel(logistics, tickets, sfx);
         var inventory = new InventoryPageViewModel(logistics, sfx);
         var reports = new LogsReportsPageViewModel(objectives, sfx);
