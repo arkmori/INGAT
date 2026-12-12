@@ -204,12 +204,8 @@
 	<!-- Opening picture: shown first -->
 	<startup:StartupView x:Name="StartupScreen" ClockedIn="OnClockedIn" />
 
-	<!-- "Shift complete" picture: fades in over the whole window when the shift ends, then fades out -->
-	<Grid x:Name="ShiftCompleteScreen" Background="Black" Opacity="0" IsVisible="False">
-		<Viewbox Stretch="Uniform">
-			<Image Source="avares://Ingat.App/Assets/Screens/shift_comp.jpg" Width="1280" Height="720" />
-		</Viewbox>
-	</Grid>
+	<!-- Black shift-complete fade: the sound and fade remain, without the full-screen artwork. -->
+	<Grid x:Name="ShiftCompleteScreen" Background="Black" Opacity="0" IsVisible="False" />
 
 	<!-- Black cover used for the fade to black and back -->
 	<Border x:Name="FadeCover" Background="Black" Opacity="0" IsHitTestVisible="False" />

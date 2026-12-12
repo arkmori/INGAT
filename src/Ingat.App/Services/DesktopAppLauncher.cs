@@ -14,6 +14,7 @@ public sealed class DesktopAppLauncher : IShiftReportPresenter
     private const string Suffix = " - INGAT";
     private const string BrowserKey = "play";
     private bool _hasShownBrowserUpdatePrompt;
+    private BrowserViewModel? _browser;
 
     private readonly WindowManagerService _windows;
     private readonly NoteService _note;
@@ -28,6 +29,7 @@ public sealed class DesktopAppLauncher : IShiftReportPresenter
     private readonly ISoundEffects? _sfx;
     private readonly IShiftCompletePresenter? _shiftScreen;
     private readonly ITutorialEvents _tutorial;
+    private readonly RunHistoryService? _runHistory;
 
     public DesktopAppLauncher(
         WindowManagerService windows,
@@ -42,9 +44,11 @@ public sealed class DesktopAppLauncher : IShiftReportPresenter
         ThreatLog? threats = null,
         ISoundEffects? sfx = null,
         IShiftCompletePresenter? shiftScreen = null,
-        ITutorialEvents? tutorial = null)
+        ITutorialEvents? tutorial = null,
+        RunHistoryService? runHistory = null)
     {
         _tutorial = tutorial ?? NullTutorialEvents.Instance;
+        _runHistory = runHistory;
         _objectives = objectives;
         _tickets = tickets;
         _threats = threats;
@@ -80,18 +84,20 @@ public sealed class DesktopAppLauncher : IShiftReportPresenter
                 break;
 
             case DesktopApp.RunHistory:
+                var historyWindow = _windows.Windows.FirstOrDefault(w => w.Key == "history");
+                if (historyWindow is not null)
+                {
+                    if (historyWindow.Content is RunHistoryViewModel historyViewModel) historyViewModel.Refresh();
+                    _windows.Activate(historyWindow);
+                    break;
+                }
                 _windows.Open(
                     "history",
                     "History" + Suffix,
                     def.IconUri,
-                    new TextWindowViewModel("Run History", new[]
-                    {
-                        "No runs are recorded yet.",
-                        "Once the simulation engine is built, every completed run will be listed here with its shift scores, " +
-                        "password recall result and each decision. You will be able to export them to CSV from this window."
-                    }),
-                    560,
-                    320);
+                    new RunHistoryViewModel(_runHistory),
+                    760,
+                    520);
                 break;
 
             case DesktopApp.HowToPlay:
@@ -157,16 +163,25 @@ public sealed class DesktopAppLauncher : IShiftReportPresenter
             return;
         }
 
-        bool showUpdatePrompt = !_hasShownBrowserUpdatePrompt;
-        _hasShownBrowserUpdatePrompt = true;
+        if (_browser is null)
+        {
+            _tutorial.Report(TutorialEvent.BrowserOpened);
+            bool showUpdatePrompt = !_hasShownBrowserUpdatePrompt;
+            _hasShownBrowserUpdatePrompt = true;
+            _browser = new BrowserViewModel(
+                new GameViewModel(_accounts, _logistics, _objectives, _tickets, _threats, _sfx, _shiftScreen, this, _tutorial, _runHistory),
+                new EmailViewModel(_note, _mailbox, _objectives, _sfx, _tutorial),
+                showUpdatePrompt,
+                _tutorial);
+        }
 
-        var browser = new BrowserViewModel(
-            new GameViewModel(_accounts, _logistics, _objectives, _tickets, _threats, _sfx, _shiftScreen, this, _tutorial),
-            new EmailViewModel(_note, _mailbox, _objectives, _sfx),
-            showUpdatePrompt,
-            _tutorial);
+        _windows.Open(BrowserKey, "INGAT", def.IconUri, _browser, 1000, 660, disposeContentOnClose: false);
+    }
 
-        _windows.Open(BrowserKey, "INGAT", def.IconUri, browser, 1000, 660);
-        _tutorial.Report(TutorialEvent.BrowserOpened);
+    public void ResetBrowserSession()
+    {
+        _browser?.Dispose();
+        _browser = null;
+        _hasShownBrowserUpdatePrompt = false;
     }
 }

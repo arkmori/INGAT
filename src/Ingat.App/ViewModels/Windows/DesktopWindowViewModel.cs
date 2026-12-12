@@ -12,7 +12,8 @@ public sealed class DesktopWindowViewModel : ViewModelBase
     private bool _fitting;
 
     public DesktopWindowViewModel(WindowManagerService manager, string key, string title, string iconUri,
-        ViewModelBase content, double width, double height, bool canMinimize = true, bool canResize = true)
+        ViewModelBase content, double width, double height, bool canMinimize = true, bool canResize = true,
+        bool disposeContentOnClose = true)
     {
         Key = key;
         Title = title;
@@ -24,6 +25,7 @@ public sealed class DesktopWindowViewModel : ViewModelBase
         PreferredHeight = height;
         CanMinimize = canMinimize;
         CanResize = canResize;
+        DisposeContentOnClose = disposeContentOnClose;
 
         CloseCommand = new RelayCommand(() => manager.Close(this));
         MinimizeCommand = new RelayCommand(() => manager.Minimize(this));
@@ -37,6 +39,7 @@ public sealed class DesktopWindowViewModel : ViewModelBase
     public ViewModelBase Content { get; }
     public bool CanMinimize { get; }
     public bool CanResize { get; }
+    public bool DisposeContentOnClose { get; }
     public double MinWidth { get; init; } = 320;
     public double MinHeight { get; init; } = 160;
 

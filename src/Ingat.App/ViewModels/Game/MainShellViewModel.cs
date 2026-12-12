@@ -20,6 +20,7 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
     private readonly NavItemViewModel _homeItem;
     private readonly NavItemViewModel _ordersItem;
     private readonly ITutorialEvents _tutorial;
+    private readonly RunHistoryService? _runHistory;
     private RunPhase _lastPhase;
     private readonly IReadOnlyList<IDisposable> _disposablePages;
     private readonly Stack<NavItemViewModel> _back = new();
@@ -28,7 +29,8 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
 
     public MainShellViewModel(AccountDto account, LogisticsRunService logistics, ShiftObjectivesService objectives,
         TicketService tickets, ISoundEffects sfx, IShiftCompletePresenter shiftScreen, Action onLogout,
-        IShiftReportPresenter? reportPresenter = null, ITutorialEvents? tutorial = null)
+        IShiftReportPresenter? reportPresenter = null, ITutorialEvents? tutorial = null,
+        RunHistoryService? runHistory = null)
     {
         Account = account;
         _logistics = logistics;
@@ -36,6 +38,7 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
         _shiftScreen = shiftScreen;
         _reportPresenter = reportPresenter ?? new NullShiftReportPresenter();
         _tutorial = tutorial ?? NullTutorialEvents.Instance;
+        _runHistory = runHistory;
         _lastPhase = logistics.Phase;
         _orders = new OrdersPageViewModel(logistics, sfx, shiftScreen, objectives);
 
@@ -45,6 +48,7 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
         LogoutCommand = new RelayCommand(() =>
         {
             objectives.MarkLoggedOut();
+            if (objectives.Objectives.All(o => o.IsComplete)) _tutorial.Report(TutorialEvent.AllObjectivesComplete);
             _reportPresenter.Close();
 
             if (logistics.Phase == RunPhase.Working)
@@ -71,9 +75,9 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
         {
             new NavItemViewModel(home, "start.png", Select),
             new NavItemViewModel(ticketsPage, "readme.png", Select) { TutorialId = TutorialIds.NavTickets },
-            new NavItemViewModel(_orders, "programs.png", Select),
-            new NavItemViewModel(inventory, "manual.png", Select),
-            new NavItemViewModel(reports, "history.png", Select),
+            new NavItemViewModel(_orders, "programs.png", Select) { TutorialId = TutorialIds.NavOrders },
+            new NavItemViewModel(inventory, "manual.png", Select) { TutorialId = TutorialIds.NavInventory },
+            new NavItemViewModel(reports, "history.png", Select) { TutorialId = TutorialIds.NavReports },
         };
 
         _homeItem = NavItems[0];
@@ -128,6 +132,7 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
     {
         var report = _objectives.BuildShiftReport();
         if (report is null) return;
+        _runHistory?.RecordShift(_logistics.RunId, report);
         _reportPresenter.Show(new ShiftReportViewModel(report, viewResult: OpenOrders, nextShift: ContinueFromReport));
     }
 
@@ -138,6 +143,7 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
     private void ContinueFromReport()
     {
         bool wasFinal = _logistics.LastResult?.IsFinalShift == true;
+        if (wasFinal) _runHistory?.CompleteRun(_logistics.RunId, Username);
         _shiftScreen.RestoreMusic();
         _logistics.ContinueToNextShift();
         Select(wasFinal ? _ordersItem : _homeItem);
@@ -163,6 +169,9 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
         Show(item);
         Navigated?.Invoke(PageNavigationKind.Forward);
         if (item.Page is TicketsPageViewModel) TicketsOpened?.Invoke();
+        if (item.Page is OrdersPageViewModel) _tutorial.Report(TutorialEvent.OrdersOpened);
+        if (item.Page is InventoryPageViewModel) _tutorial.Report(TutorialEvent.InventoryOpened);
+        if (item.Page is LogsReportsPageViewModel) _tutorial.Report(TutorialEvent.ReportsOpened);
     }
 
     private void Show(NavItemViewModel item)

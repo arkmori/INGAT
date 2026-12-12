@@ -19,7 +19,7 @@
 						<DataTemplate>
 							<Border Classes="tab" Classes.active="{Binding IsActive}">
 								<StackPanel Orientation="Horizontal">
-									<Button Classes="plain" Padding="14,6,10,6" Command="{Binding SelectCommand}" IsEnabled="{Binding IsEnabled}">
+								<Button Classes="plain" Padding="14,6,10,6" Command="{Binding SelectCommand}" IsEnabled="{Binding IsEnabled}" tut:TutorialTarget.Id="{Binding TutorialId}">
 										<TextBlock Text="{Binding Title}" />
 									</Button>
 									<Button Classes="tabclose" Command="{Binding CloseCommand}" IsVisible="{Binding CanClose}">
@@ -59,7 +59,7 @@
 					</StackPanel>
 				</Button>
 
-				<Border Grid.Column="2" Classes="sunken" Background="White" Padding="8,5">
+				<Border Grid.Column="2" Classes="sunken" Background="White" Padding="8,5" tut:TutorialTarget.Id="login-address-bar">
 					<TextBox Text="{Binding AddressText, Mode=OneWay}" IsReadOnly="True"
 							 Background="Transparent" BorderThickness="0" Padding="0,3"
 							 FontFamily="Consolas, Courier New, monospace"

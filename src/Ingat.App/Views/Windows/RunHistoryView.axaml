@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Ingat.App.Views.Windows.RunHistoryView">
+  <Grid RowDefinitions="Auto,*" Background="#C0C0C0">
+    <Border Grid.Row="0" Classes="wintitle" Padding="12,8">
+      <TextBlock Text="Completed runs" Foreground="White" FontSize="18" FontWeight="Bold" />
+    </Border>
+
+    <Grid Grid.Row="1" Margin="12">
+      <TextBlock Text="{Binding EmptyText}" IsVisible="{Binding !HasRuns}"
+                 HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap"
+                 MaxWidth="420" FontSize="16" Foreground="#333333" />
+      <ScrollViewer IsVisible="{Binding HasRuns}" VerticalScrollBarVisibility="Auto">
+        <ItemsControl ItemsSource="{Binding Runs}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Border Classes="raised" Background="#E8E8E8" Padding="14" Margin="0,0,0,12">
+                <StackPanel Spacing="8">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{Binding PlayerAndDate}" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding Score}" FontSize="16" FontWeight="Bold" Foreground="#0A246A" />
+                  </Grid>
+                  <ItemsControl ItemsSource="{Binding Shifts}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Grid ColumnDefinitions="100,90,*" Margin="4,2">
+                          <TextBlock Text="{Binding Label}" FontWeight="Bold" />
+                          <TextBlock Grid.Column="1" Text="{Binding Score}" />
+                          <TextBlock Grid.Column="2" Text="{Binding Decisions}" Foreground="#555555" TextWrapping="Wrap" />
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Grid>
+  </Grid>
+</UserControl>

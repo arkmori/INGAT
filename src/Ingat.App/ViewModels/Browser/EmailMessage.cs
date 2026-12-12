@@ -16,6 +16,7 @@ public sealed record EmailMessage(
     int Points = 0,
     bool IsObjectivesMail = false)
 {
+    public string? TutorialId => IsObjectivesMail ? Ingat.App.ViewModels.Tutorial.TutorialIds.ObjectiveMail : null;
     public string From => $"{Sender} <{SenderAddress}>";
     public string Preview => Body.Count > 0 ? Body[0] : "";
     public bool HasObjectives => Objectives.Count > 0;

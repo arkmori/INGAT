@@ -20,7 +20,7 @@ public sealed class WindowManagerService
 
     /// <summary>Opens a window, or brings the existing one with the same key to the front.</summary>
     public DesktopWindowViewModel Open(string key, string title, string iconUri, ViewModelBase content,
-        double width, double height, bool canMinimize = true, bool canResize = true)
+        double width, double height, bool canMinimize = true, bool canResize = true, bool disposeContentOnClose = true)
     {
         var existing = Windows.FirstOrDefault(w => w.Key == key);
         if (existing is not null)
@@ -30,7 +30,7 @@ public sealed class WindowManagerService
         }
 
         int slot = _openedCount++ % 6; // cascade like a real desktop
-        var window = new DesktopWindowViewModel(this, key, title, iconUri, content, width, height, canMinimize, canResize)
+        var window = new DesktopWindowViewModel(this, key, title, iconUri, content, width, height, canMinimize, canResize, disposeContentOnClose)
         {
             X = 260 + slot * 28,
             Y = 30 + slot * 28
@@ -68,10 +68,10 @@ public sealed class WindowManagerService
         ActivateTopmost();
     }
 
-    public void Close(DesktopWindowViewModel window)
+    public void Close(DesktopWindowViewModel window, bool forceDispose = false)
     {
         if (!Windows.Remove(window)) return;
-        (window.Content as IDisposable)?.Dispose();
+        if (forceDispose || window.DisposeContentOnClose) (window.Content as IDisposable)?.Dispose();
         window.IsActive = false;
         ActivateTopmost();
     }

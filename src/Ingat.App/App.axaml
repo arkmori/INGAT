@@ -28,6 +28,9 @@
 		<DataTemplate DataType="vmwin:ShiftReportViewModel">
 			<winviews:ShiftReportView />
 		</DataTemplate>
+		<DataTemplate DataType="vmwin:RunHistoryViewModel">
+			<winviews:RunHistoryView />
+		</DataTemplate>
 		<DataTemplate DataType="vmwin:MessageBoxViewModel">
 			<shared:MessageBoxView />
 		</DataTemplate>

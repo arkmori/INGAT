@@ -65,6 +65,7 @@ public partial class App : global::Avalonia.Application
         services.AddSingleton<TicketService>();
         services.AddSingleton<ThreatLog>();
         services.AddSingleton<ShiftObjectivesService>();
+        services.AddSingleton<RunHistoryService>();
 
         services.AddSingleton<IMailTemplateSource, InMemoryMailTemplates>();
         services.AddSingleton(serviceProvider => new MailboxService(

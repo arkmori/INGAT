@@ -9,6 +9,15 @@ public enum TutorialEvent
     WeakPasswordRejected,    // the user name was fine but the password was not strong enough
     AccountCreated,
     LoggedIn,
+    LoginPhishingDomainShown,
+    LoginPhishingCompleted,
+    EmailsOpened,
+    ObjectivesCopied,
+    ObjectivesMailOpened,
+    OrdersOpened,
+    InventoryOpened,
+    ReportsOpened,
+    AllObjectivesComplete,
     TicketsOpened,           // the Tickets button in the sidebar was clicked
     UpdatePromptShown,       // the "browser update" challenge popped up
     UpdatePromptDismissed,   // "Remind me later"
@@ -50,4 +59,11 @@ public static class TutorialIds
     public const string UpdateSite = "update-site";
     public const string UpdateSiteReturn = "update-site-return";
     public const string FirstTicket = "first-ticket";
+    public const string BrowserEmails = "browser-emails";
+    public const string LoginAddressBar = "login-address-bar";
+    public const string NavOrders = "nav-orders";
+    public const string NavInventory = "nav-inventory";
+    public const string NavReports = "nav-reports";
+    public const string CopyObjectives = "copy-objectives";
+    public const string ObjectiveMail = "objective-mail";
 }

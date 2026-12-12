@@ -48,6 +48,7 @@ public sealed class LogisticsRunService
 
     /// <summary>Goes up by one every time a new run starts, so other services know to start over too.</summary>
     public int RunNumber { get; private set; }
+    public Guid RunId { get; private set; } = Guid.NewGuid();
 
     public int CurrentShift { get; private set; }
     public int LastShift => _seed.LastShift;
@@ -76,6 +77,7 @@ public sealed class LogisticsRunService
         CurrentShift = 1;
         Phase = RunPhase.Working;
         RunNumber++;
+        RunId = Guid.NewGuid();
         _ordersForRun = _seed.Orders.ToList();
         Changed?.Invoke();
     }

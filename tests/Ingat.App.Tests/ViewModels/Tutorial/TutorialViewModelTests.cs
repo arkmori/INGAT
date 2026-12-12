@@ -4,138 +4,115 @@ using static Ingat.App.ViewModels.Tutorial.TutorialEvent;
 
 namespace Ingat.App.Tests.ViewModels.Tutorial;
 
-public class TutorialViewModelTests
+public sealed class TutorialViewModelTests
 {
     private static TutorialViewModel Started()
     {
         var vm = new TutorialViewModel();
         vm.Begin();
+        vm.NextCommand.Execute(null);
+        vm.NextCommand.Execute(null);
+        vm.NextCommand.Execute(null);
         return vm;
     }
 
-    private static TutorialViewModel AtTicketsStep(bool denial = false)
+    private static TutorialViewModel AtLoginPhishingPrompt()
     {
         var vm = Started();
-        vm.Choices[denial ? 0 : 1].Command.Execute(null);
         vm.Report(BrowserOpened);
+        vm.Report(UpdatePromptDismissed);
+        vm.NextCommand.Execute(null);
+        vm.NextCommand.Execute(null);
         vm.Report(CreateAccountScreenShown);
         vm.Report(AccountCreated);
         vm.Report(LoggedIn);
+        vm.Report(LoginPhishingDomainShown);
         return vm;
     }
 
     [Fact]
-    public void Starts_ShadowingEverything_UntilAReplyIsPicked()
+    public void StartsByAskingThePlayerToOpenTheBrowser()
     {
         var vm = Started();
-
-        Assert.Equal(TutorialViewModel.WorkstationLine, vm.Text);
-        Assert.Empty(vm.Targets);
-        Assert.True(vm.ShowChoices);
-
-        vm.Report(BrowserOpened); // nothing the scene asked for
-        Assert.Equal(TutorialStep.Intro, vm.Step);
-    }
-
-    [Theory]
-    [InlineData(true, TutorialViewModel.ReplyA)]
-    [InlineData(false, TutorialViewModel.ReplyB)]
-    public void EachReply_GetsItsOwnLine_AndAsksForTheComputer(bool denial, string expected)
-    {
-        var vm = Started();
-        vm.Choices[denial ? 0 : 1].Command.Execute(null);
-
-        Assert.Equal(expected, vm.Text);
+        Assert.Equal(TutorialStep.TurnOnComputer, vm.Step);
         Assert.Equal(new[] { TutorialIds.DesktopIngatIcon }, vm.Targets);
+        vm.Report(LoggedIn);
+        Assert.Equal(TutorialStep.TurnOnComputer, vm.Step);
     }
 
     [Fact]
-    public void ASteps_OnlyEndsWithItsOwnAction()
+    public void BrowserUpdateChallengeMustBeHandledBeforeAccountSetup()
     {
         var vm = Started();
-        vm.Choices[1].Command.Execute(null);
-
-        vm.Report(LoggedIn);
-        vm.Report(TicketsOpened);
-        vm.Report(CreateAccountScreenShown);
-        Assert.Equal(TutorialStep.TurnOnComputer, vm.Step);
-
         vm.Report(BrowserOpened);
+        Assert.Equal(TutorialStep.UpdateChallenge, vm.Step);
+        Assert.False(vm.ShowDialogue);
+        vm.Report(UpdatePromptDismissed);
+        Assert.Equal(TutorialStep.UpdateClosedOk, vm.Step);
+        vm.NextCommand.Execute(null);
+        Assert.Equal(TutorialStep.UpdateWarning, vm.Step);
+        vm.NextCommand.Execute(null);
         Assert.Equal(TutorialStep.OpenCreateAccount, vm.Step);
     }
 
     [Fact]
-    public void WeakPassword_ShowsTheStrongerPasswordLine_UntilTheAccountExists()
+    public void WeakPasswordKeepsAccountSetupOnScreen()
     {
         var vm = Started();
-        vm.Choices[1].Command.Execute(null);
         vm.Report(BrowserOpened);
+        vm.Report(UpdatePromptDismissed);
+        vm.NextCommand.Execute(null);
+        vm.NextCommand.Execute(null);
         vm.Report(CreateAccountScreenShown);
-
         vm.Report(WeakPasswordRejected);
         Assert.Equal(TutorialViewModel.WeakPasswordLine, vm.Text);
-
         vm.Report(AccountCreated);
-        Assert.Equal(TutorialViewModel.TicketsLine, vm.Text);
+        Assert.Equal(TutorialStep.LogIn, vm.Step);
     }
 
     [Fact]
-    public void UpdatePrompt_ClosedOrLeftWithoutDownloading_GetsTheCompliment()
+    public void PhishingAddressMustBeCorrectedBeforeTheEmailWalkthrough()
     {
-        var vm = AtTicketsStep();
-        vm.Report(UpdatePromptShown);
-        Assert.False(vm.ShowDialogue); // a test: nobody guides the player
-
-        vm.Report(UpdatePromptDismissed);
-        Assert.Equal(TutorialViewModel.UpdateClosedLine, vm.Text);
-        Assert.True(vm.ShowNext);
-
-        vm.NextCommand.Execute(null);
-        Assert.Equal(TutorialStep.OpenTicket, vm.Step);
+        var vm = AtLoginPhishingPrompt();
+        Assert.Equal(TutorialStep.LoginPhishingPrompt, vm.Step);
+        Assert.Equal(new[] { TutorialIds.LoginAddressBar }, vm.Targets);
+        vm.Report(LoginPhishingCompleted);
+        Assert.Equal(TutorialStep.OpenEmails, vm.Step);
     }
 
     [Fact]
-    public void UpdateSiteDownload_IsCancelled_AndThePlayerMustGoBack()
+    public void CompletionWaitsForEveryStepAndForTheLogoutObjective()
     {
-        var vm = AtTicketsStep();
-        vm.Report(UpdatePromptShown);
-        vm.Report(UpdateDownloadClicked);
-
-        Assert.Equal(TutorialViewModel.UpdateDownloadLine, vm.Text);
-        Assert.Equal(new[] { TutorialIds.UpdateSiteReturn }, vm.Targets);
-
-        vm.Report(UpdateSiteClosed);
-        Assert.Equal(TutorialStep.OpenTicket, vm.Step);
-    }
-
-    [Fact]
-    public void Ticket_StaysClosedUntilClicked_ThenFinishesOnAnAnswer()
-    {
-        var vm = AtTicketsStep();
+        var vm = AtLoginPhishingPrompt();
+        vm.Report(LoginPhishingCompleted);
+        vm.Report(EmailsOpened);
+        vm.Report(ObjectivesMailOpened);
+        vm.Report(ObjectivesCopied);
         vm.Report(TicketsOpened);
-
-        Assert.True(vm.ConcealFirstTicket);
-        vm.Report(TicketAnswered); // cannot answer a closed ticket
-        Assert.Equal(TutorialStep.OpenTicket, vm.Step);
-
         vm.Report(TicketOpened);
-        Assert.False(vm.ConcealFirstTicket);
-        Assert.Equal(new[] { TutorialIds.FirstTicket }, vm.Targets);
-
         vm.Report(TicketAnswered);
-        Assert.True(vm.IsFinished);
+        vm.Report(OrdersOpened);
+        vm.Report(InventoryOpened);
+        vm.Report(ReportsOpened);
+
+        Assert.Equal(TutorialStep.AwaitObjectives, vm.Step);
         Assert.False(vm.IsActive);
+        vm.Report(AllObjectivesComplete);
+        Assert.Equal(TutorialStep.PostLogoutQuestion, vm.Step);
+        Assert.True(vm.ShowChoices);
+        vm.Choices[0].Command.Execute(null);
+        Assert.Equal(TutorialStep.TutorialComplete, vm.Step);
+        Assert.True(vm.IsActive);
+        vm.NextCommand.Execute(null);
+        Assert.True(vm.IsFinished);
     }
 
     [Fact]
-    public void Skip_EndsTheTutorial_AndReopensTheTicket()
+    public void CannotSkipObjectiveWalkthroughToShowTheCompletionScreen()
     {
-        var vm = AtTicketsStep();
-        vm.Report(TicketsOpened);
-
-        vm.Skip();
-
-        Assert.False(vm.IsActive);
-        Assert.False(vm.ConcealFirstTicket);
+        var vm = Started();
+        vm.Report(AllObjectivesComplete);
+        Assert.NotEqual(TutorialStep.TutorialComplete, vm.Step);
+        Assert.NotEqual(TutorialStep.PostLogoutQuestion, vm.Step);
     }
 }

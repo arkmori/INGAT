@@ -3,6 +3,7 @@ using System.Windows.Input;
 using Ingat.App.Services;
 using Ingat.Application.DTOs;
 using Ingat.Application.Services;
+using Ingat.App.ViewModels.Tutorial;
 
 namespace Ingat.App.ViewModels.Browser;
 
@@ -16,6 +17,7 @@ public sealed class EmailViewModel : ViewModelBase, IBrowserPage, IDisposable
     private readonly NoteService _note;
     private readonly MailboxService _mailbox;
     private readonly ShiftObjectivesService? _objectives;
+    private readonly ITutorialEvents _tutorial;
     private readonly RelayCommand _markReadCommand;
     private readonly RelayCommand _reportCommand;
     private readonly RelayCommand _deleteCommand;
@@ -26,12 +28,13 @@ public sealed class EmailViewModel : ViewModelBase, IBrowserPage, IDisposable
     private string _statusText = "";
 
     public EmailViewModel(NoteService note, MailboxService mailbox, ShiftObjectivesService? objectives = null,
-        ISoundEffects? sfx = null)
+        ISoundEffects? sfx = null, ITutorialEvents? tutorial = null)
     {
         _sfx = sfx ?? new NullSoundEffects();
         _note = note;
         _mailbox = mailbox;
         _objectives = objectives;
+        _tutorial = tutorial ?? NullTutorialEvents.Instance;
 
         Messages = new ObservableCollection<EmailMessage>();
         Folders = new ObservableCollection<EmailFolderViewModel>
@@ -128,6 +131,7 @@ public sealed class EmailViewModel : ViewModelBase, IBrowserPage, IDisposable
         {
             _objectives?.MarkObjectivesEmailOpened();
             NavigateTo(SelectedFolder, message);
+            _tutorial.Report(TutorialEvent.ObjectivesMailOpened);
             return;
         }
 
@@ -201,6 +205,7 @@ public sealed class EmailViewModel : ViewModelBase, IBrowserPage, IDisposable
 
         _note.SetObjectives(_objectives?.ObjectiveEmailLines ?? OpenMessage.NumberedObjectives);
         StatusText = "Copied to your note.";
+        _tutorial.Report(TutorialEvent.ObjectivesCopied);
     }
 
     private EmailMessage CreateDailyObjectiveMessage()

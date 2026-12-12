@@ -33,6 +33,7 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
     private string? _lastDownloadChoice;
     private string _threatFeedbackText = "";
     private bool _updateChallengePending;
+    private bool _disposed;
 
     public BrowserViewModel(ViewModelBase systemPage, ViewModelBase emailPage, bool showUpdatePrompt = false,
         ITutorialEvents? tutorial = null)
@@ -57,6 +58,12 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
         // Mail is available from the browser even before the player signs in to INGAT.
         _emailTab.IsEnabled = true;
         Activate(_systemTab, recordHistory: false);
+        if (_updateChallengePending)
+        {
+            _updateChallengePending = false;
+            IsUpdatePromptVisible = true;
+            _tutorial.Report(TutorialEvent.UpdatePromptShown);
+        }
         if (_gamePage is not null)
         {
             _gamePage.LoginPhishingDomainEventChanged += OnLoginPhishingDomainEventChanged;
@@ -68,6 +75,8 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
     // Called when the browser window closes: every page stops listening to the run and the mailbox
     public void Dispose()
     {
+        if (_disposed) return;
+        _disposed = true;
         if (_gamePage is not null)
         {
             _gamePage.LoginPhishingDomainEventChanged -= OnLoginPhishingDomainEventChanged;
@@ -154,7 +163,11 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
     {
         if (!IsLoginPhishingDomainEventActive || _gamePage is null) return false;
         bool completed = await _gamePage.CompleteLoginPhishingTutorialAsync();
-        if (completed) ThreatFeedbackText = "Phishing address caught. The INGAT address is restored.";
+        if (completed)
+        {
+            ThreatFeedbackText = "Phishing address caught. The INGAT address is restored.";
+            _tutorial.Report(TutorialEvent.LoginPhishingCompleted);
+        }
         return completed;
     }
 
@@ -198,7 +211,11 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
     }
 
     // Called when the player clicks a tab
-    private void SelectTab(BrowserTabViewModel tab) => Activate(tab, recordHistory: true);
+    private void SelectTab(BrowserTabViewModel tab)
+    {
+        Activate(tab, recordHistory: true);
+        if (ReferenceEquals(tab, _emailTab)) _tutorial.Report(TutorialEvent.EmailsOpened);
+    }
 
     private void OnTicketsTabOpened()
     {

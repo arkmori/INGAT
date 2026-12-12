@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Shapes;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -78,6 +79,14 @@ public partial class TutorialView : UserControl
         return true;
     }
 
+    private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (_vm is not { TapToContinue: true }) return;
+        if (e.Source is Visual source && source.FindAncestorOfType<Button>(true) is not null) return;
+        _vm.NextCommand.Execute(null);
+        e.Handled = true;
+    }
+
     private bool IsInsideThis(Visual source) => source.GetSelfAndVisualAncestors().Any(v => ReferenceEquals(v, this));
 
     // ---------- Drawing ----------
@@ -112,7 +121,7 @@ public partial class TutorialView : UserControl
         var pieces = missing ? new List<Rect> { whole } : TutorialGeometry.Shadow(whole, holes);
         foreach (var piece in pieces)
         {
-            var shade = new Border { Width = piece.Width, Height = piece.Height, Background = ShadowBrush, IsHitTestVisible = !missing };
+            var shade = new Rectangle { Width = piece.Width, Height = piece.Height, Fill = ShadowBrush, IsHitTestVisible = !missing };
             Canvas.SetLeft(shade, piece.X);
             Canvas.SetTop(shade, piece.Y);
             ShadowLayer.Children.Add(shade);
@@ -169,7 +178,7 @@ public partial class TutorialView : UserControl
         if (DialogueDock.VerticalAlignment != wanted)
         {
             DialogueDock.VerticalAlignment = wanted;
-            DialogueDock.Margin = wanted == VerticalAlignment.Top ? new Thickness(16) : new Thickness(16, 16, 16, 52);
+            DialogueDock.Margin = wanted == VerticalAlignment.Top ? new Thickness(16) : new Thickness(0);
         }
     }
 }

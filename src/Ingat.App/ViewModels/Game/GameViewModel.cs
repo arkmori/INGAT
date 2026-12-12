@@ -19,6 +19,7 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage, IDisposable
     private readonly IShiftCompletePresenter _shiftScreen;
     private readonly IShiftReportPresenter _reportPresenter;
     private readonly ITutorialEvents _tutorial;
+    private readonly RunHistoryService? _runHistory;
     private readonly Stack<ViewModelBase> _back = new();
     private ViewModelBase _currentScreen;
     private AccountDto? _activeAccount;
@@ -29,7 +30,8 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage, IDisposable
     public GameViewModel(AccountService accounts, LogisticsRunService logistics,
         ShiftObjectivesService? objectives = null, TicketService? tickets = null, ThreatLog? threats = null,
         ISoundEffects? sfx = null, IShiftCompletePresenter? shiftScreen = null,
-        IShiftReportPresenter? reportPresenter = null, ITutorialEvents? tutorial = null)
+        IShiftReportPresenter? reportPresenter = null, ITutorialEvents? tutorial = null,
+        RunHistoryService? runHistory = null)
     {
         _accounts = accounts;
         _logistics = logistics;
@@ -40,6 +42,7 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage, IDisposable
         _shiftScreen = shiftScreen ?? new NullShiftCompletePresenter();
         _reportPresenter = reportPresenter ?? new NullShiftReportPresenter();
         _tutorial = tutorial ?? NullTutorialEvents.Instance;
+        _runHistory = runHistory;
         _currentScreen = NewLoginScreen("", "");
     }
 
@@ -181,7 +184,7 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage, IDisposable
             _objectives.RecordThreat(threat.Source, threat.Accepted);
         _pendingThreats.Clear();
         var shell = new MainShellViewModel(account, _logistics, _objectives, _tickets, _sfx, _shiftScreen,
-            () => ShowLogin(), _reportPresenter, _tutorial);
+            () => ShowLogin(), _reportPresenter, _tutorial, _runHistory);
         shell.Navigated += kind => Navigated?.Invoke(kind);
         shell.TicketsOpened += OnTicketsOpened;
 
@@ -189,6 +192,9 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage, IDisposable
         CurrentScreen = shell;
         Navigated?.Invoke(PageNavigationKind.Reset);
         _tutorial.Report(TutorialEvent.LoggedIn);
+        _tutorial.Report(_loginPhishingEventActive
+            ? TutorialEvent.LoginPhishingDomainShown
+            : TutorialEvent.LoginPhishingCompleted);
     }
 
     // Notify the browser first: it may show the update challenge before the tutorial advances.

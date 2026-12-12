@@ -70,7 +70,8 @@ public sealed class MainWindowViewModel : ViewModelBase
     public void ShutDown()
     {
         IsProgramsMenuOpen = false;
-        foreach (var window in _windows.Windows.ToList()) _windows.Close(window);
+        foreach (var window in _windows.Windows.ToList()) _windows.Close(window, forceDispose: true);
+        _launcher.ResetBrowserSession();
     }
 
     public void Tick() => ClockText = DateTime.Now.ToString("HH:mm");
