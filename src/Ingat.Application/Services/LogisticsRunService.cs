@@ -29,22 +29,18 @@ public sealed class LogisticsRunService
     private readonly ILogisticsSeed _seed;
     private readonly InventoryProjection _inventory;
     private readonly Dictionary<string, string> _orderNumberByEntry;
-    private readonly int? _randomSeed;
     private readonly Dictionary<string, Decision> _decisions = new();
     private readonly List<FlagRecord> _flags = new();
     private readonly List<ShiftResultDto> _results = new();
-    private Random _random;
     private IReadOnlyList<OrderRequest> _ordersForRun;
 
     public LogisticsRunService(ILogisticsSeed seed, int? randomSeed = null)
     {
         _seed = seed;
-        _randomSeed = randomSeed;
-        _random = CreateRandom();
         _inventory = new InventoryProjection(seed);
         _orderNumberByEntry = seed.Entries.Concat(seed.PoolEntries).ToDictionary(e => e.Id, e => e.OrderNumber);
         CurrentShift = 1;
-        _ordersForRun = DrawOrdersForRun();
+        _ordersForRun = seed.Orders.ToList();
     }
 
     /// <summary>Raised after anything the pages show has changed.</summary>
@@ -80,8 +76,7 @@ public sealed class LogisticsRunService
         CurrentShift = 1;
         Phase = RunPhase.Working;
         RunNumber++;
-        _random = CreateRandom();
-        _ordersForRun = DrawOrdersForRun();
+        _ordersForRun = _seed.Orders.ToList();
         Changed?.Invoke();
     }
 
@@ -320,34 +315,6 @@ public sealed class LogisticsRunService
     // ---------- Helpers ----------
 
     private bool IsDecidable(OrderRequest o) => !o.IsEarlier && o.ReceivedShift == CurrentShift;
-
-    private Random CreateRandom() => _randomSeed is null
-        ? new Random()
-        : new Random(unchecked(_randomSeed.Value + RunNumber));
-
-    private IReadOnlyList<OrderRequest> DrawOrdersForRun()
-    {
-        var selected = _seed.Orders.Where(order => order.IsEarlier).ToList();
-
-        for (int shift = 1; shift <= LastShift; shift++)
-        {
-            var candidates = _seed.Orders
-                .Where(order => !order.IsEarlier && order.ReceivedShift == shift)
-                .OrderBy(_ => _random.Next())
-                .ToList();
-            int wanted = Math.Min(_random.Next(3, 6), candidates.Count);
-            var chosen = new List<OrderRequest>();
-
-            var legitimate = candidates.FirstOrDefault(order => order.Truth?.ShouldAccept == true);
-            var suspicious = candidates.FirstOrDefault(order => order.Truth?.ShouldAccept == false);
-            if (legitimate is not null) chosen.Add(legitimate);
-            if (suspicious is not null && chosen.Count < wanted) chosen.Add(suspicious);
-            chosen.AddRange(candidates.Where(order => !chosen.Contains(order)).Take(wanted - chosen.Count));
-            selected.AddRange(chosen);
-        }
-
-        return selected;
-    }
 
     private bool IsLocked(FlagRecord f) => f.Shift < CurrentShift || Phase != RunPhase.Working;
 

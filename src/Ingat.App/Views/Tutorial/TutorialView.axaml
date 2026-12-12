@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Ingat.App.Views.Tutorial.TutorialView"
+             IsVisible="{Binding IsActive}">
+
+	<!-- The shadow and the highlight frames are drawn in code (TutorialView.axaml.cs) because they follow the targets -->
+	<Grid>
+		<Canvas x:Name="ShadowLayer" />
+		<Canvas x:Name="FrameLayer" IsHitTestVisible="False" />
+
+		<!-- Mane-san and her text box: smaller than in the opening scene -->
+		<Grid x:Name="DialogueDock" IsVisible="{Binding ShowDialogue}" ColumnDefinitions="Auto,Auto"
+			  HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="16,16,16,52">
+
+			<Image Grid.Column="0" Source="avares://Ingat.App/Assets/Characters/mane-san.png" Height="170" Stretch="Uniform"
+				   VerticalAlignment="Bottom" RenderOptions.BitmapInterpolationMode="HighQuality" />
+
+			<Border Grid.Column="1" MinWidth="300" MaxWidth="400" VerticalAlignment="Bottom" Margin="6,0,0,10"
+					Background="#F4F1E6" BorderBrush="#1B3A46" BorderThickness="2" CornerRadius="6"
+					BoxShadow="0 6 16 1 #77000000">
+				<StackPanel Margin="14,10,14,10" Spacing="6">
+					<TextBlock Text="{Binding Speaker}" FontWeight="Bold" FontSize="13" Foreground="#1B3A46" />
+					<TextBlock Text="{Binding Text}" FontSize="15" TextWrapping="Wrap" Foreground="#111111" />
+					<TextBlock Text="{Binding Hint}" IsVisible="{Binding HasHint}" FontSize="12" FontStyle="Italic"
+							   TextWrapping="Wrap" Foreground="#8A5A00" />
+
+					<ItemsControl IsVisible="{Binding ShowChoices}" ItemsSource="{Binding Choices}">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate>
+								<Button Content="{Binding Text}" Command="{Binding Command}" HorizontalAlignment="Stretch"
+										HorizontalContentAlignment="Left" Padding="10,5" Margin="0,0,0,5" FontSize="13" />
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+
+					<Button Content="Next" IsVisible="{Binding ShowNext}" Command="{Binding NextCommand}"
+							HorizontalAlignment="Right" Padding="18,4" />
+				</StackPanel>
+			</Border>
+		</Grid>
+
+		<Button Content="Skip tutorial" Command="{Binding SkipCommand}" FontSize="12" Padding="12,3"
+				HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,12,6" />
+	</Grid>
+</UserControl>

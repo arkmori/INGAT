@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:Ingat.App.Converters"
+             xmlns:tut="using:Ingat.App.Views.Tutorial"
              x:Class="Ingat.App.Views.Game.MainShellView"
              Background="#C0C0C0">
   <Grid RowDefinitions="Auto,*,Auto">
@@ -23,7 +24,7 @@
           <ItemsControl Grid.Row="0" ItemsSource="{Binding NavItems}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <Button Classes="navitem" Classes.active="{Binding IsSelected}"
+                <Button Classes="navitem" Classes.active="{Binding IsSelected}" tut:TutorialTarget.Id="{Binding TutorialId}"
                         Command="{Binding SelectCommand}" HorizontalAlignment="Stretch">
                   <StackPanel Orientation="Horizontal" Spacing="10">
                     <Image Source="{Binding IconUri, Converter={x:Static conv:AssetImageConverter.Instance}}"

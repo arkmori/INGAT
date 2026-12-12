@@ -9,7 +9,7 @@ namespace Ingat.App.Services;
 public sealed class AudioSettings : ViewModelBase
 {
     public const int DefaultMasterVolumePercent = 100;
-    public const int DefaultMusicVolumePercent = 30;
+    public const int DefaultMusicVolumePercent = 40;
     public const int DefaultSfxVolumePercent = 40;
 
     private int _masterVolumePercent = DefaultMasterVolumePercent;

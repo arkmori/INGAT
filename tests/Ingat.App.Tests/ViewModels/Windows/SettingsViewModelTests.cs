@@ -13,8 +13,8 @@ public class SettingsViewModelTests
 
         Assert.Equal(100, vm.MasterVolume);
         Assert.Equal("100%", vm.MasterVolumeText);
-        Assert.Equal(30, vm.MusicVolume);
-        Assert.Equal("30%", vm.MusicVolumeText);
+        Assert.Equal(40, vm.MusicVolume);
+        Assert.Equal("40%", vm.MusicVolumeText);
         Assert.Equal(40, vm.SfxVolume);
         Assert.Equal("40%", vm.SfxVolumeText);
         Assert.False(vm.IsMusicMuted);

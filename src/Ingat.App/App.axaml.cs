@@ -4,6 +4,7 @@ using Avalonia.Markup.Xaml;
 using Ingat.App.Services;
 using Ingat.App.ViewModels.Desktop;
 using Ingat.App.ViewModels.Dialogue;
+using Ingat.App.ViewModels.Tutorial;
 using Ingat.App.Views.Desktop;
 using Ingat.Application.Interfaces;
 using Ingat.Application.Services;
@@ -36,7 +37,8 @@ public partial class App : global::Avalonia.Application
                 Services.GetRequiredService<DialogueViewModel>(),
                 Services.GetRequiredService<MusicPlayer>(),
                 Services.GetRequiredService<AudioSettings>(),
-                Services.GetRequiredService<DisplaySettings>());
+                Services.GetRequiredService<DisplaySettings>(),
+                Services.GetRequiredService<TutorialViewModel>());
             window.ConfigureShiftComplete(Services.GetRequiredService<ShiftCompletePresenter>());
 
             desktop.MainWindow = window;
@@ -71,6 +73,8 @@ public partial class App : global::Avalonia.Application
 
         services.AddSingleton<PlayerSession>();
         services.AddSingleton<DialogueViewModel>();
+        services.AddSingleton<TutorialViewModel>();
+        services.AddSingleton<ITutorialEvents>(sp => sp.GetRequiredService<TutorialViewModel>());
         services.AddSingleton<AudioSettings>();
         services.AddSingleton<DisplaySettings>();
         services.AddSingleton<MusicPlayer>();

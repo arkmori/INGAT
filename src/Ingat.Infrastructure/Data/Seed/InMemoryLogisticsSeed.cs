@@ -20,8 +20,10 @@ public sealed class InMemoryLogisticsSeed : ILogisticsSeed
         Items = BuildItems();
         Partners = BuildPartners();
         Entries = BuildEntries();
-        PoolEntries = GeneratedInventory.Build(Items, Partners, Last);
-        Orders = BuildOrders().Concat(GeneratedOrders.Build(PoolEntries, Items, Last)).ToList();
+        // The documented shifts use the curated entries and orders below. Keep the optional pool empty
+        // so routine generated records do not change stock counts or the 38-point scoring plan.
+        PoolEntries = Array.Empty<InventoryEntry>();
+        Orders = BuildOrders();
         Checks = BuildChecks();
     }
 

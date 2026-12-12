@@ -43,6 +43,8 @@ public sealed class CreateAccountViewModel : ViewModelBase, IRefreshable
         $"User name: {AccountRules.UsernameMinLength} to {AccountRules.UsernameMaxLength} letters, numbers or underscores. " +
         $"Password: at least {AccountRules.PasswordMinLength} characters with an uppercase letter, a number and a special symbol.";
 
+    public event Action? WeakPasswordRejected;
+
     public ICommand CreateCommand { get; }
     public ICommand CancelCommand { get; }
 
@@ -58,6 +60,8 @@ public sealed class CreateAccountViewModel : ViewModelBase, IRefreshable
     public async Task CreateAsync()
     {
         ErrorMessage = "";
+        bool weakPassword = AccountRules.ValidateUsername(Username) is null &&
+            AccountRules.ValidatePassword(Password) is not null;
 
         AccountResult result;
         try
@@ -77,6 +81,9 @@ public sealed class CreateAccountViewModel : ViewModelBase, IRefreshable
         if (result.Succeeded && result.Account is not null)
             _onCreated(result.Account);
         else
+        {
             ErrorMessage = result.Error ?? "The account could not be created.";
+            if (weakPassword) WeakPasswordRejected?.Invoke();
+        }
     }
 }

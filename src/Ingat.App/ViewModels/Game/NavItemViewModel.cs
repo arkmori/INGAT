@@ -18,6 +18,7 @@ public sealed class NavItemViewModel : ViewModelBase
     public PageViewModelBase Page { get; }
     public string Title => Page.Title;
     public string IconUri { get; }
+    public string? TutorialId { get; init; }
 
     public bool IsSelected { get => _isSelected; set => SetProperty(ref _isSelected, value); }
 

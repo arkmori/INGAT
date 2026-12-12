@@ -3,6 +3,7 @@ using System.Windows.Input;
 
 using Ingat.App.ViewModels.Game;
 using Ingat.App.ViewModels.Game.Pages;
+using Ingat.App.ViewModels.Tutorial;
 
 namespace Ingat.App.ViewModels.Browser;
 
@@ -25,14 +26,19 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
     private readonly GameViewModel? _gamePage;
     private readonly BrowserTabViewModel _systemTab;
     private readonly BrowserTabViewModel _emailTab;
+    private readonly ITutorialEvents _tutorial;
     private BrowserTabViewModel? _activeTab;
     private bool _isUpdatePromptVisible;
     private bool _isFakeUpdateSiteVisible;
     private string? _lastDownloadChoice;
     private string _threatFeedbackText = "";
+    private bool _updateChallengePending;
 
-    public BrowserViewModel(ViewModelBase systemPage, ViewModelBase emailPage, bool showUpdatePrompt = false)
+    public BrowserViewModel(ViewModelBase systemPage, ViewModelBase emailPage, bool showUpdatePrompt = false,
+        ITutorialEvents? tutorial = null)
     {
+        _tutorial = tutorial ?? NullTutorialEvents.Instance;
+        _updateChallengePending = showUpdatePrompt;
         Tabs = new ObservableCollection<BrowserTabViewModel>();
         _backCommand = new RelayCommand(_ => GoBack(), _ => CanGoBack);
         _refreshCommand = new RelayCommand(_ => Refresh(), _ => CanRefresh);
@@ -48,14 +54,14 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
         _gamePage = systemPage as GameViewModel;
         _systemTab = AddTab(SystemKey, "INGAT", SystemUrl, systemPage, false);
         _emailTab = AddTab(EmailsKey, "Emails", "https://ingatmail.com", emailPage, false);
-        _emailTab.IsEnabled = _gamePage?.IsLoggedIn == true;
+        // Mail is available from the browser even before the player signs in to INGAT.
+        _emailTab.IsEnabled = true;
         Activate(_systemTab, recordHistory: false);
-        IsUpdatePromptVisible = showUpdatePrompt;
-
         if (_gamePage is not null)
         {
             _gamePage.LoginPhishingDomainEventChanged += OnLoginPhishingDomainEventChanged;
             _gamePage.AuthenticationStateChanged += OnAuthenticationStateChanged;
+            _gamePage.TicketsTabOpened += OnTicketsTabOpened;
         }
     }
 
@@ -66,6 +72,7 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
         {
             _gamePage.LoginPhishingDomainEventChanged -= OnLoginPhishingDomainEventChanged;
             _gamePage.AuthenticationStateChanged -= OnAuthenticationStateChanged;
+            _gamePage.TicketsTabOpened -= OnTicketsTabOpened;
         }
 
         foreach (var tab in Tabs) (tab.Content as IDisposable)?.Dispose();
@@ -193,6 +200,14 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
     // Called when the player clicks a tab
     private void SelectTab(BrowserTabViewModel tab) => Activate(tab, recordHistory: true);
 
+    private void OnTicketsTabOpened()
+    {
+        if (!_updateChallengePending) return;
+        _updateChallengePending = false;
+        IsUpdatePromptVisible = true;
+        _tutorial.Report(TutorialEvent.UpdatePromptShown);
+    }
+
     private void AcceptUpdate()
     {
         ThreatFeedbackText = "";
@@ -205,18 +220,21 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
         IsUpdatePromptVisible = false;
         _gamePage?.RecordThreatEvent("Fake download", false);
         ThreatFeedbackText = "Fake update avoided. You kept the browser safe.";
+        _tutorial.Report(TutorialEvent.UpdatePromptDismissed);
     }
 
     private void SelectDownload(string text)
     {
         LastDownloadChoice = text;
         _gamePage?.RecordThreatEvent("Fake download", true);
+        _tutorial.Report(TutorialEvent.UpdateDownloadClicked);
     }
 
     private void ReturnFromFakeSite()
     {
         IsFakeUpdateSiteVisible = false;
         LastDownloadChoice = null;
+        _tutorial.Report(TutorialEvent.UpdateSiteClosed);
     }
 
     private void Activate(BrowserTabViewModel tab, bool recordHistory)

@@ -1,5 +1,6 @@
 using Ingat.App.Services;
 using Ingat.App.ViewModels.Browser;
+using Ingat.App.ViewModels.Tutorial;
 using Ingat.Application.DTOs;
 using Ingat.Application.Services;
 using Ingat.Infrastructure.Data.Seed;
@@ -17,6 +18,7 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage, IDisposable
     private readonly ISoundEffects _sfx;
     private readonly IShiftCompletePresenter _shiftScreen;
     private readonly IShiftReportPresenter _reportPresenter;
+    private readonly ITutorialEvents _tutorial;
     private readonly Stack<ViewModelBase> _back = new();
     private ViewModelBase _currentScreen;
     private AccountDto? _activeAccount;
@@ -27,7 +29,7 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage, IDisposable
     public GameViewModel(AccountService accounts, LogisticsRunService logistics,
         ShiftObjectivesService? objectives = null, TicketService? tickets = null, ThreatLog? threats = null,
         ISoundEffects? sfx = null, IShiftCompletePresenter? shiftScreen = null,
-        IShiftReportPresenter? reportPresenter = null)
+        IShiftReportPresenter? reportPresenter = null, ITutorialEvents? tutorial = null)
     {
         _accounts = accounts;
         _logistics = logistics;
@@ -37,12 +39,14 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage, IDisposable
         _sfx = sfx ?? new NullSoundEffects();
         _shiftScreen = shiftScreen ?? new NullShiftCompletePresenter();
         _reportPresenter = reportPresenter ?? new NullShiftReportPresenter();
+        _tutorial = tutorial ?? NullTutorialEvents.Instance;
         _currentScreen = NewLoginScreen("", "");
     }
 
     public event Action<PageNavigationKind>? Navigated;
     public event Action<bool>? LoginPhishingDomainEventChanged;
     public event Action<bool>? AuthenticationStateChanged;
+    public event Action? TicketsTabOpened;
     public bool IsLoginPhishingEventActive => _loginPhishingEventActive;
     public bool IsLoggedIn => CurrentScreen is MainShellViewModel;
     public ViewModelBase CurrentScreen
@@ -133,6 +137,7 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage, IDisposable
 
     private void ShowPostRegistrationLogin(AccountDto account)
     {
+        _tutorial.Report(TutorialEvent.AccountCreated);
         _phishingTutorialAccount = account;
         ShowLogin(account.Username, "Account created. Log in to continue.");
         _loginPhishingEventActive = !account.HasCompletedLoginPhishingTutorial;
@@ -144,11 +149,18 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage, IDisposable
     private void ShowCreateAccount()
     {
         _back.Push(CurrentScreen);
-        CurrentScreen = new CreateAccountViewModel(
+        var create = new CreateAccountViewModel(
             _accounts,
             ShowPostRegistrationLogin,
-            () => ShowLogin());
+            () =>
+            {
+                ShowLogin();
+                _tutorial.Report(TutorialEvent.CreateAccountCancelled);
+            });
+        create.WeakPasswordRejected += () => _tutorial.Report(TutorialEvent.WeakPasswordRejected);
+        CurrentScreen = create;
         Navigated?.Invoke(PageNavigationKind.Forward);
+        _tutorial.Report(TutorialEvent.CreateAccountScreenShown);
     }
 
     // Home is the first view after login, so showing the main screen clears the history
@@ -168,11 +180,21 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage, IDisposable
         foreach (var threat in _pendingThreats)
             _objectives.RecordThreat(threat.Source, threat.Accepted);
         _pendingThreats.Clear();
-        var shell = new MainShellViewModel(account, _logistics, _objectives, _tickets, _sfx, _shiftScreen, () => ShowLogin(), _reportPresenter);
+        var shell = new MainShellViewModel(account, _logistics, _objectives, _tickets, _sfx, _shiftScreen,
+            () => ShowLogin(), _reportPresenter, _tutorial);
         shell.Navigated += kind => Navigated?.Invoke(kind);
+        shell.TicketsOpened += OnTicketsOpened;
 
         _back.Clear();
         CurrentScreen = shell;
         Navigated?.Invoke(PageNavigationKind.Reset);
+        _tutorial.Report(TutorialEvent.LoggedIn);
+    }
+
+    // Notify the browser first: it may show the update challenge before the tutorial advances.
+    private void OnTicketsOpened()
+    {
+        TicketsTabOpened?.Invoke();
+        _tutorial.Report(TutorialEvent.TicketsOpened);
     }
 }

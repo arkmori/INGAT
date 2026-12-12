@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:tut="using:Ingat.App.Views.Tutorial"
              x:Class="Ingat.App.Views.Game.CreateAccountView"
              Background="#8E8579">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
@@ -20,17 +21,17 @@
 
           <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto,Auto">
             <TextBlock Grid.Row="0" Grid.Column="0" Text="User name:" VerticalAlignment="Center" />
-            <Border Grid.Row="0" Grid.Column="1" Classes="sunken" Background="White" Padding="2" Margin="0,0,0,10">
+            <Border Grid.Row="0" Grid.Column="1" Classes="sunken" Background="White" Padding="2" Margin="0,0,0,10" tut:TutorialTarget.Id="create-form">
               <TextBox x:Name="UsernameBox" Classes="retro" Text="{Binding Username}" MaxLength="20" />
             </Border>
 
             <TextBlock Grid.Row="1" Grid.Column="0" Text="Password:" VerticalAlignment="Center" />
-            <Border Grid.Row="1" Grid.Column="1" Classes="sunken" Background="White" Padding="2" Margin="0,0,0,10">
+            <Border Grid.Row="1" Grid.Column="1" Classes="sunken" Background="White" Padding="2" Margin="0,0,0,10" tut:TutorialTarget.Id="create-form">
               <TextBox Classes="retro" Text="{Binding Password}" PasswordChar="*" MaxLength="64" />
             </Border>
 
             <TextBlock Grid.Row="2" Grid.Column="0" Text="Confirm password:" VerticalAlignment="Center" />
-            <Border Grid.Row="2" Grid.Column="1" Classes="sunken" Background="White" Padding="2">
+            <Border Grid.Row="2" Grid.Column="1" Classes="sunken" Background="White" Padding="2" tut:TutorialTarget.Id="create-form">
               <TextBox Classes="retro" Text="{Binding ConfirmPassword}" PasswordChar="*" MaxLength="64" />
             </Border>
           </Grid>
@@ -39,7 +40,7 @@
                      FontWeight="SemiBold" TextWrapping="Wrap" />
 
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
-            <Button Classes="default" Content="Create account" FontWeight="Bold" MinWidth="130"
+            <Button Classes="default" Content="Create account" FontWeight="Bold" MinWidth="130" tut:TutorialTarget.Id="create-form"
                     Command="{Binding CreateCommand}" />
             <Button Content="Cancel" MinWidth="110" Command="{Binding CancelCommand}" />
           </StackPanel>

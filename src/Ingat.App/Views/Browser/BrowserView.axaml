@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:tut="using:Ingat.App.Views.Tutorial"
              x:Class="Ingat.App.Views.Browser.BrowserView"
              Background="#C0C0C0">
 	<Grid RowDefinitions="Auto,Auto,Auto,*">
@@ -78,7 +79,7 @@
 					<ContentControl Content="{Binding ActiveTab.Content}" />
 				</Border>
 				<Border Background="#F0F0F0" Padding="24" IsVisible="{Binding IsUpdatePromptVisible}">
-					<StackPanel Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="520">
+                    <StackPanel Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="520" tut:TutorialTarget.Id="update-prompt">
 						<TextBlock Text="Browser update available" FontSize="22" FontWeight="Bold" />
 						<TextBlock Text="A critical browser update is ready to install." TextWrapping="Wrap" />
 						<StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
@@ -89,7 +90,7 @@
 				</Border>
 				<Border Background="White" Padding="20" IsVisible="{Binding IsFakeUpdateSiteVisible}">
 					<ScrollViewer VerticalScrollBarVisibility="Auto">
-						<StackPanel Spacing="12" HorizontalAlignment="Center" MaxWidth="600">
+                        <StackPanel Spacing="12" HorizontalAlignment="Center" MaxWidth="600" tut:TutorialTarget.Id="update-site">
 							<TextBlock Text="INGAT Browser Update Center" FontSize="22" FontWeight="Bold" />
 							<TextBlock Text="https://ingatt-browser-update.example" FontFamily="Consolas, Courier New, monospace" Foreground="#8B0000" />
 							<TextBlock Text="Choose a download option:" />
@@ -103,7 +104,7 @@
 									</DataTemplate>
 								</ItemsControl.ItemTemplate>
 							</ItemsControl>
-							<Button Content="Return to INGAT" Command="{Binding ReturnFromFakeSiteCommand}" HorizontalAlignment="Left" />
+                            <Button Content="Return to INGAT" Command="{Binding ReturnFromFakeSiteCommand}" HorizontalAlignment="Left" tut:TutorialTarget.Id="update-site-return" />
 						</StackPanel>
 					</ScrollViewer>
 				</Border>

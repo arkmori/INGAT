@@ -1,4 +1,5 @@
 using System.Windows.Input;
+using Ingat.App.ViewModels.Tutorial;
 
 namespace Ingat.App.ViewModels.Desktop;
 
@@ -23,6 +24,7 @@ public sealed class DesktopIconViewModel : ViewModelBase
     public DesktopAppDefinition Definition { get; }
     public string Title => Definition.Title;
     public string IconUri => Definition.IconUri;
+    public string? TutorialId => Definition.App == DesktopApp.Play ? TutorialIds.DesktopIngatIcon : null;
 
     public bool IsSelected { get => _isSelected; set => SetProperty(ref _isSelected, value); }
     public double X { get => _x; set => SetProperty(ref _x, value); }

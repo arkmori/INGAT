@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:tut="using:Ingat.App.Views.Tutorial"
              x:Class="Ingat.App.Views.Game.Pages.TicketsPageView">
   <UserControl.Styles>
     <Style Selector="TextBlock.good">
@@ -27,7 +28,8 @@
       <ItemsControl ItemsSource="{Binding Items}">
         <ItemsControl.ItemTemplate>
           <DataTemplate>
-            <Border Classes="ticket-card" Classes.wrong="{Binding IsWrongPulse}" BorderBrush="#808080" BorderThickness="1" Background="White" Padding="14,10" Margin="0,0,0,10">
+            <Border Classes="ticket-card" Classes.wrong="{Binding IsWrongPulse}" BorderBrush="#808080" BorderThickness="1" Background="White" Padding="14,10" Margin="0,0,0,10"
+                    tut:TutorialTarget.Id="{Binding TutorialId}">
               <Border.RenderTransform>
                 <TranslateTransform X="{Binding ShakeOffset}" />
               </Border.RenderTransform>
@@ -38,9 +40,10 @@
                              Classes.good="{Binding IsCorrect}" />
                 </Grid>
                 <TextBlock Text="{Binding Employee}" Foreground="#555555" />
-                <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Foreground="#333333" />
+                <TextBlock IsVisible="{Binding IsConcealed}" Text="Click this ticket to open it." FontStyle="Italic" Foreground="#8A5A00" />
+                <TextBlock IsVisible="{Binding IsRevealed}" Text="{Binding Message}" TextWrapping="Wrap" Foreground="#333333" />
 
-                <ItemsControl IsVisible="{Binding IsOpen}" ItemsSource="{Binding Options}">
+                <ItemsControl IsVisible="{Binding IsOpenAndRevealed}" ItemsSource="{Binding Options}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate>
                       <Button Classes="answer-option" Classes.wrong="{Binding IsWrongPulse}" Command="{Binding Command}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"

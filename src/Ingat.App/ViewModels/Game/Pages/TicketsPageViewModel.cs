@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Avalonia.Threading;
 using Ingat.App.Services;
+using Ingat.App.ViewModels.Tutorial;
 using Ingat.Application.DTOs;
 using Ingat.Application.Services;
 
@@ -15,15 +16,25 @@ public sealed class TicketItemViewModel : ViewModelBase
     private double _shakeOffset;
     private DispatcherTimer? _wrongPulseTimer;
     private int _wrongPulseFrame;
+    private readonly Action<TicketItemViewModel>? _opened;
+    private readonly bool _isFirst;
+    private bool _isConcealed;
 
-    public TicketItemViewModel(TicketDto dto, Action<TicketItemViewModel, int> answer)
+    public TicketItemViewModel(TicketDto dto, Action<TicketItemViewModel, int> answer,
+        Action<TicketItemViewModel>? opened = null, bool isFirst = false)
     {
         _dto = dto;
+        _opened = opened;
+        _isFirst = isFirst;
         Options = dto.Options.Select((text, index) =>
             new ChoiceViewModel(text, new RelayCommand(() => answer(this, index)))).ToList();
     }
 
     public string Id => _dto.Id;
+    public string? TutorialId => _isFirst ? TutorialIds.FirstTicket : null;
+    public bool IsConcealed => _isConcealed;
+    public bool IsRevealed => !_isConcealed;
+    public bool IsOpenAndRevealed => IsOpen && !_isConcealed;
     public string Employee => _dto.Employee;
     public string Subject => _dto.Subject;
     public string Message => _dto.Message;
@@ -36,6 +47,22 @@ public sealed class TicketItemViewModel : ViewModelBase
     public string Feedback => _dto.LastFeedback ?? "";
     public bool IsCorrect => _dto.IsCorrect;
     public bool IsWrong => HasFeedback && !_dto.IsCorrect;
+
+    public void SetConcealed(bool value)
+    {
+        if (_isConcealed == value) return;
+        _isConcealed = value;
+        OnPropertyChanged(nameof(IsConcealed));
+        OnPropertyChanged(nameof(IsRevealed));
+        OnPropertyChanged(nameof(IsOpenAndRevealed));
+    }
+
+    public void Open()
+    {
+        if (!_isConcealed) return;
+        SetConcealed(false);
+        _opened?.Invoke(this);
+    }
 
     public string StatusText =>
         !_dto.IsResolved ? $"Open - {_dto.AttemptsLeft} {(_dto.AttemptsLeft == 1 ? "try" : "tries")} left"
@@ -88,6 +115,7 @@ public sealed class TicketItemViewModel : ViewModelBase
     {
         _dto = dto;
         OnPropertyChanged(nameof(IsOpen));
+        OnPropertyChanged(nameof(IsOpenAndRevealed));
         OnPropertyChanged(nameof(HasFeedback));
         OnPropertyChanged(nameof(Feedback));
         OnPropertyChanged(nameof(IsCorrect));
@@ -104,17 +132,21 @@ public sealed class TicketsPageViewModel : PageViewModelBase, IDisposable
     private readonly LogisticsRunService _logistics;
     private readonly TicketService _tickets;
     private readonly ISoundEffects _sfx;
+    private readonly ITutorialEvents _tutorial;
 
-    public TicketsPageViewModel(LogisticsRunService logistics, TicketService tickets, ISoundEffects? sfx = null)
+    public TicketsPageViewModel(LogisticsRunService logistics, TicketService tickets, ISoundEffects? sfx = null,
+        ITutorialEvents? tutorial = null)
         : base("Tickets")
     {
         _logistics = logistics;
         _tickets = tickets;
         _sfx = sfx ?? new NullSoundEffects();
+        _tutorial = tutorial ?? NullTutorialEvents.Instance;
 
         Items = new ObservableCollection<TicketItemViewModel>();
 
         _logistics.Changed += OnRunChanged;
+        _tutorial.StepChanged += ApplyTutorialState;
         Reload();
     }
 
@@ -131,7 +163,11 @@ public sealed class TicketsPageViewModel : PageViewModelBase, IDisposable
 
     public override void Refresh() => Reload();
 
-    public void Dispose() => _logistics.Changed -= OnRunChanged;
+    public void Dispose()
+    {
+        _logistics.Changed -= OnRunChanged;
+        _tutorial.StepChanged -= ApplyTutorialState;
+    }
 
     // A new shift or run: draw the tickets again
     private void OnRunChanged() => Reload();
@@ -141,10 +177,19 @@ public sealed class TicketsPageViewModel : PageViewModelBase, IDisposable
         int shift = _logistics.CurrentShift;
 
         Items.Clear();
-        foreach (var dto in _tickets.GetTickets(shift)) Items.Add(new TicketItemViewModel(dto, Answer));
+        foreach (var dto in _tickets.GetTickets(shift))
+            Items.Add(new TicketItemViewModel(dto, Answer, OnTicketOpened, isFirst: Items.Count == 0));
 
         OnPropertyChanged(nameof(SummaryText));
+        ApplyTutorialState();
     }
+
+    private void ApplyTutorialState()
+    {
+        if (Items.Count > 0) Items[0].SetConcealed(_tutorial.ConcealFirstTicket && Items[0].IsOpen);
+    }
+
+    private void OnTicketOpened(TicketItemViewModel item) => _tutorial.Report(TutorialEvent.TicketOpened);
 
     private void Answer(TicketItemViewModel item, int optionIndex)
     {
@@ -162,5 +207,6 @@ public sealed class TicketsPageViewModel : PageViewModelBase, IDisposable
         var updated = _tickets.GetTickets(shift).First(t => t.Id == item.Id);
         item.Update(updated);
         OnPropertyChanged(nameof(SummaryText));
+        _tutorial.Report(TutorialEvent.TicketAnswered);
     }
 }

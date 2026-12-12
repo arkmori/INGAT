@@ -2,6 +2,7 @@ using Ingat.App.ViewModels;
 using Ingat.App.ViewModels.Browser;
 using Ingat.App.ViewModels.Desktop;
 using Ingat.App.ViewModels.Game;
+using Ingat.App.ViewModels.Tutorial;
 using Ingat.App.ViewModels.Windows;
 using Ingat.Application.Services;
 
@@ -26,6 +27,7 @@ public sealed class DesktopAppLauncher : IShiftReportPresenter
     private readonly ThreatLog? _threats;
     private readonly ISoundEffects? _sfx;
     private readonly IShiftCompletePresenter? _shiftScreen;
+    private readonly ITutorialEvents _tutorial;
 
     public DesktopAppLauncher(
         WindowManagerService windows,
@@ -39,8 +41,10 @@ public sealed class DesktopAppLauncher : IShiftReportPresenter
         TicketService? tickets = null,
         ThreatLog? threats = null,
         ISoundEffects? sfx = null,
-        IShiftCompletePresenter? shiftScreen = null)
+        IShiftCompletePresenter? shiftScreen = null,
+        ITutorialEvents? tutorial = null)
     {
+        _tutorial = tutorial ?? NullTutorialEvents.Instance;
         _objectives = objectives;
         _tickets = tickets;
         _threats = threats;
@@ -157,10 +161,12 @@ public sealed class DesktopAppLauncher : IShiftReportPresenter
         _hasShownBrowserUpdatePrompt = true;
 
         var browser = new BrowserViewModel(
-            new GameViewModel(_accounts, _logistics, _objectives, _tickets, _threats, _sfx, _shiftScreen, this),
+            new GameViewModel(_accounts, _logistics, _objectives, _tickets, _threats, _sfx, _shiftScreen, this, _tutorial),
             new EmailViewModel(_note, _mailbox, _objectives, _sfx),
-            showUpdatePrompt);
+            showUpdatePrompt,
+            _tutorial);
 
         _windows.Open(BrowserKey, "INGAT", def.IconUri, browser, 1000, 660);
+        _tutorial.Report(TutorialEvent.BrowserOpened);
     }
 }

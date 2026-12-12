@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:tut="using:Ingat.App.Views.Tutorial"
              x:Class="Ingat.App.Views.Game.LoginView"
              Background="#8E8579">
 	<ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
@@ -26,12 +27,12 @@
 
 					<Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto">
 						<TextBlock Grid.Row="0" Grid.Column="0" Text="User name:" VerticalAlignment="Center" />
-						<Border Grid.Row="0" Grid.Column="1" Classes="sunken" Background="White" Padding="2" Margin="0,0,0,10">
+						<Border Grid.Row="0" Grid.Column="1" Classes="sunken" Background="White" Padding="2" Margin="0,0,0,10" tut:TutorialTarget.Id="login-form">
 							<TextBox x:Name="UsernameBox" Classes="retro" Text="{Binding Username}" MaxLength="20" />
 						</Border>
 
 						<TextBlock Grid.Row="1" Grid.Column="0" Text="Password:" VerticalAlignment="Center" />
-						<Border Grid.Row="1" Grid.Column="1" Classes="sunken" Background="White" Padding="2">
+						<Border Grid.Row="1" Grid.Column="1" Classes="sunken" Background="White" Padding="2" tut:TutorialTarget.Id="login-form">
 							<TextBox x:Name="PasswordBox" Classes="retro" Text="{Binding Password}" PasswordChar="*" MaxLength="64" />
 						</Border>
 					</Grid>
@@ -42,9 +43,9 @@
 							   FontWeight="SemiBold" TextWrapping="Wrap" />
 
 					<StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
-						<Button Classes="default" Content="Log in" FontWeight="Bold" MinWidth="110"
+						<Button Classes="default" Content="Log in" FontWeight="Bold" MinWidth="110" tut:TutorialTarget.Id="login-form"
 								Command="{Binding LoginCommand}" />
-						<Button Content="Create account" MinWidth="130" Command="{Binding CreateAccountCommand}" />
+						<Button Content="Create account" MinWidth="130" Command="{Binding CreateAccountCommand}" tut:TutorialTarget.Id="login-create-button" />
 					</StackPanel>
 
 					<Border BorderBrush="#808080" BorderThickness="0,1,0,0" Padding="0,10,0,0">

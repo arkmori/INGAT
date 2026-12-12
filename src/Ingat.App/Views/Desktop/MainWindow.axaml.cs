@@ -9,6 +9,7 @@ using Ingat.App.Cursors;
 using Ingat.App.Services;
 using Ingat.App.ViewModels.Dialogue;
 using Ingat.App.ViewModels.Desktop;
+using Ingat.App.ViewModels.Tutorial;
 
 namespace Ingat.App.Views.Desktop;
 
@@ -39,6 +40,7 @@ public partial class MainWindow : Window
         files.Select(f => System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "Audio", f));
 
     private DialogueViewModel? _dialogue;
+    private TutorialViewModel? _tutorial;
     private MusicPlayer? _music;
     private DisplaySettings? _display;
 
@@ -56,6 +58,8 @@ public partial class MainWindow : Window
         // View plumbing only: the timer just tells the ViewModel "a second passed".
         _clock.Tick += (_, _) => (DataContext as MainWindowViewModel)?.Tick();
         _clock.Start();
+        AddHandler(KeyDownEvent, (_, e) => { if (TutorialScreen.ShouldBlockKey(e)) e.Handled = true; },
+            Avalonia.Interactivity.RoutingStrategies.Tunnel);
     }
 
     private void OnDesktopPressed(object? sender, PointerPressedEventArgs e)
@@ -75,8 +79,12 @@ public partial class MainWindow : Window
 
     // ---------- Opening picture -> Mane-san's dialogue -> desktop ----------
     /// <summary>Hooks up the opening scene. Without it, CLOCK IN goes straight to the desktop.</summary>
-    public void ConfigureIntro(DialogueViewModel dialogue, MusicPlayer music, AudioSettings audio, DisplaySettings display)
+    public void ConfigureIntro(DialogueViewModel dialogue, MusicPlayer music, AudioSettings audio, DisplaySettings display,
+        TutorialViewModel? tutorial = null)
     {
+        _tutorial = tutorial;
+        if (tutorial is not null) TutorialScreen.DataContext = tutorial;
+        else TutorialScreen.IsVisible = false;
         _display = display;
         display.IsFullScreen = WindowState == WindowState.FullScreen;
         display.PropertyChanged += (_, _) =>
@@ -176,6 +184,7 @@ public partial class MainWindow : Window
         await FadeAsync(0, 1, half);               // desktop fades to black
         (DataContext as MainWindowViewModel)?.ShutDown();
         DialogueScreen.IsVisible = false;
+        _tutorial?.Reset();
         DesktopRoot.IsVisible = false;
         StartupScreen.Reset();
         StartupScreen.IsVisible = true;
@@ -190,6 +199,7 @@ public partial class MainWindow : Window
     {
         DialogueScreen.IsVisible = false;
         _music?.PlayPlaylist(AudioPaths(MusicFiles));
+        _tutorial?.Begin();
     }
 
     private void OnClockedIn(object? sender, EventArgs e) => _ = PlayClockInTransitionAsync();

@@ -2,6 +2,7 @@ using System.Windows.Input;
 using Ingat.App.Services;
 using Ingat.App.ViewModels.Browser;
 using Ingat.App.ViewModels.Game.Pages;
+using Ingat.App.ViewModels.Tutorial;
 using Ingat.App.ViewModels.Windows;
 using Ingat.Application.DTOs;
 using Ingat.Application.Services;
@@ -18,6 +19,7 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
     private readonly IShiftReportPresenter _reportPresenter;
     private readonly NavItemViewModel _homeItem;
     private readonly NavItemViewModel _ordersItem;
+    private readonly ITutorialEvents _tutorial;
     private RunPhase _lastPhase;
     private readonly IReadOnlyList<IDisposable> _disposablePages;
     private readonly Stack<NavItemViewModel> _back = new();
@@ -26,13 +28,14 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
 
     public MainShellViewModel(AccountDto account, LogisticsRunService logistics, ShiftObjectivesService objectives,
         TicketService tickets, ISoundEffects sfx, IShiftCompletePresenter shiftScreen, Action onLogout,
-        IShiftReportPresenter? reportPresenter = null)
+        IShiftReportPresenter? reportPresenter = null, ITutorialEvents? tutorial = null)
     {
         Account = account;
         _logistics = logistics;
         _objectives = objectives;
         _shiftScreen = shiftScreen;
         _reportPresenter = reportPresenter ?? new NullShiftReportPresenter();
+        _tutorial = tutorial ?? NullTutorialEvents.Instance;
         _lastPhase = logistics.Phase;
         _orders = new OrdersPageViewModel(logistics, sfx, shiftScreen, objectives);
 
@@ -59,7 +62,7 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
         });
 
         var home = new HomePageViewModel(objectives);
-        var ticketsPage = new TicketsPageViewModel(logistics, tickets, sfx);
+        var ticketsPage = new TicketsPageViewModel(logistics, tickets, sfx, _tutorial);
         var inventory = new InventoryPageViewModel(logistics, sfx);
         var reports = new LogsReportsPageViewModel(objectives, sfx);
         _disposablePages = new IDisposable[] { home, ticketsPage, inventory, reports };
@@ -67,7 +70,7 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
         NavItems = new[]
         {
             new NavItemViewModel(home, "start.png", Select),
-            new NavItemViewModel(ticketsPage, "readme.png", Select),
+            new NavItemViewModel(ticketsPage, "readme.png", Select) { TutorialId = TutorialIds.NavTickets },
             new NavItemViewModel(_orders, "programs.png", Select),
             new NavItemViewModel(inventory, "manual.png", Select),
             new NavItemViewModel(reports, "history.png", Select),
@@ -85,6 +88,7 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
     }
 
     public event Action<PageNavigationKind>? Navigated;
+    public event Action? TicketsOpened;
 
     public AccountDto Account { get; }
     public string Username => Account.Username;
@@ -158,6 +162,7 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
         _back.Push(_currentItem);
         Show(item);
         Navigated?.Invoke(PageNavigationKind.Forward);
+        if (item.Page is TicketsPageViewModel) TicketsOpened?.Invoke();
     }
 
     private void Show(NavItemViewModel item)

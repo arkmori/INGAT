@@ -6,6 +6,7 @@
         xmlns:conv="using:Ingat.App.Converters"
         xmlns:startup="using:Ingat.App.Views.Startup"
         xmlns:dialogue="using:Ingat.App.Views.Dialogue"
+        xmlns:tut="using:Ingat.App.Views.Tutorial"
         x:Class="Ingat.App.Views.Desktop.MainWindow"
         Title="INGAT"
         Icon="/Assets/Icons/start.png"
@@ -52,7 +53,7 @@
 				</ItemsControl.Styles>
 				<ItemsControl.ItemTemplate>
 					<DataTemplate>
-						<desktop:DesktopIconView />
+                        <desktop:DesktopIconView tut:TutorialTarget.Id="{Binding TutorialId}" />
 					</DataTemplate>
 				</ItemsControl.ItemTemplate>
 			</ItemsControl>
@@ -197,6 +198,8 @@
 
 	<!-- Opening scene with Mane-san: shown after CLOCK IN, then the desktop above appears -->
 	<dialogue:DialogueView x:Name="DialogueScreen" IsVisible="False" />
+
+    <tut:TutorialView x:Name="TutorialScreen" />
 
 	<!-- Opening picture: shown first -->
 	<startup:StartupView x:Name="StartupScreen" ClockedIn="OnClockedIn" />
