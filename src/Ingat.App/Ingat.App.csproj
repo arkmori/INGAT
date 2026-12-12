@@ -6,7 +6,7 @@
 		<Nullable>enable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<LangVersion>latest</LangVersion>
-		<AssemblyName>INGAT</AssemblyName>
+		<AssemblyName>Ingat.App</AssemblyName>
 		<RootNamespace>Ingat.App</RootNamespace>
 		<AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
 
