@@ -84,7 +84,7 @@ public class ShiftReportFlowTests
     }
 
     [Fact]
-    public void ViewResult_OpensTheOrdersPage_WhereTheResultsAre()
+    public void ViewResult_OpensTheReportsPage()
     {
         var (shell, run, tickets, objectives, report, _) = Create();
         GenerateDailyReport(run, tickets, objectives);
@@ -93,7 +93,7 @@ public class ShiftReportFlowTests
 
         report.Shown[0].ViewResultCommand.Execute(null);
 
-        Assert.IsType<OrdersPageViewModel>(shell.CurrentPage);
+        Assert.IsType<LogsReportsPageViewModel>(shell.CurrentPage);
         Assert.Equal(RunPhase.ReviewingResults, run.Phase);
     }
 

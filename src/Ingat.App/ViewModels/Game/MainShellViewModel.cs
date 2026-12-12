@@ -17,7 +17,7 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
     private readonly ShiftObjectivesService _objectives;
     private readonly IShiftCompletePresenter _shiftScreen;
     private readonly IShiftReportPresenter _reportPresenter;
-    private readonly NavItemViewModel _ordersItem;
+    private readonly NavItemViewModel _reportsItem;
     private readonly ITutorialEvents _tutorial;
     private readonly RunHistoryService? _runHistory;
     private readonly ISoundEffects _sfx;
@@ -65,7 +65,7 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
             new NavItemViewModel(reports, "history.png", Select) { TutorialId = TutorialIds.NavReports },
         };
 
-        _ordersItem = NavItems[2];
+        _reportsItem = NavItems[4];
 
         // Home is the first view
         _currentItem = NavItems[0];
@@ -153,11 +153,10 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
         var report = _objectives.BuildShiftReport();
         if (report is null) return;
         _runHistory?.RecordShift(_logistics.RunId, report);
-        _reportPresenter.Show(new ShiftReportViewModel(report, viewResult: OpenOrders, nextShift: ContinueFromReport));
+        _reportPresenter.Show(new ShiftReportViewModel(report, viewResult: OpenReports, nextShift: ContinueFromReport));
     }
 
-    // VIEW RESULT: the detailed results are on the Orders page
-    private void OpenOrders() => Select(_ordersItem);
+    private void OpenReports() => Select(_reportsItem);
 
     // NEXT SHIFT: advances, saves and logs out; after the last shift this shows the final score instead
     private void ContinueFromReport()
@@ -170,7 +169,7 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
         if (wasFinal)
         {
             _shiftScreen.RestoreMusic();
-            Select(_ordersItem);
+            Select(_reportsItem);
         }
         else LeaveWorkstation(shiftFinished: true);
     }

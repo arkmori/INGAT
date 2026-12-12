@@ -14,15 +14,17 @@ public sealed record DailyReportDto(
     string ShiftText,
     IReadOnlyList<string> ObjectivesCompleted,
     int AttemptsThwarted,
+    int TotalThreats,
     int TotalScore,
+    int MaxScore,
     string PreparedBy)
 {
     public IReadOnlyList<string> ToLines()
     {
         var lines = new List<string> { $"SHIFT: {ShiftText}", "Objectives Completed:" };
         lines.AddRange(ObjectivesCompleted.Select(o => "  - " + o));
-        lines.Add($"Attempts Thwarted: {AttemptsThwarted}");
-        lines.Add($"Total score: {TotalScore}");
+        lines.Add($"Threats Thwarted: {AttemptsThwarted}/{TotalThreats}");
+        lines.Add($"Total score: {TotalScore}/{MaxScore}");
         lines.Add($"Prepared by: {PreparedBy}");
         return lines;
     }

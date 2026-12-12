@@ -33,7 +33,20 @@ public sealed class LogsReportsPageViewModel : PageViewModelBase, IDisposable
         ? "Finish the other objectives on the Home page to unlock the daily report."
         : "Open the Daily Objective email in the Emails tab to unlock the shift objectives.";
 
-    public IReadOnlyList<string> ReportLines => _objectives.CurrentReport?.ToLines() ?? Array.Empty<string>();
+    public IReadOnlyList<string> ReportLines
+    {
+        get
+        {
+            var lines = new List<string>(_objectives.CurrentReport?.ToLines() ?? Array.Empty<string>());
+            if (_objectives.FinalSummary is { } final)
+            {
+                lines.Add($"Week complete. Final score: {final.Points}/{final.MaxPoints}");
+                lines.AddRange(final.Shifts.Select(s => $"  Shift {s.Shift}: {s.Points}/{s.MaxPoints}"));
+                lines.Add("Log out and log in again to start a new run.");
+            }
+            return lines;
+        }
+    }
 
     public override void Refresh() => OnChanged();
 

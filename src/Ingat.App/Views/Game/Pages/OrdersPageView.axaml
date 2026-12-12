@@ -23,6 +23,7 @@
 					<TextBlock Text="{Binding Title}" FontSize="24" FontWeight="Bold" />
 					<TextBlock Text="{Binding ShiftLabel}" Foreground="#555555" />
 					<TextBlock Text="{Binding PendingText}" IsVisible="{Binding IsWorking}" />
+					<TextBlock Text="Click Logout to finish your shift." IsVisible="{Binding IsReviewing}" FontWeight="Bold" />
 					<TextBlock Text="{Binding ThreatFeedbackText}" IsVisible="{Binding HasThreatFeedback}"
 							   Foreground="#006000" FontWeight="Bold" TextWrapping="Wrap" />
 					<TextBlock Text="{Binding NewReasonsText}" IsVisible="{Binding HasNewReasons}"
@@ -207,60 +208,6 @@
 						</ItemsControl>
 					</StackPanel>
 				</Border>
-			</StackPanel>
-		</ScrollViewer>
-
-		<!-- Shift results -->
-		<ScrollViewer Grid.Row="2" IsVisible="{Binding IsReviewing}"
-					  HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-			<StackPanel Margin="18,14,18,22" Spacing="10">
-				<TextBlock Text="{Binding ResultTitle}" FontSize="22" FontWeight="Bold" />
-				<TextBlock Text="{Binding ResultScoreText}" FontSize="16" />
-
-				<ItemsControl ItemsSource="{Binding ResultItems}">
-					<ItemsControl.ItemTemplate>
-						<DataTemplate>
-							<Border BorderBrush="#808080" BorderThickness="1" Padding="12,8" Margin="0,0,0,8">
-								<StackPanel Spacing="3">
-									<Grid ColumnDefinitions="*,Auto">
-										<TextBlock>
-											<Run Text="{Binding Label}" FontWeight="Bold" />
-											<Run Text="  " />
-											<Run Text="{Binding Kind}" Foreground="#555555" />
-										</TextBlock>
-										<TextBlock Grid.Column="1" Text="{Binding RatingText}" FontWeight="Bold"
-												   Classes.best="{Binding IsBest}"
-												   Classes.acceptable="{Binding IsAcceptable}"
-												   Classes.unsafe="{Binding IsUnsafe}" />
-									</Grid>
-									<TextBlock Text="{Binding YourAction}" Foreground="#333333" TextWrapping="Wrap" />
-									<TextBlock Text="{Binding Correction}" IsVisible="{Binding HasCorrection}"
-											   TextWrapping="Wrap" Margin="0,4,0,0" />
-								</StackPanel>
-							</Border>
-						</DataTemplate>
-					</ItemsControl.ItemTemplate>
-				</ItemsControl>
-
-				<TextBlock Text="Click Logout to finish your shift." FontWeight="Bold" />
-			</StackPanel>
-		</ScrollViewer>
-
-		<!-- End of the run -->
-		<ScrollViewer Grid.Row="2" IsVisible="{Binding IsComplete}"
-					  HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-			<StackPanel Margin="18,14,18,22" Spacing="8">
-				<TextBlock Text="Week complete" FontSize="22" FontWeight="Bold" />
-				<TextBlock Text="{Binding FinalScoreText}" FontSize="18" />
-				<ItemsControl ItemsSource="{Binding ShiftScoreLines}">
-					<ItemsControl.ItemTemplate>
-						<DataTemplate>
-							<TextBlock Text="{Binding}" Margin="0,0,0,3" />
-						</DataTemplate>
-					</ItemsControl.ItemTemplate>
-				</ItemsControl>
-				<TextBlock Text="Log out and log in again to start a new run."
-						   Foreground="#555555" Margin="0,8,0,0" TextWrapping="Wrap" />
 			</StackPanel>
 		</ScrollViewer>
 	</Grid>

@@ -91,8 +91,6 @@ public sealed class ShiftObjectivesService
     public void RecordThreat(string source, bool accepted)
     {
         _threats.Record(CurrentShift, source, accepted);
-        if (_reports.TryGetValue(CurrentShift, out var report))
-            _reports[CurrentShift] = report with { AttemptsThwarted = ThreatsThwarted(CurrentShift) };
         Changed?.Invoke();
     }
 
@@ -154,13 +152,16 @@ public sealed class ShiftObjectivesService
     public bool IsReportReady => AreObjectivesUnlocked && BuildObjectives().Where(IsWork).All(o => o.IsComplete);
 
     public bool HasReport => _reports.ContainsKey(_logistics.CurrentShift);
-    public DailyReportDto? CurrentReport => _reports.TryGetValue(_logistics.CurrentShift, out var r) ? r : null;
+    public DailyReportDto? CurrentReport =>
+        _reports.TryGetValue(_logistics.CurrentShift, out var r) ? WithTotals(r, _logistics.CurrentShift) : null;
+
+    public RunSummaryDto? FinalSummary => _logistics.Phase == RunPhase.Complete ? _logistics.Summary : null;
 
     /// <summary>Builds the report for the current shift. Returns null until the other objectives are done.</summary>
     public DailyReportDto? GenerateReport()
     {
         int shift = _logistics.CurrentShift;
-        if (_reports.TryGetValue(shift, out var existing)) return existing;
+        if (_reports.TryGetValue(shift, out var existing)) return WithTotals(existing, shift);
         if (!IsReportReady) return null;
 
         var objectives = Objectives;
@@ -168,17 +169,30 @@ public sealed class ShiftObjectivesService
             .Where(o => IsWork(o) && o.IsComplete)
             .Select(o => $"{o.Title} {o.CounterText}").ToList();
 
-        var orderThreats = _logistics.OrderThreats(shift);
-        int total = orderThreats.Total + _threats.Total(shift);
-        int accepted = orderThreats.Accepted + _threats.Accepted(shift);
-
-        int score = _tickets.Points(shift) + _logistics.PreviewShiftPoints() + (_mailbox?.Points(shift) ?? 0);
-
-        var report = new DailyReportDto(ShiftText(shift), completed, Math.Max(0, total - accepted), score, _adminUsername);
+        var report = WithTotals(new DailyReportDto(ShiftText(shift), completed, 0, 0, 0, 0, _adminUsername), shift);
         _reports[shift] = report;
         Changed?.Invoke();
         return report;
     }
+
+    private DailyReportDto WithTotals(DailyReportDto report, int shift)
+    {
+        int thwarted = ThreatsThwarted(shift);
+        return report with
+        {
+            AttemptsThwarted = thwarted,
+            TotalThreats = thwarted + ThreatsGotThrough(shift),
+            TotalScore = Score(shift),
+            MaxScore = MaxScore(shift)
+        };
+    }
+
+    private int Score(int shift) =>
+        _tickets.Points(shift) + _logistics.PreviewShiftPoints() + (_mailbox?.Points(shift) ?? 0);
+
+    private int MaxScore(int shift) =>
+        _tickets.Total(shift) * 2 + _logistics.PreviewShiftMaxPoints() + (_mailbox is null ? 0
+            : _mailbox.GetAll().Where(m => m.Shift == shift).Sum(m => m.Category == MailCategory.Phishing ? 2 : 1));
 
     private const string FakeDownloadSource = "Fake download";
 
@@ -209,10 +223,8 @@ public sealed class ShiftObjectivesService
         var completed = BuildObjectives()
             .Where(o => IsWork(o) && o.IsComplete)
             .Select(o => new ReportObjectiveDto(o.Title, o.CounterText)).ToList();
-        int score = _tickets.Points(shift) + _logistics.PreviewShiftPoints() + (_mailbox?.Points(shift) ?? 0);
-        int mailMax = _mailbox is null ? 0
-            : _mailbox.GetAll().Where(m => m.Shift == shift).Sum(m => m.Category == MailCategory.Phishing ? 2 : 1);
-        int max = _tickets.Total(shift) * 2 + _logistics.PreviewShiftMaxPoints() + mailMax;
+        int score = Score(shift);
+        int max = MaxScore(shift);
         int gotThrough = ThreatsGotThrough(shift);
         int stars = (gotThrough == 0 ? 1 : 0) + (score * 2 > max ? 1 : 0) + (gotThrough == 0 && score >= max ? 1 : 0);
 

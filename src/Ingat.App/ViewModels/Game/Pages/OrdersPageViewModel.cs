@@ -95,7 +95,7 @@ public sealed class OrdersPageViewModel : PageViewModelBase, IDisposable
     }
 
     public bool IsChecking => Check is not null;
-    public bool IsListVisible => IsWorking && !IsChecking;
+    public bool IsListVisible => !IsChecking;
     public bool IsCheckVisible => IsWorking && IsChecking;
 
     // Flag reasons the player meets for the first time in this shift
@@ -130,18 +130,6 @@ public sealed class OrdersPageViewModel : PageViewModelBase, IDisposable
             };
         }
     }
-
-    // Shift results, shown after End shift and before the lists update
-    public ShiftResultDto? Result => IsReviewing ? _logistics.LastResult : null;
-    public string ResultTitle => Result is null ? "" : $"Shift {Result.Shift} results";
-    public string ResultScoreText => Result is null ? "" : $"{Result.Points} of {Result.MaxPoints} points";
-    public IReadOnlyList<ScoredItemDto> ResultItems => Result?.Items ?? Array.Empty<ScoredItemDto>();
-    public string ContinueText => Result?.IsFinalShift == true ? "See final score" : "Start next shift";
-
-    // Final summary after the last shift
-    public string FinalScoreText => $"Final score: {_logistics.Summary.Points} of {_logistics.Summary.MaxPoints}";
-    public IReadOnlyList<string> ShiftScoreLines =>
-        _logistics.Summary.Shifts.Select(s => $"Shift {s.Shift}: {s.Points} of {s.MaxPoints}").ToList();
 
     public ICommand FilterCommand { get; }
     public ICommand EndShiftCommand => _endShiftCommand;
@@ -234,7 +222,7 @@ public sealed class OrdersPageViewModel : PageViewModelBase, IDisposable
         timer.Start();
     }
 
-    // Ending the shift (only possible once every order has a decision) shows the results.
+    // Ending the shift needs every order decided and the daily report.
     // The "Shift complete" moment comes later, when the player logs out.
     private void EndShift()
     {
@@ -297,9 +285,7 @@ public sealed class OrdersPageViewModel : PageViewModelBase, IDisposable
             nameof(ShiftLabel), nameof(PendingText), nameof(IsWorking), nameof(IsReviewing), nameof(IsComplete), nameof(IsEmpty),
             nameof(IsAllSelected), nameof(IsPendingSelected), nameof(IsAcceptedSelected), nameof(IsDeniedSelected),
             nameof(Check), nameof(IsChecking), nameof(IsListVisible), nameof(IsCheckVisible),
-            nameof(NewReasonsText), nameof(HasNewReasons), nameof(IsTutorialVisible), nameof(TutorialSteps),
-            nameof(Result), nameof(ResultTitle), nameof(ResultScoreText), nameof(ResultItems), nameof(ContinueText),
-            nameof(FinalScoreText), nameof(ShiftScoreLines)
+            nameof(NewReasonsText), nameof(HasNewReasons), nameof(IsTutorialVisible), nameof(TutorialSteps)
         })
             OnPropertyChanged(name);
     }
