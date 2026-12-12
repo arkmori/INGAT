@@ -61,8 +61,8 @@ public sealed class ShiftReportViewModel : ViewModelBase
         : $"{_report.ThreatsGotThrough} {(_report.ThreatsGotThrough == 1 ? "threat" : "threats")} got through. Check the corrective feedback before the next shift.";
 
     public string ShiftText => _report.ShiftText;
-    public string AttemptsThwarted => _report.AttemptsThwarted.ToString();
-    public string TotalScore => _report.TotalScore.ToString();
+    public string AttemptsThwarted => $"{_report.AttemptsThwarted}/{_report.TotalThreats}";
+    public string TotalScore => $"{_report.TotalScore}/{_report.MaxScore}";
     public string PreparedBy => _report.PreparedBy;
 
     public IReadOnlyList<ReportObjectiveDto> Objectives => _report.ObjectivesCompleted;

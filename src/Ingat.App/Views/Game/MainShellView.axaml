@@ -40,7 +40,8 @@
             <Button Content="End shift" HorizontalAlignment="Stretch" Command="{Binding EndShiftCommand}"
                     tut:TutorialTarget.Id="end-shift"
                     IsVisible="{Binding IsWorking}" />
-            <Button Content="Logout" HorizontalAlignment="Stretch" Command="{Binding LogoutCommand}" />
+            <Button Content="Logout" HorizontalAlignment="Stretch" Command="{Binding LogoutCommand}"
+                    tut:TutorialTarget.Id="logout" />
           </StackPanel>
         </Grid>
       </Border>

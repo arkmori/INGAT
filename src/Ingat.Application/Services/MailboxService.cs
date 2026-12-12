@@ -119,6 +119,33 @@ public sealed class MailboxService
         return true;
     }
 
+    public MailSnapshot Capture()
+    {
+        Sync();
+        return new MailSnapshot(_seed,
+            _progress.ToDictionary(p => p.Key, p => new SavedMail(p.Value.Action, p.Value.LinkClicked, p.Value.Points)));
+    }
+
+    public void Restore(MailSnapshot saved)
+    {
+        _runNumber = _run.RunNumber;
+        _seed = saved.Seed;
+        _batches.Clear();
+        _usedTemplates.Clear();
+        _progress.Clear();
+        Sync();
+        foreach (var (id, mail) in saved.Progress)
+        {
+            if (!_progress.TryGetValue(id, out var state)) continue;
+            state.Action = mail.Action;
+            state.LinkClicked = mail.LinkClicked;
+            state.Points = mail.Points;
+        }
+        _announced = (_run.RunNumber, _run.CurrentShift);
+    }
+
+    public void NotifyChanged() => Changed?.Invoke();
+
     private void OnRunChanged()
     {
         var now = (_run.RunNumber, _run.CurrentShift);

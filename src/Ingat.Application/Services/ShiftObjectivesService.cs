@@ -96,6 +96,25 @@ public sealed class ShiftObjectivesService
         Changed?.Invoke();
     }
 
+    public RunSnapshot Capture() => new(_logistics.Capture(), _tickets.Capture(), _threats.Capture(),
+        _mailbox?.Capture(), new Dictionary<int, DailyReportDto>(_reports), _objectivesEmailOpenedShift);
+
+    public void Restore(RunSnapshot saved)
+    {
+        _logistics.Restore(saved.Logistics);
+        if (saved.Mail is not null) _mailbox?.Restore(saved.Mail);
+        _tickets.Restore(saved.Tickets);
+        _threats.Restore(saved.Threats);
+        _reports.Clear();
+        foreach (var (shift, report) in saved.Reports) _reports[shift] = report;
+        _objectivesEmailOpenedShift = saved.ObjectivesEmailOpenedShift;
+        _loggedOutShift = null;
+
+        _logistics.NotifyChanged();
+        _tickets.NotifyChanged();
+        _mailbox?.NotifyChanged();
+    }
+
     private IReadOnlyList<ObjectiveDto> BuildObjectives()
     {
         int shift = CurrentShift;
@@ -194,8 +213,8 @@ public sealed class ShiftObjectivesService
         int mailMax = _mailbox is null ? 0
             : _mailbox.GetAll().Where(m => m.Shift == shift).Sum(m => m.Category == MailCategory.Phishing ? 2 : 1);
         int max = _tickets.Total(shift) * 2 + _logistics.PreviewShiftMaxPoints() + mailMax;
-        double ratio = max == 0 ? 1 : (double)score / max;
-        int stars = ratio >= 0.75 ? 3 : ratio >= 0.45 ? 2 : 1;
+        int gotThrough = ThreatsGotThrough(shift);
+        int stars = (gotThrough == 0 ? 1 : 0) + (score * 2 > max ? 1 : 0) + (gotThrough == 0 && score >= max ? 1 : 0);
 
         var tips = new List<CorrectiveTipDto>();
         if (_threats.Has(shift, FakeDownloadSource))
@@ -211,7 +230,7 @@ public sealed class ShiftObjectivesService
 
         return new ShiftReportDto(
             shift, ShiftText(shift), IsTutorial, shift >= _logistics.LastShift, _adminUsername,
-            ThreatsThwarted(shift), ThreatsGotThrough(shift), score, max, stars, completed, tips.Take(3).ToList());
+            ThreatsThwarted(shift), gotThrough, score, max, stars, completed, tips.Take(3).ToList());
 
     }
 }

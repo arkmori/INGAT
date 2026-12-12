@@ -20,4 +20,5 @@ public sealed record ShiftReportDto(
     IReadOnlyList<CorrectiveTipDto> Tips)
 {
     public bool AllClear => ThreatsGotThrough == 0;
+    public int TotalThreats => AttemptsThwarted + ThreatsGotThrough;
 }

@@ -54,7 +54,7 @@ public class ShiftReportFlowTests
     }
 
     [Fact]
-    public void EndingTheShift_ShowsTheReportOnlyAfterTheDailyReport()
+    public void EndingTheShiftAndLoggingOut_ShowsTheReport()
     {
         var (shell, run, tickets, objectives, report, _) = Create();
         DecideEveryOrder(run);
@@ -66,6 +66,8 @@ public class ShiftReportFlowTests
         GenerateDailyReport(run, tickets, objectives);
         Assert.True(shell.EndShiftCommand.CanExecute(null));
         shell.EndShiftCommand.Execute(null);
+        Assert.Empty(report.Shown);
+        shell.LogoutCommand.Execute(null);
 
         Assert.Single(report.Shown);
         Assert.Equal("SHIFT 0 \u2014 TUTORIAL RATING", report.Shown[0].RatingHeader);
@@ -87,6 +89,7 @@ public class ShiftReportFlowTests
         var (shell, run, tickets, objectives, report, _) = Create();
         GenerateDailyReport(run, tickets, objectives);
         shell.EndShiftCommand.Execute(null);
+        shell.LogoutCommand.Execute(null);
 
         report.Shown[0].ViewResultCommand.Execute(null);
 
@@ -95,30 +98,30 @@ public class ShiftReportFlowTests
     }
 
     [Fact]
-    public void NextShift_StartsTheNextShift_BringsTheMusicBack_AndGoesHome()
+    public void NextShift_StartsTheNextShift_AndLogsOutWithTheJingle()
     {
         var (shell, run, tickets, objectives, report, screen) = Create();
         GenerateDailyReport(run, tickets, objectives);
         shell.EndShiftCommand.Execute(null);
+        shell.LogoutCommand.Execute(null);
         shell.NavItems[2].SelectCommand.Execute(null);
 
         report.Shown[0].NextShiftCommand.Execute(null);
 
         Assert.Equal(2, run.CurrentShift);
         Assert.Equal(RunPhase.Working, run.Phase);
-        Assert.Equal(1, screen.MusicRestored);
-        Assert.IsType<HomePageViewModel>(shell.CurrentPage);
+        Assert.Single(screen.Shown);
+        Assert.True(screen.RestoreAfter[0]);
     }
 
     [Fact]
-    public void LoggingOut_ClosesTheReportWindow()
+    public void LoggingOutMidShift_ClosesTheReportWindow_WithoutShowingIt()
     {
-        var (shell, run, tickets, objectives, report, _) = Create();
-        GenerateDailyReport(run, tickets, objectives);
-        shell.EndShiftCommand.Execute(null);
+        var (shell, _, _, _, report, _) = Create();
 
         shell.LogoutCommand.Execute(null);
 
+        Assert.Empty(report.Shown);
         Assert.Equal(1, report.Closed);
     }
 }

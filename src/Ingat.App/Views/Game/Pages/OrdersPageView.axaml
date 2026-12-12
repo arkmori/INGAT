@@ -242,8 +242,7 @@
 					</ItemsControl.ItemTemplate>
 				</ItemsControl>
 
-				<Button Classes="default" Content="{Binding ContinueText}" Command="{Binding ContinueCommand}"
-						HorizontalAlignment="Left" Padding="20,8" FontWeight="Bold" />
+				<TextBlock Text="Click Logout to finish your shift." FontWeight="Bold" />
 			</StackPanel>
 		</ScrollViewer>
 

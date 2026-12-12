@@ -50,6 +50,29 @@ public sealed class TicketService
         Changed?.Invoke();
     }
 
+    public List<SavedTicket> Capture() => _byShift
+        .SelectMany(p => p.Value.Select(s => new SavedTicket(p.Key, s.Ticket.Id, s.Attempts, s.IsResolved,
+            s.IsCorrect, s.Points, s.LastFeedback)))
+        .ToList();
+
+    public void Restore(IEnumerable<SavedTicket> saved)
+    {
+        _byShift.Clear();
+        foreach (var t in saved)
+        {
+            var ticket = _seed.Tickets.FirstOrDefault(x => x.Id == t.Id);
+            if (ticket is null) continue;
+            if (!_byShift.TryGetValue(t.Shift, out var list)) _byShift[t.Shift] = list = new List<State>();
+            list.Add(new State(ticket)
+            {
+                Attempts = t.Attempts, IsResolved = t.IsResolved, IsCorrect = t.IsCorrect,
+                Points = t.Points, LastFeedback = t.LastFeedback
+            });
+        }
+    }
+
+    public void NotifyChanged() => Changed?.Invoke();
+
     public IReadOnlyList<TicketDto> GetTickets(int shift) => Drawn(shift).Select(ToDto).ToList();
 
     public int Total(int shift) => Drawn(shift).Count;

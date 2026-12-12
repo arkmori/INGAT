@@ -20,7 +20,6 @@ public sealed class TutorialViewModelTests
         var vm = AtBrowser();
         vm.Report(UpdatePromptShown);
         vm.Report(UpdatePromptDismissed);
-        vm.NextCommand.Execute(null); // update safety
         vm.NextCommand.Execute(null); // create account
         vm.Report(CreateAccountScreenShown);
         vm.Report(AccountCreated);
@@ -58,8 +57,6 @@ public sealed class TutorialViewModelTests
         Assert.False(vm.ShowDialogue);
 
         vm.Report(UpdatePromptDismissed);
-        Assert.Equal(TutorialStep.UpdateClosedOk, vm.Step);
-        vm.NextCommand.Execute(null);
         Assert.Equal(TutorialStep.UpdateSafety, vm.Step);
         vm.NextCommand.Execute(null);
         Assert.Equal(TutorialStep.OpenCreateAccount, vm.Step);
@@ -71,7 +68,6 @@ public sealed class TutorialViewModelTests
         var vm = AtBrowser();
         vm.Report(UpdatePromptShown);
         vm.Report(UpdatePromptDismissed);
-        vm.NextCommand.Execute(null);
         vm.NextCommand.Execute(null);
         vm.Report(CreateAccountScreenShown);
         vm.Report(WeakPasswordRejected);

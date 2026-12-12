@@ -50,6 +50,14 @@ public sealed class RunHistoryService
             report.Stars, report.AttemptsThwarted, report.ThreatsGotThrough, report.IsFinalShift));
     }
 
+    public List<CompletedRunShift> ActiveShifts(Guid runId) =>
+        _activeRuns.TryGetValue(runId, out var shifts) ? shifts.ToList() : new();
+
+    public void RestoreShifts(Guid runId, List<CompletedRunShift> shifts)
+    {
+        if (shifts.Count > 0) _activeRuns[runId] = shifts.ToList();
+    }
+
     public bool CompleteRun(Guid runId, string playerName)
     {
         if (runId == Guid.Empty || _runs.Any(r => r.RunId == runId) ||

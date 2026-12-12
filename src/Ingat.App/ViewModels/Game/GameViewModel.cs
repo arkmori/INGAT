@@ -20,6 +20,7 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage, IDisposable
     private readonly IShiftReportPresenter _reportPresenter;
     private readonly ITutorialEvents _tutorial;
     private readonly RunHistoryService? _runHistory;
+    private readonly RunProgressStore? _progress;
     private readonly Stack<ViewModelBase> _back = new();
     private ViewModelBase _currentScreen;
     private AccountDto? _activeAccount;
@@ -31,7 +32,7 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage, IDisposable
         ShiftObjectivesService? objectives = null, TicketService? tickets = null, ThreatLog? threats = null,
         ISoundEffects? sfx = null, IShiftCompletePresenter? shiftScreen = null,
         IShiftReportPresenter? reportPresenter = null, ITutorialEvents? tutorial = null,
-        RunHistoryService? runHistory = null)
+        RunHistoryService? runHistory = null, RunProgressStore? progress = null)
     {
         _accounts = accounts;
         _logistics = logistics;
@@ -43,6 +44,7 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage, IDisposable
         _reportPresenter = reportPresenter ?? new NullShiftReportPresenter();
         _tutorial = tutorial ?? NullTutorialEvents.Instance;
         _runHistory = runHistory;
+        _progress = progress;
         _currentScreen = NewLoginScreen("", "");
     }
 
@@ -120,8 +122,8 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage, IDisposable
             return;
         }
 
-        _pendingThreats.RemoveAll(threat => threat.Source == source);
-        _pendingThreats.Add((source, accepted));
+        if (!_pendingThreats.Any(threat => threat.Source == source))
+            _pendingThreats.Add((source, accepted));
     }
 
     private LoginViewModel NewLoginScreen(string username, string infoMessage) =>
@@ -177,14 +179,20 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage, IDisposable
             LoginPhishingDomainEventChanged?.Invoke(true);
         }
 
-        // Every login starts a new run at the opening state of Shift 1
+        // A saved run resumes where the player left it, otherwise a new run starts at Shift 1
         _logistics.Reset();
         _objectives.StartRun(account.Username);
+        if (_progress?.Load(account.Id) is { } saved)
+        {
+            _objectives.Restore(saved.Run);
+            _runHistory?.RestoreShifts(saved.Run.Logistics.RunId, saved.Shifts);
+        }
         foreach (var threat in _pendingThreats)
             _objectives.RecordThreat(threat.Source, threat.Accepted);
         _pendingThreats.Clear();
         var shell = new MainShellViewModel(account, _logistics, _objectives, _tickets, _sfx, _shiftScreen,
-            () => ShowLogin(), _reportPresenter, _tutorial, _runHistory);
+            () => ShowLogin(), _reportPresenter, _tutorial, _runHistory,
+            () => SaveProgress(account.Id));
         shell.Navigated += kind => Navigated?.Invoke(kind);
         shell.TicketsOpened += OnTicketsOpened;
 
@@ -192,6 +200,15 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage, IDisposable
         CurrentScreen = shell;
         Navigated?.Invoke(PageNavigationKind.Reset);
         _tutorial.Report(TutorialEvent.LoggedIn);
+    }
+
+    private void SaveProgress(Guid accountId)
+    {
+        if (_progress is null) return;
+
+        if (_logistics.Phase == RunPhase.Complete) _progress.Delete(accountId);
+        else _progress.Save(accountId,
+            new SavedProgress(_objectives.Capture(), _runHistory?.ActiveShifts(_logistics.RunId) ?? new()));
     }
 
     // Notify the browser first: it may show the update challenge before the tutorial advances.

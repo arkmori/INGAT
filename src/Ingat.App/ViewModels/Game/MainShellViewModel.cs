@@ -17,10 +17,12 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
     private readonly ShiftObjectivesService _objectives;
     private readonly IShiftCompletePresenter _shiftScreen;
     private readonly IShiftReportPresenter _reportPresenter;
-    private readonly NavItemViewModel _homeItem;
     private readonly NavItemViewModel _ordersItem;
     private readonly ITutorialEvents _tutorial;
     private readonly RunHistoryService? _runHistory;
+    private readonly ISoundEffects _sfx;
+    private readonly Action _onLogout;
+    private readonly Action _saveProgress;
     private RunPhase _lastPhase;
     private readonly IReadOnlyList<IDisposable> _disposablePages;
     private readonly Stack<NavItemViewModel> _back = new();
@@ -30,7 +32,7 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
     public MainShellViewModel(AccountDto account, LogisticsRunService logistics, ShiftObjectivesService objectives,
         TicketService tickets, ISoundEffects sfx, IShiftCompletePresenter shiftScreen, Action onLogout,
         IShiftReportPresenter? reportPresenter = null, ITutorialEvents? tutorial = null,
-        RunHistoryService? runHistory = null)
+        RunHistoryService? runHistory = null, Action? saveProgress = null)
     {
         Account = account;
         _logistics = logistics;
@@ -39,33 +41,14 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
         _reportPresenter = reportPresenter ?? new NullShiftReportPresenter();
         _tutorial = tutorial ?? NullTutorialEvents.Instance;
         _runHistory = runHistory;
+        _sfx = sfx;
+        _onLogout = onLogout;
+        _saveProgress = saveProgress ?? (() => { });
         _lastPhase = logistics.Phase;
         _orders = new OrdersPageViewModel(logistics, sfx, shiftScreen, objectives, _tutorial);
 
-        // Logging out after the shift was ended shows the "Shift complete" moment;
-        // leaving in the middle of a shift just puts things down
         EndShiftCommand = _orders.EndShiftCommand;
-        LogoutCommand = new RelayCommand(() =>
-        {
-            objectives.MarkLoggedOut();
-            if (logistics.CurrentShift == 1 && logistics.Phase != RunPhase.Working &&
-                objectives.Objectives.Count > 0 && objectives.Objectives.All(objective => objective.IsComplete))
-                _tutorial.Report(TutorialEvent.TutorialShiftEnded);
-            _reportPresenter.Close();
-
-            if (logistics.Phase == RunPhase.Working)
-            {
-                sfx.PlayPutDown();
-                shiftScreen.RestoreMusic();
-            }
-            else
-            {
-                // The music stays quiet for the jingle and comes back once it has ended
-                shiftScreen.Show(sfx.PlayShiftComplete(), restoreMusicAfter: true);
-            }
-
-            onLogout();
-        });
+        LogoutCommand = new RelayCommand(Logout);
 
         var home = new HomePageViewModel(objectives);
         var ticketsPage = new TicketsPageViewModel(logistics, tickets, sfx, _tutorial);
@@ -82,7 +65,6 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
             new NavItemViewModel(reports, "history.png", Select) { TutorialId = TutorialIds.NavReports },
         };
 
-        _homeItem = NavItems[0];
         _ordersItem = NavItems[2];
 
         // Home is the first view
@@ -120,14 +102,50 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
 
     private void OnLogisticsChanged()
     {
-        // The shift has just ended: the Shift Report window pops out
         bool shiftJustEnded = _lastPhase == RunPhase.Working && _logistics.Phase == RunPhase.ReviewingResults;
         _lastPhase = _logistics.Phase;
 
         OnPropertyChanged(nameof(StatusText));
         OnPropertyChanged(nameof(IsWorking));
 
-        if (shiftJustEnded && _objectives.HasReport) ShowShiftReport();
+        if (shiftJustEnded) _tutorial.Report(TutorialEvent.ShiftEndClicked);
+    }
+
+    // Once the shift is ended, logging out opens the summary; the player leaves from there
+    private void Logout()
+    {
+        _objectives.MarkLoggedOut();
+
+        if (_logistics.Phase == RunPhase.ReviewingResults && _objectives.HasReport)
+        {
+            ShowShiftReport();
+            _saveProgress();
+            if (_logistics.CurrentShift == 1 && _objectives.Objectives.Count > 0 &&
+                _objectives.Objectives.All(objective => objective.IsComplete))
+                _tutorial.Report(TutorialEvent.TutorialShiftEnded);
+            return;
+        }
+
+        _saveProgress();
+        LeaveWorkstation(shiftFinished: _logistics.Phase != RunPhase.Working);
+    }
+
+    private void LeaveWorkstation(bool shiftFinished)
+    {
+        _reportPresenter.Close();
+
+        if (shiftFinished)
+        {
+            // The music stays quiet for the jingle and comes back once it has ended
+            _shiftScreen.Show(_sfx.PlayShiftComplete(), restoreMusicAfter: true);
+        }
+        else
+        {
+            _sfx.PlayPutDown();
+            _shiftScreen.RestoreMusic();
+        }
+
+        _onLogout();
     }
 
     private void ShowShiftReport()
@@ -141,14 +159,20 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
     // VIEW RESULT: the detailed results are on the Orders page
     private void OpenOrders() => Select(_ordersItem);
 
-    // NEXT SHIFT: same as "Start next shift" on the results page; after the last shift this shows the final score
+    // NEXT SHIFT: advances, saves and logs out; after the last shift this shows the final score instead
     private void ContinueFromReport()
     {
         bool wasFinal = _logistics.LastResult?.IsFinalShift == true;
         if (wasFinal) _runHistory?.CompleteRun(_logistics.RunId, Username);
-        _shiftScreen.RestoreMusic();
         _logistics.ContinueToNextShift();
-        Select(wasFinal ? _ordersItem : _homeItem);
+        _saveProgress();
+
+        if (wasFinal)
+        {
+            _shiftScreen.RestoreMusic();
+            Select(_ordersItem);
+        }
+        else LeaveWorkstation(shiftFinished: true);
     }
 
     // Returns to the page the player was on before

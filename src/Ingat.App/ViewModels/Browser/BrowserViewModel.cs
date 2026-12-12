@@ -86,6 +86,7 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
         }
         else if (IsFakeUpdateSiteVisible)
         {
+            _gamePage?.RecordThreatEvent("Fake download", false);
             _tutorial.Report(TutorialEvent.UpdateSiteClosed);
         }
 
@@ -266,6 +267,7 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
     {
         IsFakeUpdateSiteVisible = false;
         LastDownloadChoice = null;
+        _gamePage?.RecordThreatEvent("Fake download", false);
         _tutorial.Report(TutorialEvent.UpdateSiteClosed);
     }
 

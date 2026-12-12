@@ -82,6 +82,26 @@ public sealed class LogisticsRunService
         Changed?.Invoke();
     }
 
+    public LogisticsSnapshot Capture() => new(RunId, CurrentShift, Phase,
+        _decisions.Select(d => new SavedDecision(d.Key, d.Value.Accepted, d.Value.Shift)).ToList(),
+        _flags.Select(f => new SavedFlag(f.Kind, f.RecordId, f.Reason, f.Shift)).ToList(),
+        _results.ToList());
+
+    public void Restore(LogisticsSnapshot saved)
+    {
+        RunId = saved.RunId;
+        CurrentShift = saved.CurrentShift;
+        Phase = saved.Phase;
+        _decisions.Clear();
+        foreach (var d in saved.Decisions) _decisions[d.OrderId] = new Decision(d.Accepted, d.Shift);
+        _flags.Clear();
+        _flags.AddRange(saved.Flags.Select(f => new FlagRecord(f.Kind, f.RecordId, f.Reason, f.Shift)));
+        _results.Clear();
+        _results.AddRange(saved.Results);
+    }
+
+    public void NotifyChanged() => Changed?.Invoke();
+
     // ---------- Orders ----------
 
     /// <summary>Orders visible now (earlier accepted ones and everything received up to this shift), newest shift first.</summary>

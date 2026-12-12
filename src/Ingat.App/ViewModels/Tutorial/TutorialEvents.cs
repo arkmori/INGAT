@@ -26,6 +26,7 @@ public enum TutorialEvent
     InventoryOpened,
     ReportsOpened,
     DailyReportGenerated,
+    ShiftEndClicked,
     TutorialShiftEnded,
 }
 
@@ -73,4 +74,5 @@ public static class TutorialIds
     public const string OrderFlagArea = "order-flag-area";
     public const string GenerateReport = "generate-report";
     public const string EndShift = "end-shift";
+    public const string Logout = "logout";
 }

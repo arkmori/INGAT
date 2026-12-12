@@ -1,3 +1,5 @@
+using Ingat.Application.DTOs;
+
 namespace Ingat.Application.Services;
 
 /// <summary>
@@ -25,4 +27,13 @@ public sealed class ThreatLog
     public int Accepted(int shift) => _byShift.TryGetValue(shift, out var l) ? l.Count(e => e.Accepted) : 0;
 
     public void Reset() => _byShift.Clear();
+
+    public List<SavedThreat> Capture() =>
+        _byShift.SelectMany(p => p.Value.Select(e => new SavedThreat(p.Key, e.Source, e.Accepted))).ToList();
+
+    public void Restore(IEnumerable<SavedThreat> saved)
+    {
+        _byShift.Clear();
+        foreach (var t in saved) Record(t.Shift, t.Source, t.Accepted);
+    }
 }

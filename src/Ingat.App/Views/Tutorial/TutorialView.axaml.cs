@@ -162,6 +162,9 @@ public partial class TutorialView : UserControl
             if (control.TransformToVisual(this) is not { } matrix) continue;
 
             var rect = new Rect(0, 0, control.Bounds.Width, control.Bounds.Height).TransformToAABB(matrix).Inflate(HolePadding);
+            foreach (var clip in control.GetVisualAncestors().Where(a => a.ClipToBounds))
+                if (clip.TransformToVisual(this) is { } toView)
+                    rect = rect.Intersect(new Rect(clip.Bounds.Size).TransformToAABB(toView));
             rect = rect.Intersect(area);
             if (rect.Width > 0 && rect.Height > 0) result.Add(rect);
         }

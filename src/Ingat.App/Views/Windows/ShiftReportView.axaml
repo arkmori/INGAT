@@ -128,7 +128,7 @@
                     <TextBlock Grid.Row="0" Classes="mono" Text="SHIFT" FontSize="13" Margin="0,4,0,10" />
                     <TextBlock Grid.Row="0" Grid.Column="1" Classes="mono" Text="{Binding ShiftText}" Foreground="#0A1F9A"
                                FontWeight="Bold" FontSize="16" Margin="0,2,0,10" TextWrapping="Wrap" />
-                    <TextBlock Grid.Row="1" Classes="mono" Text="ATTEMPTS THWARTED" FontSize="13" TextWrapping="Wrap" Margin="0,4,6,10" />
+                    <TextBlock Grid.Row="1" Classes="mono" Text="THREATS THWARTED" FontSize="13" TextWrapping="Wrap" Margin="0,4,6,10" />
                     <TextBlock Grid.Row="1" Grid.Column="1" Classes="mono" Text="{Binding AttemptsThwarted}" Foreground="#0A1F9A"
                                FontWeight="Bold" FontSize="16" Margin="0,2,0,10" />
                     <TextBlock Grid.Row="2" Classes="mono" Text="TOTAL SCORE" FontSize="13" TextWrapping="Wrap" Margin="0,4,6,10" />

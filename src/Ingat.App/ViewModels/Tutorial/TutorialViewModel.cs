@@ -31,6 +31,7 @@ public enum TutorialStep
     InventoryInstruction,
     ReportsInstruction,
     EndShiftInstruction,
+    LogoutInstruction,
     AfterShiftQuestion,
     AfterShiftReply,
     AfterShiftPraise,
@@ -45,6 +46,7 @@ public sealed class TutorialViewModel : ViewModelBase, ITutorialEvents
 
     private static readonly IReadOnlyList<string> NoTargets = Array.Empty<string>();
 
+    private readonly HashSet<TutorialEvent> _explainedPages = new();
     private TutorialStep _step = TutorialStep.Off;
     private bool _weakPassword;
     private string _speaker = ManeSan;
@@ -85,6 +87,7 @@ public sealed class TutorialViewModel : ViewModelBase, ITutorialEvents
     public void Begin()
     {
         _weakPassword = false;
+        _explainedPages.Clear();
         GoTo(TutorialStep.Intro);
     }
 
@@ -109,7 +112,7 @@ public sealed class TutorialViewModel : ViewModelBase, ITutorialEvents
                 GoTo(TutorialStep.UpdateChallenge);
                 break;
             case (TutorialStep.UpdateChallenge, TutorialEvent.UpdatePromptDismissed):
-                GoTo(TutorialStep.UpdateClosedOk);
+                GoTo(TutorialStep.UpdateSafety);
                 break;
             case (TutorialStep.UpdateChallenge, TutorialEvent.UpdateDownloadClicked):
                 GoTo(TutorialStep.UpdateDownloadCaught);
@@ -118,7 +121,7 @@ public sealed class TutorialViewModel : ViewModelBase, ITutorialEvents
                 GoTo(TutorialStep.UpdateClosedOk);
                 break;
             case (TutorialStep.UpdateLeaveSite, TutorialEvent.UpdateSiteClosed):
-                GoTo(TutorialStep.UpdateSafety);
+                GoTo(TutorialStep.OpenCreateAccount);
                 break;
             case (TutorialStep.OpenCreateAccount, TutorialEvent.CreateAccountScreenShown):
                 _weakPassword = false;
@@ -149,7 +152,7 @@ public sealed class TutorialViewModel : ViewModelBase, ITutorialEvents
             case (TutorialStep.CopyObjectives, TutorialEvent.ObjectivesCopied):
                 GoTo(TutorialStep.ExplorePagesPrompt);
                 break;
-            case (TutorialStep.ExplorePages, TutorialEvent.TicketsOpened):
+            case (TutorialStep.ExplorePages, TutorialEvent.TicketsOpened) when _explainedPages.Add(e):
                 GoTo(TutorialStep.TicketsInstruction);
                 break;
             case (TutorialStep.TicketsInstruction, TutorialEvent.TicketOpened):
@@ -158,7 +161,7 @@ public sealed class TutorialViewModel : ViewModelBase, ITutorialEvents
             case (TutorialStep.AnswerTicket, TutorialEvent.TicketAnswered):
                 GoTo(TutorialStep.ExplorePages);
                 break;
-            case (TutorialStep.ExplorePages, TutorialEvent.OrdersOpened):
+            case (TutorialStep.ExplorePages, TutorialEvent.OrdersOpened) when _explainedPages.Add(e):
                 GoTo(TutorialStep.OrdersInstruction);
                 break;
             case (TutorialStep.OrdersInstruction, TutorialEvent.OrderCheckOpened):
@@ -167,16 +170,21 @@ public sealed class TutorialViewModel : ViewModelBase, ITutorialEvents
             case (TutorialStep.CompareOrder, TutorialEvent.OrderDecisionMade):
                 GoTo(TutorialStep.ExplorePages);
                 break;
-            case (TutorialStep.ExplorePages, TutorialEvent.InventoryOpened):
+            case (TutorialStep.ExplorePages, TutorialEvent.InventoryOpened) when _explainedPages.Add(e):
                 GoTo(TutorialStep.InventoryInstruction);
                 break;
-            case (TutorialStep.ExplorePages, TutorialEvent.ReportsOpened):
+            case (TutorialStep.ExplorePages, TutorialEvent.ReportsOpened) when _explainedPages.Add(e):
                 GoTo(TutorialStep.ReportsInstruction);
                 break;
             case (TutorialStep.ReportsInstruction, TutorialEvent.DailyReportGenerated):
+            case (TutorialStep.ExplorePages, TutorialEvent.DailyReportGenerated):
                 GoTo(TutorialStep.EndShiftInstruction);
                 break;
+            case (TutorialStep.EndShiftInstruction, TutorialEvent.ShiftEndClicked):
+                GoTo(TutorialStep.LogoutInstruction);
+                break;
             case (TutorialStep.EndShiftInstruction, TutorialEvent.TutorialShiftEnded):
+            case (TutorialStep.LogoutInstruction, TutorialEvent.TutorialShiftEnded):
                 GoTo(TutorialStep.AfterShiftQuestion);
                 break;
         }
@@ -188,7 +196,7 @@ public sealed class TutorialViewModel : ViewModelBase, ITutorialEvents
         {
             case TutorialStep.Intro: GoTo(TutorialStep.DesktopReply); break;
             case TutorialStep.DesktopReply: GoTo(TutorialStep.OpenBrowser); break;
-            case TutorialStep.UpdateClosedOk: GoTo(TutorialStep.UpdateSafety); break;
+            case TutorialStep.UpdateClosedOk: GoTo(TutorialStep.OpenCreateAccount); break;
             case TutorialStep.UpdateDownloadCaught: GoTo(TutorialStep.UpdateDownloadReply); break;
             case TutorialStep.UpdateDownloadReply: GoTo(TutorialStep.UpdateLeaveSite); break;
             case TutorialStep.UpdateSafety: GoTo(TutorialStep.OpenCreateAccount); break;
@@ -319,6 +327,10 @@ public sealed class TutorialViewModel : ViewModelBase, ITutorialEvents
             case TutorialStep.EndShiftInstruction:
                 text = "Your daily report is ready. Click End shift to finish the tutorial shift.";
                 targets = new[] { TutorialIds.EndShift };
+                break;
+            case TutorialStep.LogoutInstruction:
+                text = "Now click Logout to finish your shift.";
+                targets = new[] { TutorialIds.Logout };
                 break;
             case TutorialStep.AfterShiftQuestion:
                 text = "Oh…? Done already?";

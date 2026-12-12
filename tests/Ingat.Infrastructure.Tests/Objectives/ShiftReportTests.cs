@@ -70,14 +70,14 @@ public class ShiftReportTests
     }
 
     [Fact]
-    public void TheScore_NeverExceedsTheMaximum_AndTheStarsAreOneToThree()
+    public void TheScore_NeverExceedsTheMaximum_AndTheStarsAreZeroToThree()
     {
         var s = Create();
         FinishTheShift(s);
         var report = s.Objectives.BuildShiftReport()!;
 
         Assert.True(report.TotalScore <= report.MaxScore);
-        Assert.InRange(report.Stars, 1, 3);
+        Assert.InRange(report.Stars, 0, 3);
     }
 
     [Fact]

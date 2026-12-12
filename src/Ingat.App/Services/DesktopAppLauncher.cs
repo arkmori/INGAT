@@ -30,6 +30,7 @@ public sealed class DesktopAppLauncher : IShiftReportPresenter
     private readonly IShiftCompletePresenter? _shiftScreen;
     private readonly ITutorialEvents _tutorial;
     private readonly RunHistoryService? _runHistory;
+    private readonly RunProgressStore? _progress;
 
     public DesktopAppLauncher(
         WindowManagerService windows,
@@ -45,10 +46,12 @@ public sealed class DesktopAppLauncher : IShiftReportPresenter
         ISoundEffects? sfx = null,
         IShiftCompletePresenter? shiftScreen = null,
         ITutorialEvents? tutorial = null,
-        RunHistoryService? runHistory = null)
+        RunHistoryService? runHistory = null,
+        RunProgressStore? progress = null)
     {
         _tutorial = tutorial ?? NullTutorialEvents.Instance;
         _runHistory = runHistory;
+        _progress = progress;
         _objectives = objectives;
         _tickets = tickets;
         _threats = threats;
@@ -168,7 +171,7 @@ public sealed class DesktopAppLauncher : IShiftReportPresenter
             bool showUpdatePrompt = !_hasShownBrowserUpdatePrompt;
             _hasShownBrowserUpdatePrompt = true;
             _browser = new BrowserViewModel(
-                new GameViewModel(_accounts, _logistics, _objectives, _tickets, _threats, _sfx, _shiftScreen, this, _tutorial, _runHistory),
+                new GameViewModel(_accounts, _logistics, _objectives, _tickets, _threats, _sfx, _shiftScreen, this, _tutorial, _runHistory, _progress),
                 new EmailViewModel(_note, _mailbox, _objectives, _sfx, _tutorial),
                 showUpdatePrompt,
                 _tutorial);
