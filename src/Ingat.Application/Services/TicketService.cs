@@ -114,9 +114,16 @@ public sealed class TicketService
         int wanted = _random.Next(1, 6);
         int maxDifficulty = MaxDifficultyForShift(shift);
         var allTickets = _seed.Tickets.Where(t => t.Options.Any(o => o.IsCorrect)).ToList();
-        var used = _byShift.Values.SelectMany(v => v).Select(s => s.Ticket.Id).ToHashSet();
+        // Each question prompt has four employee-specific ticket instances. Track the prompt,
+        // not only the ticket ID, so a player cannot receive the same question under another name.
+        var usedPrompts = _byShift.Values.SelectMany(v => v)
+            .Select(s => s.Ticket.Subject)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        var pool = allTickets.Where(t => !used.Contains(t.Id)).ToList();
+        var pool = allTickets.Where(t => !usedPrompts.Contains(t.Subject))
+            .GroupBy(t => t.Subject, StringComparer.OrdinalIgnoreCase)
+            .Select(group => group.OrderBy(_ => _random.Next()).First())
+            .ToList();
         var fitting = pool.Where(t => t.Difficulty <= maxDifficulty).ToList();
 
         // Prefer tickets at the shift's difficulty, fall back to easier ones, then to anything left
@@ -124,9 +131,6 @@ public sealed class TicketService
             .Take(wanted).ToList();
         if (picked.Count < wanted)
             picked.AddRange(pool.Except(picked).OrderBy(_ => _random.Next()).Take(wanted - picked.Count));
-        if (picked.Count < wanted)
-            picked.AddRange(allTickets.Except(picked).OrderBy(_ => _random.Next()).Take(wanted - picked.Count));
-
         var drawn = picked.Select(t => new State(t)).ToList();
         _byShift[shift] = drawn;
         return drawn;

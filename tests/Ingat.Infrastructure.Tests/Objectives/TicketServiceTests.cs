@@ -35,6 +35,28 @@ public class TicketServiceTests
         Assert.Equal(first, again);
         Assert.InRange(service.Total(1), 1, 5);   // each shift draws one to five tickets
         Assert.Equal(first.Count, service.Total(1));
+        Assert.Equal(first.Count, service.GetTickets(1).Select(t => t.Subject).Distinct().Count());
+    }
+
+    [Fact]
+    public void SeedContainsThirtyQuestionPromptsAcrossOneHundredTwentyEmployeeTickets()
+    {
+        var tickets = new InMemoryTicketSeed().Tickets;
+
+        Assert.Equal(120, tickets.Count);
+        Assert.Equal(30, tickets.Select(t => t.Subject).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+    }
+
+    [Fact]
+    public void AQuestionPromptIsNotRepeatedAcrossShiftsInTheSameRun()
+    {
+        var service = Create();
+        var subjects = Enumerable.Range(1, 5)
+            .SelectMany(shift => service.GetTickets(shift))
+            .Select(ticket => ticket.Subject)
+            .ToList();
+
+        Assert.Equal(subjects.Count, subjects.Distinct(StringComparer.OrdinalIgnoreCase).Count());
     }
 
     [Fact]

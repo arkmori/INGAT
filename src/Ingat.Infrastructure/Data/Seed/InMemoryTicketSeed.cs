@@ -3,7 +3,7 @@ using Ingat.Domain.Entities;
 
 namespace Ingat.Infrastructure.Data.Seed;
 
-// 120 tickets: 5 tiers x 6 scenarios x 4 employees
+// 120 ticket instances: 30 question prompts (5 tiers x 6 scenarios), each assigned to 4 employees.
 public sealed class InMemoryTicketSeed : ITicketSeed
 {
     private static readonly string[] Staff = { "Ana (Warehouse)", "Ben (Sales)", "Carla (Fleet)", "Dan (Finance)" };
