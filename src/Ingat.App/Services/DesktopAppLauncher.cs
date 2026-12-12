@@ -165,7 +165,6 @@ public sealed class DesktopAppLauncher : IShiftReportPresenter
 
         if (_browser is null)
         {
-            _tutorial.Report(TutorialEvent.BrowserOpened);
             bool showUpdatePrompt = !_hasShownBrowserUpdatePrompt;
             _hasShownBrowserUpdatePrompt = true;
             _browser = new BrowserViewModel(
@@ -173,6 +172,7 @@ public sealed class DesktopAppLauncher : IShiftReportPresenter
                 new EmailViewModel(_note, _mailbox, _objectives, _sfx, _tutorial),
                 showUpdatePrompt,
                 _tutorial);
+            _tutorial.Report(TutorialEvent.BrowserOpened);
         }
 
         _windows.Open(BrowserKey, "INGAT", def.IconUri, _browser, 1000, 660, disposeContentOnClose: false);

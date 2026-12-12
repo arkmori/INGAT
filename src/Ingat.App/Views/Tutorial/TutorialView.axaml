@@ -5,12 +5,12 @@
 
 	<!-- The shadow and the highlight frames are drawn in code (TutorialView.axaml.cs) because they follow the targets -->
 	<Grid PointerPressed="OnPointerPressed">
-		<Canvas x:Name="ShadowLayer" />
-		<Canvas x:Name="FrameLayer" IsHitTestVisible="False" />
+		<Canvas x:Name="ShadowLayer" IsVisible="{Binding IsBlocking}" />
+		<Canvas x:Name="FrameLayer" IsVisible="{Binding IsBlocking}" IsHitTestVisible="False" />
 
-		<!-- Mane-san and her text box: smaller than in the opening scene -->
+		<!-- Larger dialogue dock; the first tutorial does not need the desktop shortcuts. -->
 		<Grid x:Name="DialogueDock" IsVisible="{Binding ShowDialogue}" ColumnDefinitions="Auto,Auto"
-			  HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,0,16,0">
+			  HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,0,16,52">
 
 			<Image Grid.Column="0" Source="avares://Ingat.App/Assets/Characters/mane-san.png" Height="210" Stretch="Uniform"
 				   VerticalAlignment="Bottom" RenderOptions.BitmapInterpolationMode="HighQuality" />
@@ -19,7 +19,7 @@
 					Background="#F4F1E6" BorderBrush="#1B3A46" BorderThickness="2" CornerRadius="6"
 					BoxShadow="0 6 16 1 #77000000">
 				<StackPanel Margin="14,10,14,10" Spacing="6">
-				<TextBlock Text="{Binding Speaker}" FontWeight="Bold" FontSize="14" Foreground="#1B3A46" />
+					<TextBlock Text="{Binding Speaker}" FontWeight="Bold" FontSize="14" Foreground="#1B3A46" />
 					<TextBlock Text="{Binding Text}" FontSize="16" TextWrapping="Wrap" Foreground="#111111" />
 					<TextBlock Text="{Binding Hint}" IsVisible="{Binding HasHint}" FontSize="12" FontStyle="Italic"
 							   TextWrapping="Wrap" Foreground="#8A5A00" />

@@ -4,45 +4,72 @@ namespace Ingat.App.ViewModels.Tutorial;
 
 public enum TutorialStep
 {
-    Off, Intro, DesktopSilence, WorkflowIntro, TurnOnComputer, UpdateChallenge, UpdateClosedOk, UpdateWarning, UpdateLeaveSite, UpdateApology,
-    OpenCreateAccount, CreateAccount, LogIn, LoginPhishingPrompt, OpenEmails, OpenObjectiveMail, CopyObjectives,
-    OpenTickets, OpenTicket, AnswerTicket, OpenOrders, OpenInventory, OpenReports,
-    AwaitObjectives, PostLogoutQuestion, TutorialComplete, Done,
+    Off,
+    Intro,
+    DesktopReply,
+    OpenBrowser,
+    UpdateChallenge,
+    UpdateClosedOk,
+    UpdateDownloadCaught,
+    UpdateDownloadReply,
+    UpdateLeaveSite,
+    UpdateSafety,
+    OpenCreateAccount,
+    CreateAccount,
+    PhishingDomainInstruction,
+    ExplainPhishing,
+    LogIn,
+    OpenEmails,
+    OpenObjectiveMail,
+    CopyObjectives,
+    ExplorePagesPrompt,
+    ExplorePages,
+    TicketsInstruction,
+    AnswerTicket,
+    OrdersInstruction,
+    CompareOrder,
+    InventoryInstruction,
+    ReportsInstruction,
+    EndShiftInstruction,
+    AfterShiftQuestion,
+    AfterShiftReply,
+    AfterShiftPraise,
+    Done,
 }
 
 public sealed record TutorialChoice(string Text, ICommand Command);
 
-/// <summary>Guides the first shift using the Mane-san storyboard and waits for its real objectives to finish.</summary>
 public sealed class TutorialViewModel : ViewModelBase, ITutorialEvents
 {
     public const string ManeSan = "Mane-san";
-    public const string WorkstationLine = "This is your desktop. As you can see, it's pretty bare; after all, we don't want anyone slacking. HA HA HA";
-    public const string CreateAccountLine = "Create your own admin account. Choose a secure password for yourself. A good one should have at least eight characters, one uppercase letter, one digit, and one special character. Don't forget your credentials; you'll use them every time you clock in for work.";
-    public const string WeakPasswordLine = "Choose a stronger password. It should have at least eight characters, one uppercase letter, one digit, and one special character.";
-    public const string UpdateClosedLine = "Good work. It seems like I chose right, after all.";
-    public const string UpdateWarningLine = "That's right, don't carelessly download anything to your computer, alright? There's loads of sensitive data there.";
-    public const string UpdateDownloadLine = "Whoa there, don't download anything. It seems like somebody's trying to hijack our operations.";
-    public const string TicketLine = "Tickets are where employees report tech problems. Open the ticket and answer their question.";
+
     private static readonly IReadOnlyList<string> NoTargets = Array.Empty<string>();
 
     private TutorialStep _step = TutorialStep.Off;
     private bool _weakPassword;
-    private string _text = "", _hint = "";
+    private string _speaker = ManeSan;
+    private string _text = "";
+    private string _hint = "";
     private IReadOnlyList<string> _targets = NoTargets;
-    private bool _showDialogue, _showChoices, _showNext;
+    private bool _showDialogue;
+    private bool _showChoices;
+    private bool _showNext;
 
     public TutorialViewModel()
     {
-        Choices = new[] { new TutorialChoice("Yes.", new RelayCommand(Next)) };
+        Choices = Array.Empty<TutorialChoice>();
         NextCommand = new RelayCommand(Next);
         SkipCommand = new RelayCommand(Skip);
     }
 
     public event Action? StepChanged;
+
     public TutorialStep Step => _step;
-    public bool IsActive => _step is not (TutorialStep.Off or TutorialStep.Done or TutorialStep.AwaitObjectives);
+    public bool IsActive => _step is not (TutorialStep.Off or TutorialStep.Done);
+    public bool IsBlocking => IsActive && _step != TutorialStep.ExplorePages;
+    public bool TapToContinue => _step is TutorialStep.Intro or TutorialStep.DesktopReply;
     public bool IsFinished => _step == TutorialStep.Done;
-    public string Speaker => _step is TutorialStep.UpdateApology or TutorialStep.DesktopSilence ? "Player" : ManeSan;
+    public string Speaker { get => _speaker; private set => SetProperty(ref _speaker, value); }
     public string Text { get => _text; private set => SetProperty(ref _text, value); }
     public string Hint { get => _hint; private set { if (SetProperty(ref _hint, value)) OnPropertyChanged(nameof(HasHint)); } }
     public bool HasHint => _hint.Length > 0;
@@ -50,44 +77,108 @@ public sealed class TutorialViewModel : ViewModelBase, ITutorialEvents
     public bool ShowDialogue { get => _showDialogue; private set => SetProperty(ref _showDialogue, value); }
     public bool ShowChoices { get => _showChoices; private set => SetProperty(ref _showChoices, value); }
     public bool ShowNext { get => _showNext; private set => SetProperty(ref _showNext, value); }
-    public bool TapToContinue => _step is TutorialStep.Intro or TutorialStep.DesktopSilence or TutorialStep.WorkflowIntro;
     public IReadOnlyList<TutorialChoice> Choices { get; }
     public ICommand NextCommand { get; }
     public ICommand SkipCommand { get; }
-    public bool ConcealFirstTicket => _step == TutorialStep.OpenTicket;
+    public bool ConcealFirstTicket => _step == TutorialStep.TicketsInstruction;
 
-    public void Begin() { _weakPassword = false; GoTo(TutorialStep.Intro); }
-    public void Skip() { if (IsActive) GoTo(TutorialStep.Done); }
-    public void Reset() { if (_step != TutorialStep.Off) GoTo(TutorialStep.Off); }
+    public void Begin()
+    {
+        _weakPassword = false;
+        GoTo(TutorialStep.Intro);
+    }
+
+    public void Skip()
+    {
+        if (IsActive) GoTo(TutorialStep.Done);
+    }
+
+    public void Reset()
+    {
+        if (_step != TutorialStep.Off) GoTo(TutorialStep.Off);
+    }
 
     public void Report(TutorialEvent e)
     {
         switch (_step, e)
         {
-            case (TutorialStep.TurnOnComputer, TutorialEvent.BrowserOpened): GoTo(TutorialStep.UpdateChallenge); break;
-            case (TutorialStep.UpdateChallenge, TutorialEvent.UpdatePromptDismissed): GoTo(TutorialStep.UpdateClosedOk); break;
-            case (TutorialStep.UpdateChallenge, TutorialEvent.UpdateDownloadClicked): GoTo(TutorialStep.UpdateLeaveSite); break;
-            case (TutorialStep.UpdateChallenge, TutorialEvent.UpdateSiteClosed): GoTo(TutorialStep.UpdateClosedOk); break;
-            case (TutorialStep.UpdateLeaveSite, TutorialEvent.UpdateSiteClosed): GoTo(TutorialStep.UpdateApology); break;
+            case (TutorialStep.OpenBrowser, TutorialEvent.BrowserOpened):
+                GoTo(TutorialStep.OpenCreateAccount);
+                break;
+            case (TutorialStep.OpenBrowser, TutorialEvent.UpdatePromptShown):
+                GoTo(TutorialStep.UpdateChallenge);
+                break;
+            case (TutorialStep.UpdateChallenge, TutorialEvent.UpdatePromptDismissed):
+                GoTo(TutorialStep.UpdateClosedOk);
+                break;
+            case (TutorialStep.UpdateChallenge, TutorialEvent.UpdateDownloadClicked):
+                GoTo(TutorialStep.UpdateDownloadCaught);
+                break;
+            case (TutorialStep.UpdateChallenge, TutorialEvent.UpdateSiteClosed):
+                GoTo(TutorialStep.UpdateClosedOk);
+                break;
+            case (TutorialStep.UpdateLeaveSite, TutorialEvent.UpdateSiteClosed):
+                GoTo(TutorialStep.UpdateSafety);
+                break;
             case (TutorialStep.OpenCreateAccount, TutorialEvent.CreateAccountScreenShown):
-            case (TutorialStep.LogIn, TutorialEvent.CreateAccountScreenShown): _weakPassword = false; GoTo(TutorialStep.CreateAccount); break;
-            case (TutorialStep.CreateAccount, TutorialEvent.WeakPasswordRejected): _weakPassword = true; GoTo(TutorialStep.CreateAccount); break;
-            case (TutorialStep.CreateAccount, TutorialEvent.CreateAccountCancelled): GoTo(TutorialStep.OpenCreateAccount); break;
-            case (TutorialStep.CreateAccount, TutorialEvent.AccountCreated): GoTo(TutorialStep.LogIn); break;
-            case (TutorialStep.LogIn, TutorialEvent.LoggedIn): break;
-            case (TutorialStep.LogIn, TutorialEvent.LoginPhishingDomainShown): GoTo(TutorialStep.LoginPhishingPrompt); break;
-            case (TutorialStep.LogIn, TutorialEvent.LoginPhishingCompleted): GoTo(TutorialStep.OpenEmails); break;
-            case (TutorialStep.LoginPhishingPrompt, TutorialEvent.LoginPhishingCompleted): GoTo(TutorialStep.OpenEmails); break;
-            case (TutorialStep.OpenEmails, TutorialEvent.EmailsOpened): GoTo(TutorialStep.OpenObjectiveMail); break;
-            case (TutorialStep.OpenObjectiveMail, TutorialEvent.ObjectivesMailOpened): GoTo(TutorialStep.CopyObjectives); break;
-            case (TutorialStep.CopyObjectives, TutorialEvent.ObjectivesCopied): GoTo(TutorialStep.OpenTickets); break;
-            case (TutorialStep.OpenTickets, TutorialEvent.TicketsOpened): GoTo(TutorialStep.OpenTicket); break;
-            case (TutorialStep.OpenTicket, TutorialEvent.TicketOpened): GoTo(TutorialStep.AnswerTicket); break;
-            case (TutorialStep.AnswerTicket, TutorialEvent.TicketAnswered): GoTo(TutorialStep.OpenOrders); break;
-            case (TutorialStep.OpenOrders, TutorialEvent.OrdersOpened): GoTo(TutorialStep.OpenInventory); break;
-            case (TutorialStep.OpenInventory, TutorialEvent.InventoryOpened): GoTo(TutorialStep.OpenReports); break;
-            case (TutorialStep.OpenReports, TutorialEvent.ReportsOpened): GoTo(TutorialStep.AwaitObjectives); break;
-            case (TutorialStep.AwaitObjectives, TutorialEvent.AllObjectivesComplete): GoTo(TutorialStep.PostLogoutQuestion); break;
+                _weakPassword = false;
+                GoTo(TutorialStep.CreateAccount);
+                break;
+            case (TutorialStep.CreateAccount, TutorialEvent.WeakPasswordRejected):
+                _weakPassword = true;
+                GoTo(TutorialStep.CreateAccount);
+                break;
+            case (TutorialStep.CreateAccount, TutorialEvent.CreateAccountCancelled):
+                GoTo(TutorialStep.OpenCreateAccount);
+                break;
+            case (TutorialStep.CreateAccount, TutorialEvent.AccountCreated):
+                GoTo(TutorialStep.PhishingDomainInstruction);
+                break;
+            case (TutorialStep.PhishingDomainInstruction, TutorialEvent.PhishingDomainRestored):
+                GoTo(TutorialStep.ExplainPhishing);
+                break;
+            case (TutorialStep.LogIn, TutorialEvent.LoggedIn):
+                GoTo(TutorialStep.OpenEmails);
+                break;
+            case (TutorialStep.OpenEmails, TutorialEvent.EmailTabOpened):
+                GoTo(TutorialStep.OpenObjectiveMail);
+                break;
+            case (TutorialStep.OpenObjectiveMail, TutorialEvent.ObjectiveMailOpened):
+                GoTo(TutorialStep.CopyObjectives);
+                break;
+            case (TutorialStep.CopyObjectives, TutorialEvent.ObjectivesCopied):
+                GoTo(TutorialStep.ExplorePagesPrompt);
+                break;
+            case (TutorialStep.ExplorePages, TutorialEvent.TicketsOpened):
+                GoTo(TutorialStep.TicketsInstruction);
+                break;
+            case (TutorialStep.TicketsInstruction, TutorialEvent.TicketOpened):
+                GoTo(TutorialStep.AnswerTicket);
+                break;
+            case (TutorialStep.AnswerTicket, TutorialEvent.TicketAnswered):
+                GoTo(TutorialStep.ExplorePages);
+                break;
+            case (TutorialStep.ExplorePages, TutorialEvent.OrdersOpened):
+                GoTo(TutorialStep.OrdersInstruction);
+                break;
+            case (TutorialStep.OrdersInstruction, TutorialEvent.OrderCheckOpened):
+                GoTo(TutorialStep.CompareOrder);
+                break;
+            case (TutorialStep.CompareOrder, TutorialEvent.OrderDecisionMade):
+                GoTo(TutorialStep.ExplorePages);
+                break;
+            case (TutorialStep.ExplorePages, TutorialEvent.InventoryOpened):
+                GoTo(TutorialStep.InventoryInstruction);
+                break;
+            case (TutorialStep.ExplorePages, TutorialEvent.ReportsOpened):
+                GoTo(TutorialStep.ReportsInstruction);
+                break;
+            case (TutorialStep.ReportsInstruction, TutorialEvent.DailyReportGenerated):
+                GoTo(TutorialStep.EndShiftInstruction);
+                break;
+            case (TutorialStep.EndShiftInstruction, TutorialEvent.TutorialShiftEnded):
+                GoTo(TutorialStep.AfterShiftQuestion);
+                break;
         }
     }
 
@@ -95,54 +186,171 @@ public sealed class TutorialViewModel : ViewModelBase, ITutorialEvents
     {
         switch (_step)
         {
-            case TutorialStep.Intro: GoTo(TutorialStep.DesktopSilence); break;
-            case TutorialStep.DesktopSilence: GoTo(TutorialStep.WorkflowIntro); break;
-            case TutorialStep.WorkflowIntro: GoTo(TutorialStep.TurnOnComputer); break;
-            case TutorialStep.UpdateClosedOk: GoTo(TutorialStep.UpdateWarning); break;
-            case TutorialStep.UpdateWarning: GoTo(TutorialStep.OpenCreateAccount); break;
-            case TutorialStep.UpdateApology: GoTo(TutorialStep.OpenCreateAccount); break;
-            case TutorialStep.PostLogoutQuestion: GoTo(TutorialStep.TutorialComplete); break;
-            case TutorialStep.TutorialComplete: GoTo(TutorialStep.Done); break;
+            case TutorialStep.Intro: GoTo(TutorialStep.DesktopReply); break;
+            case TutorialStep.DesktopReply: GoTo(TutorialStep.OpenBrowser); break;
+            case TutorialStep.UpdateClosedOk: GoTo(TutorialStep.UpdateSafety); break;
+            case TutorialStep.UpdateDownloadCaught: GoTo(TutorialStep.UpdateDownloadReply); break;
+            case TutorialStep.UpdateDownloadReply: GoTo(TutorialStep.UpdateLeaveSite); break;
+            case TutorialStep.UpdateSafety: GoTo(TutorialStep.OpenCreateAccount); break;
+            case TutorialStep.ExplainPhishing: GoTo(TutorialStep.LogIn); break;
+            case TutorialStep.ExplorePagesPrompt: GoTo(TutorialStep.ExplorePages); break;
+            case TutorialStep.InventoryInstruction: GoTo(TutorialStep.ExplorePages); break;
+            case TutorialStep.ReportsInstruction: GoTo(TutorialStep.ExplorePages); break;
+            case TutorialStep.AfterShiftQuestion: GoTo(TutorialStep.AfterShiftReply); break;
+            case TutorialStep.AfterShiftReply: GoTo(TutorialStep.AfterShiftPraise); break;
+            case TutorialStep.AfterShiftPraise: GoTo(TutorialStep.Done); break;
         }
     }
 
     private void GoTo(TutorialStep step)
     {
         _step = step;
-        bool dialogue = true, choices = false, next = false;
-        string text = "", hint = "";
+        bool dialogue = true, next = false;
+        string speaker = ManeSan, text = "", hint = "";
         IReadOnlyList<string> targets = NoTargets;
+
         switch (step)
         {
-            case TutorialStep.Intro: text = WorkstationLine; break;
-            case TutorialStep.DesktopSilence: text = "…"; break;
-            case TutorialStep.WorkflowIntro: text = "Ahem. Since this is your first time, let me walk you through your workflow."; break;
-            case TutorialStep.TurnOnComputer: text = "Open the browser."; targets = new[] { TutorialIds.DesktopIngatIcon }; break;
-            case TutorialStep.UpdateChallenge: dialogue = false; targets = new[] { TutorialIds.UpdatePrompt, TutorialIds.UpdateSite }; break;
-            case TutorialStep.UpdateClosedOk: text = UpdateClosedLine; next = true; break;
-            case TutorialStep.UpdateWarning: text = UpdateWarningLine; next = true; break;
-            case TutorialStep.UpdateLeaveSite: text = UpdateDownloadLine; hint = "Go back to INGAT."; targets = new[] { TutorialIds.UpdateSiteReturn }; break;
-            case TutorialStep.UpdateApology: text = "Sorry, won't happen again."; next = true; break;
-            case TutorialStep.OpenCreateAccount: text = CreateAccountLine; hint = "Create your admin account."; targets = new[] { TutorialIds.LoginCreateButton }; break;
-            case TutorialStep.CreateAccount: text = _weakPassword ? WeakPasswordLine : CreateAccountLine; hint = "Fill in the form and create the account."; targets = new[] { TutorialIds.CreateForm }; break;
-            case TutorialStep.LogIn: text = "Log in with the credentials you just created."; hint = "If the address looks suspicious, focus the address bar and press Tab."; targets = new[] { TutorialIds.LoginForm }; break;
-            case TutorialStep.LoginPhishingPrompt: text = "Hold it! The link looks suspicious. Hmm… click the address bar, then press Tab. Perfect! Watch out for these phishing domains, you hear? We've been receiving an uptick in cyber attacks, after all."; targets = new[] { TutorialIds.LoginAddressBar }; break;
-            case TutorialStep.OpenEmails: text = "Click the Emails tab at the top; I'll send your daily objectives there."; targets = new[] { TutorialIds.BrowserEmails }; break;
-            case TutorialStep.OpenObjectiveMail: text = "Open the daily objectives email."; targets = new[] { TutorialIds.ObjectiveMail }; break;
-            case TutorialStep.CopyObjectives: text = "Copy the objectives to the note at the corner of your screen using the copy button."; targets = new[] { TutorialIds.CopyObjectives }; break;
-            case TutorialStep.OpenTickets: text = "Perfect! Start by checking the tickets raised by our employees."; targets = new[] { TutorialIds.NavTickets }; break;
-            case TutorialStep.OpenTicket: text = TicketLine; targets = new[] { TutorialIds.FirstTicket }; break;
-            case TutorialStep.AnswerTicket: text = "Answer the employee's question in the ticket."; targets = new[] { TutorialIds.FirstTicket }; break;
-            case TutorialStep.OpenOrders: text = "Orders need to be checked against inventory. Accept a matching request; flag and deny one that doesn't match."; targets = new[] { TutorialIds.NavOrders }; break;
-            case TutorialStep.OpenInventory: text = "These are today's inventory logs. Review them when checking orders."; targets = new[] { TutorialIds.NavInventory }; break;
-            case TutorialStep.OpenReports: text = "After completing the other objectives, generate the daily report, end your shift, then log out."; targets = new[] { TutorialIds.NavReports }; break;
-            case TutorialStep.AwaitObjectives: dialogue = false; break;
-            case TutorialStep.PostLogoutQuestion: text = "Oh…? Done already?"; choices = true; break;
-            case TutorialStep.TutorialComplete: text = "Good work! Now that you're familiar with the workflow, I'll leave everything in your capable hands."; next = true; break;
-            default: dialogue = false; break;
+            case TutorialStep.Intro:
+                text = "This is your desktop. As you can see, it's pretty bare; after all, we don't want anyone slacking. HA HA HA";
+                break;
+            case TutorialStep.DesktopReply:
+                speaker = "Player";
+                text = "…";
+                break;
+            case TutorialStep.OpenBrowser:
+                text = "Ahem. Since this is your first time, let me walk you through your workflow. Open the browser.";
+                targets = new[] { TutorialIds.DesktopIngatIcon };
+                break;
+            case TutorialStep.UpdateChallenge:
+                dialogue = false;
+                targets = new[] { TutorialIds.UpdatePrompt, TutorialIds.UpdateSite };
+                break;
+            case TutorialStep.UpdateClosedOk:
+                text = "Good work. It seems like I chose right, after all.";
+                next = true;
+                break;
+            case TutorialStep.UpdateDownloadCaught:
+                text = "Whoa there, don't download anything. It seems like somebody's trying to hijack our operations.";
+                next = true;
+                break;
+            case TutorialStep.UpdateDownloadReply:
+                speaker = "Player";
+                text = "Sorry, won't happen again.";
+                next = true;
+                break;
+            case TutorialStep.UpdateLeaveSite:
+                dialogue = false;
+                targets = new[] { TutorialIds.UpdateSiteReturn };
+                break;
+            case TutorialStep.UpdateSafety:
+                text = "That's right, don't carelessly download anything to your computer, alright? There's loads of sensitive data there.";
+                next = true;
+                break;
+            case TutorialStep.OpenCreateAccount:
+                text = "Create your own admin account. Choose a secure password for yourself. A good one should have at least eight characters, one uppercase letter, one digit, and one special character. Don't forget your credentials; you'll use them every time you clock in for work.";
+                hint = "Click Create Account.";
+                targets = new[] { TutorialIds.LoginCreateButton };
+                break;
+            case TutorialStep.CreateAccount:
+                text = _weakPassword
+                    ? "Choose a secure password with at least eight characters, one uppercase letter, one digit, and one special character."
+                    : "Choose your user name and password, then create your admin account.";
+                hint = "Fill in the form and create your account.";
+                targets = new[] { TutorialIds.CreateForm };
+                break;
+            case TutorialStep.PhishingDomainInstruction:
+                text = "Hold it! The link looks suspicious. Hmm… click the address bar, then press Tab.";
+                targets = new[] { "login-address-bar" };
+                break;
+            case TutorialStep.ExplainPhishing:
+                text = "Perfect! Watch out for these phishing domains, you hear? We've been receiving an uptick in cyber attacks, after all.";
+                next = true;
+                break;
+            case TutorialStep.LogIn:
+                text = "Log in with your new credentials.";
+                hint = "Enter the user name and password you just created.";
+                targets = new[] { TutorialIds.LoginForm };
+                break;
+            case TutorialStep.OpenEmails:
+                text = "Click the Emails tab at the top; I'll send your daily objectives there.";
+                targets = new[] { TutorialIds.EmailTab };
+                break;
+            case TutorialStep.OpenObjectiveMail:
+                text = "Open the Daily Objective message.";
+                targets = new[] { TutorialIds.ObjectiveMail };
+                break;
+            case TutorialStep.CopyObjectives:
+                text = "You can copy the objectives to the Note to Self window at the corner of your screen. To do so, just click the Copy button on the message.";
+                targets = new[] { TutorialIds.CopyObjectives };
+                break;
+            case TutorialStep.ExplorePagesPrompt:
+                text = "Perfect! Explore the other pages on the system on your own. I'll explain what you need to do for each of them.";
+                next = true;
+                break;
+            case TutorialStep.ExplorePages:
+                dialogue = false;
+                break;
+            case TutorialStep.TicketsInstruction:
+                text = "Part of your responsibility is resolving tech problems for our employees. Answer the query in the ticket.";
+                targets = new[] { TutorialIds.FirstTicket };
+                break;
+            case TutorialStep.AnswerTicket:
+                text = "Answer the query in the ticket.";
+                targets = new[] { TutorialIds.FirstTicket };
+                break;
+            case TutorialStep.OrdersInstruction:
+                text = "Oh? It seems like there are quite a few backlog orders we haven't approved yet. Inspect each request by clicking the Check in inventory button at the lower portion of each block.";
+                targets = new[] { TutorialIds.FirstOrderCheck };
+                break;
+            case TutorialStep.CompareOrder:
+                text = "Compare the two values in the table. If the details match, you can safely accept the order. However, if you find any issues, flag the issue and then deny.";
+                targets = new[] { TutorialIds.OrderComparison, TutorialIds.OrderDecisionArea, TutorialIds.OrderFlagArea };
+                break;
+            case TutorialStep.InventoryInstruction:
+                text = "This is today's inventory logs. There isn't much to do here.";
+                next = true;
+                break;
+            case TutorialStep.ReportsInstruction:
+                text = "After you're done with all the other objectives, proceed here to generate a report and end your shift.";
+                targets = new[] { TutorialIds.GenerateReport };
+                next = true;
+                break;
+            case TutorialStep.EndShiftInstruction:
+                text = "Your daily report is ready. Click End shift to finish the tutorial shift.";
+                targets = new[] { TutorialIds.EndShift };
+                break;
+            case TutorialStep.AfterShiftQuestion:
+                text = "Oh…? Done already?";
+                next = true;
+                break;
+            case TutorialStep.AfterShiftReply:
+                speaker = "Player";
+                text = "Yes.";
+                next = true;
+                break;
+            case TutorialStep.AfterShiftPraise:
+                text = "Good work! Now that you're familiar with the workflow, I'll leave everything in your capable hands.";
+                next = true;
+                break;
+            default:
+                dialogue = false;
+                break;
         }
-        Text = text; Hint = hint; Targets = targets; ShowDialogue = dialogue; ShowChoices = choices; ShowNext = next;
-        OnPropertyChanged(nameof(Step)); OnPropertyChanged(nameof(Speaker)); OnPropertyChanged(nameof(TapToContinue)); OnPropertyChanged(nameof(IsActive)); OnPropertyChanged(nameof(IsFinished));
-        OnPropertyChanged(nameof(ConcealFirstTicket)); StepChanged?.Invoke();
+
+        Speaker = speaker;
+        Text = text;
+        Hint = hint;
+        Targets = targets;
+        ShowDialogue = dialogue;
+        ShowChoices = false;
+        ShowNext = next;
+        OnPropertyChanged(nameof(Step));
+        OnPropertyChanged(nameof(IsActive));
+        OnPropertyChanged(nameof(IsBlocking));
+        OnPropertyChanged(nameof(TapToContinue));
+        OnPropertyChanged(nameof(IsFinished));
+        OnPropertyChanged(nameof(ConcealFirstTicket));
+        StepChanged?.Invoke();
     }
 }

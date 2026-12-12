@@ -1,5 +1,6 @@
 ﻿using System.Collections.ObjectModel;
 using System.Windows.Input;
+using Avalonia.Threading;
 using Ingat.App.Services;
 using Ingat.Application.DTOs;
 using Ingat.Application.Services;
@@ -26,6 +27,7 @@ public sealed class EmailViewModel : ViewModelBase, IBrowserPage, IDisposable
     private EmailFolderViewModel? _selectedFolder;
     private EmailMessage? _openMessage;
     private string _statusText = "";
+    private DispatcherTimer? _statusTimer;
 
     public EmailViewModel(NoteService note, MailboxService mailbox, ShiftObjectivesService? objectives = null,
         ISoundEffects? sfx = null, ITutorialEvents? tutorial = null)
@@ -85,6 +87,20 @@ public sealed class EmailViewModel : ViewModelBase, IBrowserPage, IDisposable
         {
             if (!SetProperty(ref _statusText, value)) return;
             OnPropertyChanged(nameof(HasStatus));
+            _statusTimer?.Stop();
+            _statusTimer = null;
+            if (value.Length == 0) return;
+
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+            timer.Tick += (_, _) =>
+            {
+                timer.Stop();
+                if (!ReferenceEquals(_statusTimer, timer)) return;
+                _statusTimer = null;
+                StatusText = "";
+            };
+            _statusTimer = timer;
+            timer.Start();
         }
     }
 
@@ -130,8 +146,8 @@ public sealed class EmailViewModel : ViewModelBase, IBrowserPage, IDisposable
         if (message.IsObjectivesMail)
         {
             _objectives?.MarkObjectivesEmailOpened();
+            _tutorial.Report(TutorialEvent.ObjectiveMailOpened);
             NavigateTo(SelectedFolder, message);
-            _tutorial.Report(TutorialEvent.ObjectivesMailOpened);
             return;
         }
 
@@ -194,6 +210,7 @@ public sealed class EmailViewModel : ViewModelBase, IBrowserPage, IDisposable
 
     public void Dispose()
     {
+        _statusTimer?.Stop();
         _mailbox.Changed -= OnMailArrived;
         if (_objectives is not null) _objectives.Changed -= OnObjectivesChanged;
     }

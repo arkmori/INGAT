@@ -23,7 +23,7 @@ public sealed class BrowserTabViewModel : ViewModelBase
 
     public string Key { get; }
     public string Title { get; }
-    public string? TutorialId => Key == BrowserViewModel.EmailsKey ? Ingat.App.ViewModels.Tutorial.TutorialIds.BrowserEmails : null;
+    public string? TutorialId => Key == BrowserViewModel.EmailsKey ? "email-tab" : null;
 
     public string Url
     {

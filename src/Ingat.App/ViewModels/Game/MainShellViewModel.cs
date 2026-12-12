@@ -40,7 +40,7 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
         _tutorial = tutorial ?? NullTutorialEvents.Instance;
         _runHistory = runHistory;
         _lastPhase = logistics.Phase;
-        _orders = new OrdersPageViewModel(logistics, sfx, shiftScreen, objectives);
+        _orders = new OrdersPageViewModel(logistics, sfx, shiftScreen, objectives, _tutorial);
 
         // Logging out after the shift was ended shows the "Shift complete" moment;
         // leaving in the middle of a shift just puts things down
@@ -48,7 +48,9 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
         LogoutCommand = new RelayCommand(() =>
         {
             objectives.MarkLoggedOut();
-            if (objectives.Objectives.All(o => o.IsComplete)) _tutorial.Report(TutorialEvent.AllObjectivesComplete);
+            if (logistics.CurrentShift == 1 && logistics.Phase != RunPhase.Working &&
+                objectives.Objectives.Count > 0 && objectives.Objectives.All(objective => objective.IsComplete))
+                _tutorial.Report(TutorialEvent.TutorialShiftEnded);
             _reportPresenter.Close();
 
             if (logistics.Phase == RunPhase.Working)
@@ -68,7 +70,7 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
         var home = new HomePageViewModel(objectives);
         var ticketsPage = new TicketsPageViewModel(logistics, tickets, sfx, _tutorial);
         var inventory = new InventoryPageViewModel(logistics, sfx);
-        var reports = new LogsReportsPageViewModel(objectives, sfx);
+        var reports = new LogsReportsPageViewModel(objectives, sfx, _tutorial);
         _disposablePages = new IDisposable[] { home, ticketsPage, inventory, reports };
 
         NavItems = new[]

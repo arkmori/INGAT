@@ -192,9 +192,6 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage, IDisposable
         CurrentScreen = shell;
         Navigated?.Invoke(PageNavigationKind.Reset);
         _tutorial.Report(TutorialEvent.LoggedIn);
-        _tutorial.Report(_loginPhishingEventActive
-            ? TutorialEvent.LoginPhishingDomainShown
-            : TutorialEvent.LoginPhishingCompleted);
     }
 
     // Notify the browser first: it may show the update challenge before the tutorial advances.

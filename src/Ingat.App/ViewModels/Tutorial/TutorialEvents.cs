@@ -9,15 +9,6 @@ public enum TutorialEvent
     WeakPasswordRejected,    // the user name was fine but the password was not strong enough
     AccountCreated,
     LoggedIn,
-    LoginPhishingDomainShown,
-    LoginPhishingCompleted,
-    EmailsOpened,
-    ObjectivesCopied,
-    ObjectivesMailOpened,
-    OrdersOpened,
-    InventoryOpened,
-    ReportsOpened,
-    AllObjectivesComplete,
     TicketsOpened,           // the Tickets button in the sidebar was clicked
     UpdatePromptShown,       // the "browser update" challenge popped up
     UpdatePromptDismissed,   // "Remind me later"
@@ -25,6 +16,17 @@ public enum TutorialEvent
     UpdateSiteClosed,        // "Return to INGAT" on the fake update site
     TicketOpened,            // the ticket card was clicked
     TicketAnswered,          // an answer was picked on a ticket
+    PhishingDomainRestored,
+    EmailTabOpened,
+    ObjectiveMailOpened,
+    ObjectivesCopied,
+    OrdersOpened,
+    OrderCheckOpened,
+    OrderDecisionMade,
+    InventoryOpened,
+    ReportsOpened,
+    DailyReportGenerated,
+    TutorialShiftEnded,
 }
 
 /// <summary>What the game screens use to tell the tutorial something happened. Safe to ignore when no tutorial runs.</summary>
@@ -59,11 +61,16 @@ public static class TutorialIds
     public const string UpdateSite = "update-site";
     public const string UpdateSiteReturn = "update-site-return";
     public const string FirstTicket = "first-ticket";
-    public const string BrowserEmails = "browser-emails";
-    public const string LoginAddressBar = "login-address-bar";
+    public const string EmailTab = "email-tab";
+    public const string ObjectiveMail = "objective-mail";
+    public const string CopyObjectives = "copy-objectives";
     public const string NavOrders = "nav-orders";
     public const string NavInventory = "nav-inventory";
     public const string NavReports = "nav-reports";
-    public const string CopyObjectives = "copy-objectives";
-    public const string ObjectiveMail = "objective-mail";
+    public const string FirstOrderCheck = "first-order-check";
+    public const string OrderComparison = "order-comparison";
+    public const string OrderDecisionArea = "order-decision-area";
+    public const string OrderFlagArea = "order-flag-area";
+    public const string GenerateReport = "generate-report";
+    public const string EndShift = "end-shift";
 }

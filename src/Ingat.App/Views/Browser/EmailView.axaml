@@ -34,7 +34,8 @@
 					<ItemsControl ItemsSource="{Binding Messages}">
 						<ItemsControl.ItemTemplate>
 							<DataTemplate>
-								<Button Classes="plain mailrow" tut:TutorialTarget.Id="{Binding TutorialId}"
+								<Button Classes="plain mailrow"
+						tut:TutorialTarget.Id="{Binding TutorialId}"
 										Command="{Binding $parent[ItemsControl].DataContext.OpenMessageCommand}"
 										CommandParameter="{Binding}">
 									<Border BorderBrush="#C0C0C0" BorderThickness="0,0,0,1" Padding="18,12">
@@ -113,8 +114,9 @@
 								</ItemsControl.ItemTemplate>
 							</ItemsControl>
 							<StackPanel Orientation="Horizontal" Spacing="14" Margin="0,6,0,0">
-								<Button Classes="default" Content="Copy to note" FontWeight="Bold"
-						Command="{Binding CopyObjectivesCommand}" tut:TutorialTarget.Id="copy-objectives" />
+				<Button Classes="default" Content="Copy to note" FontWeight="Bold"
+						tut:TutorialTarget.Id="copy-objectives"
+										Command="{Binding CopyObjectivesCommand}" />
 							</StackPanel>
 						</StackPanel>
 					</Border>

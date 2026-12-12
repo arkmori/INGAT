@@ -1,5 +1,6 @@
 ﻿using System.Collections.ObjectModel;
 using System.Windows.Input;
+using Avalonia.Threading;
 
 using Ingat.App.ViewModels.Game;
 using Ingat.App.ViewModels.Game.Pages;
@@ -32,14 +33,12 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
     private bool _isFakeUpdateSiteVisible;
     private string? _lastDownloadChoice;
     private string _threatFeedbackText = "";
-    private bool _updateChallengePending;
-    private bool _disposed;
+    private DispatcherTimer? _threatFeedbackTimer;
 
     public BrowserViewModel(ViewModelBase systemPage, ViewModelBase emailPage, bool showUpdatePrompt = false,
         ITutorialEvents? tutorial = null)
     {
         _tutorial = tutorial ?? NullTutorialEvents.Instance;
-        _updateChallengePending = showUpdatePrompt;
         Tabs = new ObservableCollection<BrowserTabViewModel>();
         _backCommand = new RelayCommand(_ => GoBack(), _ => CanGoBack);
         _refreshCommand = new RelayCommand(_ => Refresh(), _ => CanRefresh);
@@ -58,30 +57,36 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
         // Mail is available from the browser even before the player signs in to INGAT.
         _emailTab.IsEnabled = true;
         Activate(_systemTab, recordHistory: false);
-        if (_updateChallengePending)
-        {
-            _updateChallengePending = false;
-            IsUpdatePromptVisible = true;
-            _tutorial.Report(TutorialEvent.UpdatePromptShown);
-        }
         if (_gamePage is not null)
         {
             _gamePage.LoginPhishingDomainEventChanged += OnLoginPhishingDomainEventChanged;
             _gamePage.AuthenticationStateChanged += OnAuthenticationStateChanged;
-            _gamePage.TicketsTabOpened += OnTicketsTabOpened;
+        }
+        if (showUpdatePrompt)
+        {
+            IsUpdatePromptVisible = true;
+            _tutorial.Report(TutorialEvent.UpdatePromptShown);
         }
     }
 
     // Called when the browser window closes: every page stops listening to the run and the mailbox
     public void Dispose()
     {
-        if (_disposed) return;
-        _disposed = true;
+        _threatFeedbackTimer?.Stop();
         if (_gamePage is not null)
         {
             _gamePage.LoginPhishingDomainEventChanged -= OnLoginPhishingDomainEventChanged;
             _gamePage.AuthenticationStateChanged -= OnAuthenticationStateChanged;
-            _gamePage.TicketsTabOpened -= OnTicketsTabOpened;
+        }
+
+        if (IsUpdatePromptVisible)
+        {
+            _gamePage?.RecordThreatEvent("Fake download", false);
+            _tutorial.Report(TutorialEvent.UpdatePromptDismissed);
+        }
+        else if (IsFakeUpdateSiteVisible)
+        {
+            _tutorial.Report(TutorialEvent.UpdateSiteClosed);
         }
 
         foreach (var tab in Tabs) (tab.Content as IDisposable)?.Dispose();
@@ -165,8 +170,8 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
         bool completed = await _gamePage.CompleteLoginPhishingTutorialAsync();
         if (completed)
         {
-            ThreatFeedbackText = "Phishing address caught. The INGAT address is restored.";
-            _tutorial.Report(TutorialEvent.LoginPhishingCompleted);
+            ShowThreatFeedback("Phishing address caught. The INGAT address is restored.");
+            _tutorial.Report(TutorialEvent.PhishingDomainRestored);
         }
         return completed;
     }
@@ -214,20 +219,12 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
     private void SelectTab(BrowserTabViewModel tab)
     {
         Activate(tab, recordHistory: true);
-        if (ReferenceEquals(tab, _emailTab)) _tutorial.Report(TutorialEvent.EmailsOpened);
-    }
-
-    private void OnTicketsTabOpened()
-    {
-        if (!_updateChallengePending) return;
-        _updateChallengePending = false;
-        IsUpdatePromptVisible = true;
-        _tutorial.Report(TutorialEvent.UpdatePromptShown);
+        if (tab.Key == EmailsKey) _tutorial.Report(TutorialEvent.EmailTabOpened);
     }
 
     private void AcceptUpdate()
     {
-        ThreatFeedbackText = "";
+        ShowThreatFeedback("");
         IsUpdatePromptVisible = false;
         IsFakeUpdateSiteVisible = true;
     }
@@ -236,7 +233,7 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
     {
         IsUpdatePromptVisible = false;
         _gamePage?.RecordThreatEvent("Fake download", false);
-        ThreatFeedbackText = "Fake update avoided. You kept the browser safe.";
+        ShowThreatFeedback("Fake update avoided. You kept the browser safe.");
         _tutorial.Report(TutorialEvent.UpdatePromptDismissed);
     }
 
@@ -245,6 +242,24 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
         LastDownloadChoice = text;
         _gamePage?.RecordThreatEvent("Fake download", true);
         _tutorial.Report(TutorialEvent.UpdateDownloadClicked);
+    }
+
+    private void ShowThreatFeedback(string message)
+    {
+        _threatFeedbackTimer?.Stop();
+        ThreatFeedbackText = message;
+        if (message.Length == 0) return;
+
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            if (!ReferenceEquals(_threatFeedbackTimer, timer)) return;
+            _threatFeedbackTimer = null;
+            ThreatFeedbackText = "";
+        };
+        _threatFeedbackTimer = timer;
+        timer.Start();
     }
 
     private void ReturnFromFakeSite()

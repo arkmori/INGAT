@@ -6,113 +6,126 @@ namespace Ingat.App.Tests.ViewModels.Tutorial;
 
 public sealed class TutorialViewModelTests
 {
-    private static TutorialViewModel Started()
+    private static TutorialViewModel AtBrowser()
     {
         var vm = new TutorialViewModel();
         vm.Begin();
-        vm.NextCommand.Execute(null);
-        vm.NextCommand.Execute(null);
-        vm.NextCommand.Execute(null);
+        vm.NextCommand.Execute(null); // desktop intro
+        vm.NextCommand.Execute(null); // open browser instruction
         return vm;
     }
 
-    private static TutorialViewModel AtLoginPhishingPrompt()
+    private static TutorialViewModel AtEmailWalkthrough()
     {
-        var vm = Started();
-        vm.Report(BrowserOpened);
+        var vm = AtBrowser();
+        vm.Report(UpdatePromptShown);
         vm.Report(UpdatePromptDismissed);
-        vm.NextCommand.Execute(null);
-        vm.NextCommand.Execute(null);
+        vm.NextCommand.Execute(null); // update safety
+        vm.NextCommand.Execute(null); // create account
         vm.Report(CreateAccountScreenShown);
         vm.Report(AccountCreated);
+        vm.Report(PhishingDomainRestored);
+        vm.NextCommand.Execute(null); // phishing explanation
         vm.Report(LoggedIn);
-        vm.Report(LoginPhishingDomainShown);
         return vm;
     }
 
     [Fact]
-    public void StartsByAskingThePlayerToOpenTheBrowser()
+    public void OpeningTutorialAdvancesByClickWithoutShowingNextButtons()
     {
-        var vm = Started();
-        Assert.Equal(TutorialStep.TurnOnComputer, vm.Step);
-        Assert.Equal(new[] { TutorialIds.DesktopIngatIcon }, vm.Targets);
-        vm.Report(LoggedIn);
-        Assert.Equal(TutorialStep.TurnOnComputer, vm.Step);
+        var vm = new TutorialViewModel();
+        vm.Begin();
+
+        Assert.Equal(TutorialStep.Intro, vm.Step);
+        Assert.True(vm.TapToContinue);
+        Assert.False(vm.ShowNext);
+
+        vm.NextCommand.Execute(null);
+        Assert.Equal(TutorialStep.DesktopReply, vm.Step);
+        Assert.True(vm.TapToContinue);
+        Assert.False(vm.ShowNext);
+
+        vm.NextCommand.Execute(null);
+        Assert.Equal(TutorialStep.OpenBrowser, vm.Step);
     }
 
     [Fact]
     public void BrowserUpdateChallengeMustBeHandledBeforeAccountSetup()
     {
-        var vm = Started();
-        vm.Report(BrowserOpened);
+        var vm = AtBrowser();
+        vm.Report(UpdatePromptShown);
         Assert.Equal(TutorialStep.UpdateChallenge, vm.Step);
         Assert.False(vm.ShowDialogue);
+
         vm.Report(UpdatePromptDismissed);
         Assert.Equal(TutorialStep.UpdateClosedOk, vm.Step);
         vm.NextCommand.Execute(null);
-        Assert.Equal(TutorialStep.UpdateWarning, vm.Step);
+        Assert.Equal(TutorialStep.UpdateSafety, vm.Step);
         vm.NextCommand.Execute(null);
         Assert.Equal(TutorialStep.OpenCreateAccount, vm.Step);
     }
 
     [Fact]
-    public void WeakPasswordKeepsAccountSetupOnScreen()
+    public void AccountCreationAndPhishingCheckLeadToLoginAndEmailWalkthrough()
     {
-        var vm = Started();
-        vm.Report(BrowserOpened);
+        var vm = AtBrowser();
+        vm.Report(UpdatePromptShown);
         vm.Report(UpdatePromptDismissed);
         vm.NextCommand.Execute(null);
         vm.NextCommand.Execute(null);
         vm.Report(CreateAccountScreenShown);
         vm.Report(WeakPasswordRejected);
-        Assert.Equal(TutorialViewModel.WeakPasswordLine, vm.Text);
-        vm.Report(AccountCreated);
-        Assert.Equal(TutorialStep.LogIn, vm.Step);
-    }
+        Assert.Contains("secure password", vm.Text);
 
-    [Fact]
-    public void PhishingAddressMustBeCorrectedBeforeTheEmailWalkthrough()
-    {
-        var vm = AtLoginPhishingPrompt();
-        Assert.Equal(TutorialStep.LoginPhishingPrompt, vm.Step);
-        Assert.Equal(new[] { TutorialIds.LoginAddressBar }, vm.Targets);
-        vm.Report(LoginPhishingCompleted);
+        vm.Report(AccountCreated);
+        Assert.Equal(TutorialStep.PhishingDomainInstruction, vm.Step);
+        vm.Report(PhishingDomainRestored);
+        Assert.Equal(TutorialStep.ExplainPhishing, vm.Step);
+        vm.NextCommand.Execute(null);
+        Assert.Equal(TutorialStep.LogIn, vm.Step);
+        vm.Report(LoggedIn);
         Assert.Equal(TutorialStep.OpenEmails, vm.Step);
     }
 
     [Fact]
-    public void CompletionWaitsForEveryStepAndForTheLogoutObjective()
+    public void TutorialWaitsForTheShiftToEndAndLogoutBeforeCompletion()
     {
-        var vm = AtLoginPhishingPrompt();
-        vm.Report(LoginPhishingCompleted);
-        vm.Report(EmailsOpened);
-        vm.Report(ObjectivesMailOpened);
+        var vm = AtEmailWalkthrough();
+        vm.Report(EmailTabOpened);
+        vm.Report(ObjectiveMailOpened);
         vm.Report(ObjectivesCopied);
         vm.Report(TicketsOpened);
         vm.Report(TicketOpened);
         vm.Report(TicketAnswered);
         vm.Report(OrdersOpened);
+        vm.Report(OrderCheckOpened);
+        vm.Report(OrderDecisionMade);
         vm.Report(InventoryOpened);
+        vm.NextCommand.Execute(null);
         vm.Report(ReportsOpened);
+        vm.Report(DailyReportGenerated);
 
-        Assert.Equal(TutorialStep.AwaitObjectives, vm.Step);
-        Assert.False(vm.IsActive);
-        vm.Report(AllObjectivesComplete);
-        Assert.Equal(TutorialStep.PostLogoutQuestion, vm.Step);
-        Assert.True(vm.ShowChoices);
-        vm.Choices[0].Command.Execute(null);
-        Assert.Equal(TutorialStep.TutorialComplete, vm.Step);
+        Assert.Equal(TutorialStep.EndShiftInstruction, vm.Step);
+        vm.Report(TutorialShiftEnded);
+        Assert.Equal(TutorialStep.AfterShiftQuestion, vm.Step);
         Assert.True(vm.IsActive);
+
+        vm.NextCommand.Execute(null);
+        Assert.Equal(TutorialStep.AfterShiftReply, vm.Step);
+        vm.NextCommand.Execute(null);
+        Assert.Equal(TutorialStep.AfterShiftPraise, vm.Step);
         vm.NextCommand.Execute(null);
         Assert.True(vm.IsFinished);
     }
 
     [Fact]
-    public void CannotSkipObjectiveWalkthroughToShowTheCompletionScreen()
+    public void CannotSkipTheObjectiveWalkthroughToFinish()
     {
-        var vm = Started();
-        vm.Report(AllObjectivesComplete);
-        Assert.NotEqual(TutorialStep.TutorialComplete, vm.Step);
-        Assert.NotEqual(TutorialStep.PostLogoutQuestion, vm.Step);
+        var vm = new TutorialViewModel();
+        vm.Begin();
+        vm.Report(TutorialShiftEnded);
+
+        Assert.NotEqual(TutorialStep.Done, vm.Step);
+        Assert.True(vm.IsActive);
     }
 }
