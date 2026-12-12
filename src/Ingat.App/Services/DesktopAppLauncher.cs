@@ -8,7 +8,7 @@ using Ingat.Application.Services;
 namespace Ingat.App.Services;
 
 /// <summary>Knows what each desktop icon opens. Keeps that logic out of Views and the main ViewModel.</summary>
-public sealed class DesktopAppLauncher
+public sealed class DesktopAppLauncher : IShiftReportPresenter
 {
     private const string Suffix = " - INGAT";
     private const string BrowserKey = "play";
@@ -103,6 +103,30 @@ public sealed class DesktopAppLauncher
         }
     }
 
+    private const string ShiftReportKey = "shift-report";
+
+    /// <summary>A shift (or the tutorial) ended: the "Shift Report" window pops out.</summary>
+    public void Show(ShiftReportViewModel report)
+    {
+        Close();
+        var window = _windows.Open(
+            ShiftReportKey,
+            "INGAT \u2014 Shift Report",
+            DesktopApps.Get(DesktopApp.Play).IconUri,
+            report,
+            1000,
+            700,
+            canMinimize: false);
+
+        report.Close = () => _windows.Close(window);
+    }
+
+    public void Close()
+    {
+        var existing = _windows.Windows.FirstOrDefault(w => w.Key == ShiftReportKey);
+        if (existing is not null) _windows.Close(existing);
+    }
+
     public void ShowMessage(string title, string message)
     {
         var box = new MessageBoxViewModel(message);
@@ -133,7 +157,7 @@ public sealed class DesktopAppLauncher
         _hasShownBrowserUpdatePrompt = true;
 
         var browser = new BrowserViewModel(
-            new GameViewModel(_accounts, _logistics, _objectives, _tickets, _threats, _sfx, _shiftScreen),
+            new GameViewModel(_accounts, _logistics, _objectives, _tickets, _threats, _sfx, _shiftScreen, this),
             new EmailViewModel(_note, _mailbox, _objectives, _sfx),
             showUpdatePrompt);
 

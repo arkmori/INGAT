@@ -10,6 +10,7 @@
              xmlns:game="using:Ingat.App.Views.Game"
              xmlns:pages="using:Ingat.App.Views.Game.Pages"
              xmlns:shared="using:Ingat.App.Views.Shared"
+             xmlns:winviews="using:Ingat.App.Views.Windows"
              x:Class="Ingat.App.App"
              RequestedThemeVariant="Light">
 
@@ -23,6 +24,9 @@
 		</DataTemplate>
 		<DataTemplate DataType="vmwin:SettingsViewModel">
 			<shared:SettingsView />
+		</DataTemplate>
+		<DataTemplate DataType="vmwin:ShiftReportViewModel">
+			<winviews:ShiftReportView />
 		</DataTemplate>
 		<DataTemplate DataType="vmwin:MessageBoxViewModel">
 			<shared:MessageBoxView />

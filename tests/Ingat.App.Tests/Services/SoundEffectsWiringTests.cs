@@ -70,14 +70,26 @@ public class SoundEffectsWiringTests
     }
 
     [Fact]
-    public void TheEndShiftButton_IsInTheSidebar_AndHidesOnceTheShiftIsEnded()
+    public void TheEndShiftButton_RequiresOrdersAndDailyReport()
     {
         var run = new LogisticsRunService(new InMemoryLogisticsSeed());
-        var shell = CreateShell(run, new RecordingSoundEffects(), () => { });
+        var tickets = new TicketService(new InMemoryTicketSeed(), 5);
+        var objectives = new ShiftObjectivesService(run, tickets, new ThreatLog());
+        objectives.StartRun("agent_one");
+        var shell = new MainShellViewModel(new AccountDto(Guid.NewGuid(), "agent_one", true), run, objectives,
+            tickets, new RecordingSoundEffects(), new NullShiftCompletePresenter(), () => { });
         Assert.True(shell.IsWorking);
         Assert.False(shell.EndShiftCommand.CanExecute(null));   // orders still pending
 
         DecideEveryOrder(run);
+        Assert.False(shell.EndShiftCommand.CanExecute(null));
+        var seed = new InMemoryTicketSeed();
+        foreach (var ticket in tickets.GetTickets(1))
+        {
+            var source = seed.Tickets.First(t => t.Id == ticket.Id);
+            tickets.Answer(1, ticket.Id, source.Options.ToList().FindIndex(o => o.IsCorrect));
+        }
+        Assert.NotNull(objectives.GenerateReport());
         Assert.True(shell.EndShiftCommand.CanExecute(null));
 
         shell.EndShiftCommand.Execute(null);

@@ -1,0 +1,199 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Ingat.App.Views.Windows.ShiftReportView">
+
+  <UserControl.Styles>
+    <Style Selector="TextBlock.mono">
+      <Setter Property="FontFamily" Value="Consolas, Courier New, monospace" />
+    </Style>
+    <Style Selector="Polygon.star">
+      <Setter Property="Fill" Value="#A8A8A8" />
+    </Style>
+    <Style Selector="Polygon.star.earned">
+      <Setter Property="Fill" Value="#FFC933" />
+    </Style>
+    <Style Selector="Button.rbtn">
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="Foreground" Value="#111111" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="Face" Background="#C8C8C8" BorderBrush="#4A4A4A" BorderThickness="2" Padding="26,14">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                              Content="{TemplateBinding Content}" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Button.rbtn:pointerover /template/ Border#Face">
+      <Setter Property="Background" Value="#E2E2E2" />
+    </Style>
+    <Style Selector="Button.rbtn:pressed /template/ Border#Face">
+      <Setter Property="Background" Value="#AFAFAF" />
+    </Style>
+    <Style Selector="Button.rbtn.primary">
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.rbtn.primary /template/ Border#Face">
+      <Setter Property="Background" Value="#0A1F9A" />
+      <Setter Property="BorderBrush" Value="#050B50" />
+    </Style>
+    <Style Selector="Button.rbtn.primary:pointerover /template/ Border#Face">
+      <Setter Property="Background" Value="#1A3AD0" />
+    </Style>
+    <Style Selector="Button.rbtn.primary:pressed /template/ Border#Face">
+      <Setter Property="Background" Value="#06147A" />
+    </Style>
+  </UserControl.Styles>
+  <Viewbox Stretch="Uniform">
+    <Grid Width="1060" Height="700" Background="#E4E4E4" RowDefinitions="176,*,66">
+      <Border Grid.Row="0" BorderBrush="#0A1250" BorderThickness="0,0,0,3">
+        <Border.Background>
+          <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+            <GradientStop Color="#0A2480" Offset="0" />
+            <GradientStop Color="#0B5FC4" Offset="0.65" />
+            <GradientStop Color="#0C78E0" Offset="1" />
+          </LinearGradientBrush>
+        </Border.Background>
+
+        <Grid ColumnDefinitions="190,*">
+          <Border Grid.Column="0" Width="116" Height="116" Background="White" HorizontalAlignment="Center"
+                  VerticalAlignment="Center" BoxShadow="6 6 0 0 #0A1250">
+            <Border.RenderTransform>
+              <RotateTransform Angle="-4" />
+            </Border.RenderTransform>
+            <Viewbox Width="88" Height="88">
+              <Canvas Width="100" Height="100">
+                <Path Data="M50,6 L90,22 L90,50 C90,74 72,90 50,97 C28,90 10,74 10,50 L10,22 Z"
+                      Fill="#1565D8" Stroke="#0A1230" StrokeThickness="6" StrokeJoin="Round" />
+                <Path Data="M30,50 L45,65 L72,34" Stroke="White" StrokeThickness="10" StrokeLineCap="Round"
+                      StrokeJoin="Round" />
+              </Canvas>
+            </Viewbox>
+          </Border>
+
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+            <TextBlock Classes="mono" Text="{Binding BannerStatus}" Foreground="White" FontSize="14" FontWeight="Bold" />
+            <Grid>
+              <TextBlock Text="SHIFT ENDED!" FontFamily="Arial Black, Impact, Segoe UI" FontWeight="Black"
+                         FontSize="80" Foreground="#0A1250" Margin="5,5,0,0" />
+              <TextBlock Text="SHIFT ENDED!" FontFamily="Arial Black, Impact, Segoe UI" FontWeight="Black"
+                         FontSize="80" Foreground="White" />
+            </Grid>
+            <TextBlock Text="{Binding Greeting}" Foreground="White" FontSize="20" />
+          </StackPanel>
+        </Grid>
+      </Border>
+      <Grid Grid.Row="1" ColumnDefinitions="400,*" Margin="22,18,22,12">
+        <Border Grid.Column="0" Margin="0,0,18,0" BorderBrush="#8A8A8A" BorderThickness="2" Background="#D2D2D2">
+          <DockPanel>
+            <Border DockPanel.Dock="Top" Background="#12198F" Padding="14,10">
+              <TextBlock Text="{Binding RatingHeader}" Foreground="White" FontWeight="Bold" FontSize="15" />
+            </Border>
+            <StackPanel VerticalAlignment="Top" Margin="20,34,20,0" Spacing="14">
+              <ItemsControl ItemsSource="{Binding Stars}" HorizontalAlignment="Center">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="4" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Grid Width="68" Height="68">
+                      <Polygon Points="32.0,3.0 39.1,23.3 60.5,23.7 43.4,36.7 49.6,57.3 32.0,45.0 14.4,57.3 20.6,36.7 3.5,23.7 24.9,23.3" Fill="#3A2A00" Margin="3,4,0,0" />
+                      <Polygon Classes="star" Classes.earned="{Binding IsEarned}" Points="32.0,3.0 39.1,23.3 60.5,23.7 43.4,36.7 49.6,57.3 32.0,45.0 14.4,57.3 20.6,36.7 3.5,23.7 24.9,23.3"
+                               Stroke="#3A2A00" StrokeThickness="3" StrokeJoin="Round" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Text="{Binding RatingTitle}" Foreground="#101A8C" FontSize="26" FontWeight="Bold"
+                         TextAlignment="Center" />
+              <TextBlock Text="{Binding RatingText}" Foreground="#222222" FontSize="15" TextAlignment="Center"
+                         TextWrapping="Wrap" />
+            </StackPanel>
+          </DockPanel>
+        </Border>
+        <Border Grid.Column="1" BorderBrush="#8A8A8A" BorderThickness="2" Background="#D2D2D2">
+          <DockPanel>
+            <Border DockPanel.Dock="Top" Background="#12198F" Padding="14,10">
+              <TextBlock Text="SHIFT DATA" Foreground="White" FontWeight="Bold" FontSize="15" />
+            </Border>
+
+            <StackPanel Margin="10" Spacing="10">
+              <Border Background="#F6F6F6" BorderBrush="#A0A0A0" BorderThickness="1">
+                <Grid ColumnDefinitions="250,*">
+                  <Grid Grid.Column="0" RowDefinitions="Auto,Auto,Auto,Auto" ColumnDefinitions="110,*" Margin="14,12,10,12">
+                    <TextBlock Grid.Row="0" Classes="mono" Text="SHIFT" FontSize="13" Margin="0,4,0,10" />
+                    <TextBlock Grid.Row="0" Grid.Column="1" Classes="mono" Text="{Binding ShiftText}" Foreground="#0A1F9A"
+                               FontWeight="Bold" FontSize="16" Margin="0,2,0,10" TextWrapping="Wrap" />
+                    <TextBlock Grid.Row="1" Classes="mono" Text="ATTEMPTS THWARTED" FontSize="13" TextWrapping="Wrap" Margin="0,4,6,10" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Classes="mono" Text="{Binding AttemptsThwarted}" Foreground="#0A1F9A"
+                               FontWeight="Bold" FontSize="16" Margin="0,2,0,10" />
+                    <TextBlock Grid.Row="2" Classes="mono" Text="TOTAL SCORE" FontSize="13" TextWrapping="Wrap" Margin="0,4,6,10" />
+                    <TextBlock Grid.Row="2" Grid.Column="1" Classes="mono" Text="{Binding TotalScore}" Foreground="#0A1F9A"
+                               FontWeight="Bold" FontSize="16" Margin="0,2,0,10" />
+                    <TextBlock Grid.Row="3" Classes="mono" Text="PREPARED BY" FontSize="13" TextWrapping="Wrap" Margin="0,4,6,0" />
+                    <TextBlock Grid.Row="3" Grid.Column="1" Classes="mono" Text="{Binding PreparedBy}" Foreground="#0A1F9A"
+                               FontWeight="Bold" FontSize="16" Margin="0,2,0,0" TextWrapping="Wrap" />
+                  </Grid>
+
+                  <Border Grid.Column="1" BorderBrush="#A0A0A0" BorderThickness="1,0,0,0" Padding="16,12,14,12">
+                    <StackPanel Spacing="4">
+                      <TextBlock Classes="mono" Text="OBJECTIVES COMPLETED" FontSize="13" Margin="0,0,0,8" />
+                      <ItemsControl ItemsSource="{Binding Objectives}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate>
+                            <Border BorderBrush="#C4C4C4" BorderThickness="0,0,0,1" Padding="0,5">
+                              <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Classes="mono" Text="{Binding Title}" FontSize="13" TextWrapping="Wrap" />
+                                <TextBlock Grid.Column="1" Classes="mono" Text="{Binding CounterText}" Foreground="#0A1F9A"
+                                           FontWeight="Bold" FontSize="13" Margin="10,0,0,0" />
+                              </Grid>
+                            </Border>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                  </Border>
+                </Grid>
+              </Border>
+              <Border IsVisible="{Binding HasTips}" Background="#FFF9BF" BorderBrush="#E3D98A" BorderThickness="1"
+                      Padding="14,12">
+                <Grid ColumnDefinitions="Auto,*">
+                  <Border Grid.Column="0" Width="26" Height="26" CornerRadius="13" Background="#12198F"
+                          VerticalAlignment="Top" Margin="0,0,10,0">
+                    <TextBlock Text="i" Foreground="White" FontWeight="Bold" FontSize="15" HorizontalAlignment="Center"
+                               VerticalAlignment="Center" />
+                  </Border>
+                  <StackPanel Grid.Column="1" Spacing="8">
+                    <TextBlock Text="CORRECTIVE FEEDBACK" Foreground="#12198F" FontWeight="SemiBold" FontSize="15" Margin="0,3,0,2" />
+                    <ItemsControl ItemsSource="{Binding Tips}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <TextBlock TextWrapping="Wrap" Foreground="#222222" FontSize="14" Margin="0,0,0,8">
+                            <Run FontWeight="Bold" Text="{Binding Title}" /><Run Text=": " /><Run Text="{Binding Text}" />
+                          </TextBlock>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </StackPanel>
+          </DockPanel>
+        </Border>
+      </Grid>
+      <Border Grid.Row="2" BorderBrush="#A8A8A8" BorderThickness="0,1,0,0" Margin="0,0,0,0">
+        <Grid ColumnDefinitions="*,Auto" Margin="22,0,22,0">
+          <TextBlock Classes="mono" Text="Progress saved locally" FontSize="13" VerticalAlignment="Center" Margin="6,0,0,0" />
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+            <Button Classes="rbtn" Content="{Binding ViewResultText}" Command="{Binding ViewResultCommand}" />
+            <Button Classes="rbtn primary" Content="{Binding NextText}" Command="{Binding NextShiftCommand}" />
+          </StackPanel>
+        </Grid>
+      </Border>
+    </Grid>
+  </Viewbox>
+</UserControl>

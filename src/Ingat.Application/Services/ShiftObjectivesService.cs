@@ -1,4 +1,5 @@
 using Ingat.Application.DTOs;
+using Ingat.Domain.Enums;
 
 namespace Ingat.Application.Services;
 
@@ -150,5 +151,59 @@ public sealed class ShiftObjectivesService
         _reports[shift] = report;
         Changed?.Invoke();
         return report;
+    }
+
+    private const string FakeDownloadSource = "Fake download";
+
+    private IEnumerable<MailDtoLite> PhishingMails(int shift) =>
+        _mailbox is null
+            ? Enumerable.Empty<MailDtoLite>()
+            : _mailbox.GetAll().Where(m => m.Shift == shift && m.Category == MailCategory.Phishing)
+                .Select(m => new MailDtoLite(m.Action != MailAction.None, m.LinkClicked));
+
+    private readonly record struct MailDtoLite(bool Processed, bool LinkClicked);
+
+    private int ThreatsGotThrough(int shift) =>
+        _logistics.OrderThreats(shift).Accepted + _threats.Accepted(shift) + PhishingMails(shift).Count(m => m.LinkClicked);
+
+    private int ThreatsThwarted(int shift)
+    {
+        var orders = _logistics.OrderThreats(shift);
+        return (orders.Total - orders.Accepted)
+            + (_threats.Total(shift) - _threats.Accepted(shift))
+            + PhishingMails(shift).Count(m => m.Processed && !m.LinkClicked);
+    }
+
+    public ShiftReportDto? BuildShiftReport()
+    {
+        if (!HasReport || _logistics.Phase != RunPhase.ReviewingResults) return null;
+
+        int shift = _logistics.CurrentShift;
+        var completed = BuildObjectives()
+            .Where(o => IsWork(o) && o.IsComplete)
+            .Select(o => new ReportObjectiveDto(o.Title, o.CounterText)).ToList();
+        int score = _tickets.Points(shift) + _logistics.PreviewShiftPoints() + (_mailbox?.Points(shift) ?? 0);
+        int mailMax = _mailbox is null ? 0
+            : _mailbox.GetAll().Where(m => m.Shift == shift).Sum(m => m.Category == MailCategory.Phishing ? 2 : 1);
+        int max = _tickets.Total(shift) * 2 + _logistics.PreviewShiftMaxPoints() + mailMax;
+        double ratio = max == 0 ? 1 : (double)score / max;
+        int stars = ratio >= 0.75 ? 3 : ratio >= 0.45 ? 2 : 1;
+
+        var tips = new List<CorrectiveTipDto>();
+        if (_threats.Has(shift, FakeDownloadSource))
+            tips.Add(new CorrectiveTipDto("Fake update prompt",
+                "Close the prompt and install updates only through the official application or system settings."));
+        if (PhishingMails(shift).Any())
+            tips.Add(new CorrectiveTipDto("Suspicious mail",
+                "Verify the sender and link domain before opening attachments or sharing credentials."));
+        var mistake = _logistics.LastResult is { } last && last.Shift == shift
+            ? last.Items.FirstOrDefault(i => i.HasCorrection)
+            : null;
+        if (mistake is not null) tips.Add(new CorrectiveTipDto(mistake.Label, mistake.Correction!));
+
+        return new ShiftReportDto(
+            shift, ShiftText(shift), IsTutorial, shift >= _logistics.LastShift, _adminUsername,
+            ThreatsThwarted(shift), ThreatsGotThrough(shift), score, max, stars, completed, tips.Take(3).ToList());
+
     }
 }

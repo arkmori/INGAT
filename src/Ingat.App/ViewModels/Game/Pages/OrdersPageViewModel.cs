@@ -21,24 +21,27 @@ public sealed class OrdersPageViewModel : PageViewModelBase, IDisposable
     private readonly LogisticsRunService _logistics;
     private readonly ISoundEffects _sfx;
     private readonly IShiftCompletePresenter _shiftScreen;
+    private readonly ShiftObjectivesService? _objectives;
     private readonly RelayCommand _endShiftCommand;
     private readonly Dictionary<string, OrderRowViewModel> _rowsById = new();
     private string _filter = All;
     private OrderCheckViewModel? _check;
 
     public OrdersPageViewModel(LogisticsRunService logistics, ISoundEffects? sfx = null,
-        IShiftCompletePresenter? shiftScreen = null) : base("Orders")
+        IShiftCompletePresenter? shiftScreen = null, ShiftObjectivesService? objectives = null) : base("Orders")
     {
         _logistics = logistics;
         _sfx = sfx ?? new NullSoundEffects();
         _shiftScreen = shiftScreen ?? new NullShiftCompletePresenter();
+        _objectives = objectives;
 
         Rows = new ObservableCollection<OrderRowViewModel>();
         FilterCommand = new RelayCommand(parameter => SelectFilter(parameter as string ?? All));
-        _endShiftCommand = new RelayCommand(_ => EndShift(), _ => _logistics.CanEndShift);
+        _endShiftCommand = new RelayCommand(_ => EndShift(), _ => _logistics.CanEndShift && (_objectives?.HasReport ?? true));
         ContinueCommand = new RelayCommand(ContinueToNextShift);
 
         _logistics.Changed += OnLogisticsChanged;
+        if (_objectives is not null) _objectives.Changed += OnObjectivesChanged;
         Reload();
     }
 
@@ -46,9 +49,11 @@ public sealed class OrdersPageViewModel : PageViewModelBase, IDisposable
 
     public string ShiftLabel => _logistics.ShiftLabel;
 
-    public string PendingText => _logistics.PendingCount == 0
-        ? "Every order has a decision. You can end the shift."
-        : $"{_logistics.PendingCount} order(s) still need a decision.";
+    public string PendingText => _logistics.PendingCount > 0
+        ? $"{_logistics.PendingCount} order(s) still need a decision."
+        : _objectives is not null && !_objectives.HasReport
+            ? "Generate the daily report before ending the shift."
+            : "Every order has a decision. You can end the shift.";
 
     public bool IsWorking => _logistics.Phase == RunPhase.Working;
     public bool IsReviewing => _logistics.Phase == RunPhase.ReviewingResults;
@@ -102,7 +107,7 @@ public sealed class OrdersPageViewModel : PageViewModelBase, IDisposable
             {
                 new TutorialStepItem($"1. Pick an order and click Check in inventory. Start with {first}.", current == 1),
                 new TutorialStepItem("2. Read both columns: the order is on the left, the warehouse record is on the right. If every row agrees, click Accept.", current == 2),
-                new TutorialStepItem("3. If a row is different, or the order is missing, click Deny and flag the reason. Decide every order, then click End shift in the left panel.", current == 3),
+                new TutorialStepItem("3. If a row is different, or the order is missing, click Deny and flag the reason. Decide every order, finish the other objectives, generate the daily report, then end the shift.", current == 3),
             };
         }
     }
@@ -136,9 +141,19 @@ public sealed class OrdersPageViewModel : PageViewModelBase, IDisposable
         Reload();
     }
 
-    public void Dispose() => _logistics.Changed -= OnLogisticsChanged;
+    public void Dispose()
+    {
+        _logistics.Changed -= OnLogisticsChanged;
+        if (_objectives is not null) _objectives.Changed -= OnObjectivesChanged;
+    }
 
     private void OnLogisticsChanged() => Reload();
+
+    private void OnObjectivesChanged()
+    {
+        _endShiftCommand.RaiseCanExecuteChanged();
+        OnPropertyChanged(nameof(PendingText));
+    }
 
     private void SelectFilter(string filter)
     {
@@ -161,7 +176,10 @@ public sealed class OrdersPageViewModel : PageViewModelBase, IDisposable
 
     // Ending the shift (only possible once every order has a decision) shows the results.
     // The "Shift complete" moment comes later, when the player logs out.
-    private void EndShift() => _logistics.EndShift();
+    private void EndShift()
+    {
+        if (_logistics.CanEndShift && (_objectives?.HasReport ?? true)) _logistics.EndShift();
+    }
 
     // The next shift starts, so the background music comes back
     private void ContinueToNextShift()

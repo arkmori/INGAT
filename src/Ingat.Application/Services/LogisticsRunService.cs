@@ -229,6 +229,7 @@ public sealed class LogisticsRunService
 
     /// <summary>Points the current shift has earned so far (orders and inventory checks). Used by the daily report.</summary>
     public int PreviewShiftPoints() => ScoreCurrentShift().Sum(i => i.Points);
+    public int PreviewShiftMaxPoints() => ScoreCurrentShift().Count * 2;
 
     /// <summary>How many of this shift's orders have a decision, and how many there are.</summary>
     public (int Done, int Total) OrderProgress()
