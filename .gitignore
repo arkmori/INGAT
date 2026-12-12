@@ -6,3 +6,5 @@ obj/
 *.db-shm
 *.db-wal
 publish/
+release_build/
+*.zip
