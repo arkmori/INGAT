@@ -1,0 +1,64 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:tut="using:Ingat.App.Views.Tutorial"
+             x:Class="Ingat.App.Views.Browser.FakeDownloadSiteView"
+             Background="#F2F2EC">
+
+	<UserControl.Styles>
+		<!-- Invisible buttons laid over the buttons drawn in the picture; they only show a frame on hover -->
+		<Style Selector="Button.hotspot">
+			<Setter Property="Padding" Value="0" />
+			<Setter Property="Cursor" Value="Hand" />
+			<Setter Property="Template">
+				<ControlTemplate>
+					<Border Name="Hot" Background="Transparent" BorderBrush="Transparent" BorderThickness="2" CornerRadius="4" />
+				</ControlTemplate>
+			</Setter>
+		</Style>
+		<Style Selector="Button.hotspot:pointerover /template/ Border#Hot">
+			<Setter Property="Background" Value="#22FFFFFF" />
+			<Setter Property="BorderBrush" Value="#FFFFFF" />
+		</Style>
+		<Style Selector="Button.hotspot:pressed /template/ Border#Hot">
+			<Setter Property="Background" Value="#33000000" />
+		</Style>
+	</UserControl.Styles>
+
+	<!-- The page is 1036 x 530 and is scaled to the width of the window, so the hotspots always stay on their buttons -->
+	<ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+		<Viewbox Stretch="Uniform" StretchDirection="Both" VerticalAlignment="Top">
+			<Grid Width="1036" Height="530" tut:TutorialTarget.Id="ad-site">
+				<Image Source="avares://Ingat.App/Assets/Screens/megabyte_warehouse.png" Width="1036" Height="530" Stretch="Fill"
+					   RenderOptions.BitmapInterpolationMode="HighQuality" />
+
+				<!-- Bait -->
+				<Button Classes="hotspot" Margin="168,236,0,0" Width="337" Height="57" HorizontalAlignment="Left" VerticalAlignment="Top"
+						Command="{Binding FakeButtonCommand}" CommandParameter="Download now (green)" />
+				<Button Classes="hotspot" Margin="516,236,0,0" Width="337" Height="57" HorizontalAlignment="Left" VerticalAlignment="Top"
+						Command="{Binding FakeButtonCommand}" CommandParameter="Start download" />
+				<Button Classes="hotspot" Margin="168,389,0,0" Width="279" Height="53" HorizontalAlignment="Left" VerticalAlignment="Top"
+						Command="{Binding FakeButtonCommand}" CommandParameter="Play file" />
+				<Button Classes="hotspot" Margin="468,419,0,0" Width="84" Height="18" HorizontalAlignment="Left" VerticalAlignment="Top"
+						Command="{Binding FakeButtonCommand}" CommandParameter="Enable turbo" />
+				<Button Classes="hotspot" Margin="574,389,0,0" Width="279" Height="53" HorizontalAlignment="Left" VerticalAlignment="Top"
+						Command="{Binding FakeButtonCommand}" CommandParameter="Free download" />
+				<Button Classes="hotspot" Margin="44,351,0,0" Width="78" Height="24" HorizontalAlignment="Left" VerticalAlignment="Top"
+						Command="{Binding FakeButtonCommand}" CommandParameter="Speed it up" />
+				<Button Classes="hotspot" Margin="884,204,0,0" Width="127" Height="23" HorizontalAlignment="Left" VerticalAlignment="Top"
+						Command="{Binding FakeButtonCommand}" CommandParameter="Fix now" />
+				<Button Classes="hotspot" Margin="908,339,0,0" Width="79" Height="23" HorizontalAlignment="Left" VerticalAlignment="Top"
+						Command="{Binding FakeButtonCommand}" CommandParameter="Claim prize" />
+				<Button Classes="hotspot" Margin="868,382,0,0" Width="160" Height="55" HorizontalAlignment="Left" VerticalAlignment="Top"
+						Command="{Binding FakeButtonCommand}" CommandParameter="Download (red)" />
+				<Button Classes="hotspot" Margin="766,461,0,0" Width="80" Height="23" HorizontalAlignment="Left" VerticalAlignment="Top"
+						Command="{Binding FakeButtonCommand}" CommandParameter="Continue" />
+				<Button Classes="hotspot" Margin="511,501,0,0" Width="96" Height="14" HorizontalAlignment="Left" VerticalAlignment="Top"
+						Command="{Binding FakeButtonCommand}" CommandParameter="No thanks, continue to file" />
+
+				<!-- The genuine button: the big green one in the middle -->
+				<Button Classes="hotspot" Margin="369,311,0,0" Width="284" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top"
+						Command="{Binding RealButtonCommand}" tut:TutorialTarget.Id="ad-real-button" />
+			</Grid>
+		</Viewbox>
+	</ScrollViewer>
+</UserControl>

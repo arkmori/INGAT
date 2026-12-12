@@ -242,13 +242,13 @@ public partial class MainWindow : Window
     }
 
     // ---------- "Shift complete" fade ----------
-    private const double ShiftCompleteFadeInSeconds = 1.5;   // fades in while the sound starts
+    private const double ShiftCompleteFadeInSeconds = 2.5;   // fades in while the sound starts
     private const double ShiftCompleteFadeOutSeconds = 3;     // fades out once the sound has ended
     private bool _shiftCompleteShowing;
 
     /// <summary>Hooks up the "Shift complete" fade. The presenter asks for it after a completed shift.</summary>
     public void ConfigureShiftComplete(ShiftCompletePresenter presenter) =>
-        presenter.ShowRequested += soundLength => _ = PlayShiftCompleteAsync(soundLength);
+        presenter.ShowRequested += PlayShiftCompleteAsync;
 
     private async Task PlayShiftCompleteAsync(TimeSpan soundLength)
     {
