@@ -20,7 +20,6 @@ public sealed class DialogueViewModel : ViewModelBase
     {
         new(ManeSan, "Hey, you! Janitor!"),
         new(Player, "Yes…?"),
-        new(ManeSan, "What's your name?"),
         new(ManeSan, "What's your name?", AsksName: true),
         new(ManeSan, "Brilliant. How does " + NamePlaceholder + ", head of the IT department, sound to you?"),
         new(Player, "…?"),

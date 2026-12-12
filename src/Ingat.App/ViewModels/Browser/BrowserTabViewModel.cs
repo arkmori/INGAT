@@ -23,6 +23,7 @@ public sealed class BrowserTabViewModel : ViewModelBase
 
     public string Key { get; }
     public string Title { get; }
+    public string? TutorialId => Key == BrowserViewModel.EmailsKey ? "email-tab" : null;
 
     public string Url
     {

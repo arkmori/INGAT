@@ -108,6 +108,12 @@ public sealed class LogisticsRunService
         return true;
     }
 
+    public ScoredItemDto? GetOrderDecisionScore(string orderId)
+    {
+        var order = _ordersForRun.FirstOrDefault(o => o.Id == orderId);
+        return order?.Truth is not null && _decisions.ContainsKey(orderId) ? ScoreOrder(order) : null;
+    }
+
     /// <summary>
     /// Puts an order next to the inventory entry that has its order number, row by row. Differences are not marked:
     /// spotting them is the player's job. Returns null for an order that has not arrived yet.

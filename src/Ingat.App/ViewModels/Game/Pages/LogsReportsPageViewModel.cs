@@ -1,5 +1,6 @@
 using System.Windows.Input;
 using Ingat.App.Services;
+using Ingat.App.ViewModels.Tutorial;
 using Ingat.Application.Services;
 
 namespace Ingat.App.ViewModels.Game.Pages;
@@ -9,12 +10,15 @@ public sealed class LogsReportsPageViewModel : PageViewModelBase, IDisposable
 {
     private readonly ShiftObjectivesService _objectives;
     private readonly ISoundEffects _sfx;
+    private readonly ITutorialEvents _tutorial;
 
-    public LogsReportsPageViewModel(ShiftObjectivesService objectives, ISoundEffects? sfx = null)
+    public LogsReportsPageViewModel(ShiftObjectivesService objectives, ISoundEffects? sfx = null,
+        ITutorialEvents? tutorial = null)
         : base("Logs and Reports")
     {
         _objectives = objectives;
         _sfx = sfx ?? new NullSoundEffects();
+        _tutorial = tutorial ?? NullTutorialEvents.Instance;
         GenerateReportCommand = new RelayCommand(_ => Generate(), _ => CanGenerate);
         _objectives.Changed += OnChanged;
     }
@@ -38,7 +42,8 @@ public sealed class LogsReportsPageViewModel : PageViewModelBase, IDisposable
     private void Generate()
     {
         // Generating a report is not a right-or-wrong choice, so it makes no feedback sound
-        _objectives.GenerateReport();
+        if (_objectives.GenerateReport() is not null)
+            _tutorial.Report(TutorialEvent.DailyReportGenerated);
     }
 
     private void OnChanged()

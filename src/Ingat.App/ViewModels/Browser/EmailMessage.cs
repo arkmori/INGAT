@@ -19,6 +19,7 @@ public sealed record EmailMessage(
     public string From => $"{Sender} <{SenderAddress}>";
     public string Preview => Body.Count > 0 ? Body[0] : "";
     public bool HasObjectives => Objectives.Count > 0;
+    public string? TutorialId => IsObjectivesMail ? "objective-mail" : null;
     public bool HasAttachment => !string.IsNullOrEmpty(Attachment);
     public bool HasLink => Body.Any(line =>
         line.Contains("http://", StringComparison.OrdinalIgnoreCase) ||

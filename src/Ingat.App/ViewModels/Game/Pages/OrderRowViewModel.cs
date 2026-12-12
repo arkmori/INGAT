@@ -3,6 +3,7 @@ using System.Windows.Input;
 using Ingat.App.ViewModels.Shared;
 using Ingat.Application.DTOs;
 using Ingat.Domain.Enums;
+using Ingat.App.ViewModels.Tutorial;
 
 namespace Ingat.App.ViewModels.Game.Pages;
 
@@ -12,15 +13,18 @@ public sealed class OrderRowViewModel : ViewModelBase
     private OrderDto _order;
     private bool _isDetailsOpen;
     private bool _isFlagPanelOpen;
+    private readonly bool _isFirstOrder;
 
     public OrderRowViewModel(
         OrderDto order,
         int currentShift,
         Action<OrderRowViewModel, bool> onDecide,
         Action<OrderRowViewModel, FlagReason> onFlag,
-        Action<OrderRowViewModel> onCheck)
+        Action<OrderRowViewModel> onCheck,
+        bool isFirstOrder = false)
     {
         _order = order;
+        _isFirstOrder = isFirstOrder;
         FlagOptions = FlagOptionViewModel.Create(RecordKind.Order, reason => onFlag(this, reason));
         AcceptCommand = new RelayCommand(() => onDecide(this, true));
         DenyCommand = new RelayCommand(() => onDecide(this, false));
@@ -31,6 +35,7 @@ public sealed class OrderRowViewModel : ViewModelBase
     }
 
     public OrderDto Order { get => _order; private set => SetProperty(ref _order, value); }
+    public string? TutorialId => _isFirstOrder ? TutorialIds.FirstOrderCheck : null;
 
     public ObservableCollection<FlagOptionViewModel> FlagOptions { get; }
 

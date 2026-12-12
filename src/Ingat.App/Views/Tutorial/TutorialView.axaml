@@ -5,8 +5,8 @@
 
 	<!-- The shadow and the highlight frames are drawn in code (TutorialView.axaml.cs) because they follow the targets -->
 	<Grid>
-		<Canvas x:Name="ShadowLayer" />
-		<Canvas x:Name="FrameLayer" IsHitTestVisible="False" />
+		<Canvas x:Name="ShadowLayer" IsVisible="{Binding IsBlocking}" />
+		<Canvas x:Name="FrameLayer" IsVisible="{Binding IsBlocking}" IsHitTestVisible="False" />
 
 		<!-- Mane-san and her text box: smaller than in the opening scene -->
 		<Grid x:Name="DialogueDock" IsVisible="{Binding ShowDialogue}" ColumnDefinitions="Auto,Auto"

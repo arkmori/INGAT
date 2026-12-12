@@ -63,7 +63,7 @@ public partial class TutorialView : UserControl
     /// </summary>
     public bool ShouldBlockKey(KeyEventArgs e)
     {
-        if (_vm is not { IsActive: true }) return false;
+        if (_vm is not { IsBlocking: true }) return false;
         if (e.Key == Key.Escape) return true;
         if (e.Key is not (Key.Tab or Key.Enter or Key.Space or Key.Return)) return false;
         if (e.Source is not Visual source) return false;
@@ -84,6 +84,13 @@ public partial class TutorialView : UserControl
     private void Update()
     {
         if (_vm is not { IsActive: true } || Bounds.Width <= 0 || Bounds.Height <= 0) return;
+        if (!_vm.IsBlocking)
+        {
+            ShadowLayer.Children.Clear();
+            FrameLayer.Children.Clear();
+            _lastLayout = "";
+            return;
+        }
 
         var holes = FindHoles(_vm.Targets);
         bool expectsTarget = _vm.Targets.Count > 0;

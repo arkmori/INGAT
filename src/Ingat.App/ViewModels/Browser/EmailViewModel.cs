@@ -1,6 +1,8 @@
 ﻿using System.Collections.ObjectModel;
 using System.Windows.Input;
+using Avalonia.Threading;
 using Ingat.App.Services;
+using Ingat.App.ViewModels.Tutorial;
 using Ingat.Application.DTOs;
 using Ingat.Application.Services;
 
@@ -16,6 +18,7 @@ public sealed class EmailViewModel : ViewModelBase, IBrowserPage, IDisposable
     private readonly NoteService _note;
     private readonly MailboxService _mailbox;
     private readonly ShiftObjectivesService? _objectives;
+    private readonly ITutorialEvents _tutorial;
     private readonly RelayCommand _markReadCommand;
     private readonly RelayCommand _reportCommand;
     private readonly RelayCommand _deleteCommand;
@@ -24,14 +27,16 @@ public sealed class EmailViewModel : ViewModelBase, IBrowserPage, IDisposable
     private EmailFolderViewModel? _selectedFolder;
     private EmailMessage? _openMessage;
     private string _statusText = "";
+    private DispatcherTimer? _statusTimer;
 
     public EmailViewModel(NoteService note, MailboxService mailbox, ShiftObjectivesService? objectives = null,
-        ISoundEffects? sfx = null)
+        ISoundEffects? sfx = null, ITutorialEvents? tutorial = null)
     {
         _sfx = sfx ?? new NullSoundEffects();
         _note = note;
         _mailbox = mailbox;
         _objectives = objectives;
+        _tutorial = tutorial ?? NullTutorialEvents.Instance;
 
         Messages = new ObservableCollection<EmailMessage>();
         Folders = new ObservableCollection<EmailFolderViewModel>
@@ -82,6 +87,20 @@ public sealed class EmailViewModel : ViewModelBase, IBrowserPage, IDisposable
         {
             if (!SetProperty(ref _statusText, value)) return;
             OnPropertyChanged(nameof(HasStatus));
+            _statusTimer?.Stop();
+            _statusTimer = null;
+            if (value.Length == 0) return;
+
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+            timer.Tick += (_, _) =>
+            {
+                timer.Stop();
+                if (!ReferenceEquals(_statusTimer, timer)) return;
+                _statusTimer = null;
+                StatusText = "";
+            };
+            _statusTimer = timer;
+            timer.Start();
         }
     }
 
@@ -127,6 +146,7 @@ public sealed class EmailViewModel : ViewModelBase, IBrowserPage, IDisposable
         if (message.IsObjectivesMail)
         {
             _objectives?.MarkObjectivesEmailOpened();
+            _tutorial.Report(TutorialEvent.ObjectiveMailOpened);
             NavigateTo(SelectedFolder, message);
             return;
         }
@@ -190,6 +210,7 @@ public sealed class EmailViewModel : ViewModelBase, IBrowserPage, IDisposable
 
     public void Dispose()
     {
+        _statusTimer?.Stop();
         _mailbox.Changed -= OnMailArrived;
         if (_objectives is not null) _objectives.Changed -= OnObjectivesChanged;
     }
@@ -201,6 +222,7 @@ public sealed class EmailViewModel : ViewModelBase, IBrowserPage, IDisposable
 
         _note.SetObjectives(_objectives?.ObjectiveEmailLines ?? OpenMessage.NumberedObjectives);
         StatusText = "Copied to your note.";
+        _tutorial.Report(TutorialEvent.ObjectivesCopied);
     }
 
     private EmailMessage CreateDailyObjectiveMessage()

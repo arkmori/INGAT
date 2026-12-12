@@ -162,7 +162,7 @@ public sealed class DesktopAppLauncher : IShiftReportPresenter
 
         var browser = new BrowserViewModel(
             new GameViewModel(_accounts, _logistics, _objectives, _tickets, _threats, _sfx, _shiftScreen, this, _tutorial),
-            new EmailViewModel(_note, _mailbox, _objectives, _sfx),
+            new EmailViewModel(_note, _mailbox, _objectives, _sfx, _tutorial),
             showUpdatePrompt,
             _tutorial);
 

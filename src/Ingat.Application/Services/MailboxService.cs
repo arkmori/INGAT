@@ -63,7 +63,7 @@ public sealed class MailboxService
             .SelectMany(b => b)
             .Where(m => folder == "Reports"
                 ? _progress[m.Id].Action == MailAction.Report
-                : m.Folder == folder && _progress[m.Id].Action is not (MailAction.Delete or MailAction.Report))
+                : m.Folder == folder && _progress[m.Id].Action is not (MailAction.Delete or MailAction.Report or MailAction.MarkRead))
             .OrderByDescending(m => m.Shift)
             .ThenByDescending(m => m.MinuteOfDay)
             .ThenBy(m => m.Id, StringComparer.Ordinal)

@@ -1,9 +1,11 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
+using Avalonia.Threading;
 using Ingat.App.Services;
 using Ingat.Application.DTOs;
 using Ingat.Application.Services;
 using Ingat.Domain.Enums;
+using Ingat.App.ViewModels.Tutorial;
 
 namespace Ingat.App.ViewModels.Game.Pages;
 
@@ -22,19 +24,23 @@ public sealed class OrdersPageViewModel : PageViewModelBase, IDisposable
     private readonly ISoundEffects _sfx;
     private readonly IShiftCompletePresenter _shiftScreen;
     private readonly ShiftObjectivesService? _objectives;
+    private readonly ITutorialEvents _tutorial;
     private readonly RelayCommand _endShiftCommand;
     private readonly Dictionary<string, OrderRowViewModel> _rowsById = new();
     private string _filter = All;
     private string _threatFeedbackText = "";
+    private DispatcherTimer? _feedbackTimer;
     private OrderCheckViewModel? _check;
 
     public OrdersPageViewModel(LogisticsRunService logistics, ISoundEffects? sfx = null,
-        IShiftCompletePresenter? shiftScreen = null, ShiftObjectivesService? objectives = null) : base("Orders")
+        IShiftCompletePresenter? shiftScreen = null, ShiftObjectivesService? objectives = null,
+        ITutorialEvents? tutorial = null) : base("Orders")
     {
         _logistics = logistics;
         _sfx = sfx ?? new NullSoundEffects();
         _shiftScreen = shiftScreen ?? new NullShiftCompletePresenter();
         _objectives = objectives;
+        _tutorial = tutorial ?? NullTutorialEvents.Instance;
 
         Rows = new ObservableCollection<OrderRowViewModel>();
         FilterCommand = new RelayCommand(parameter => SelectFilter(parameter as string ?? All));
@@ -156,6 +162,7 @@ public sealed class OrdersPageViewModel : PageViewModelBase, IDisposable
 
     public void Dispose()
     {
+        _feedbackTimer?.Stop();
         _logistics.Changed -= OnLogisticsChanged;
         if (_objectives is not null) _objectives.Changed -= OnObjectivesChanged;
     }
@@ -177,9 +184,19 @@ public sealed class OrdersPageViewModel : PageViewModelBase, IDisposable
     // A decision made in the check screen takes the player back to the list
     private void Decide(OrderRowViewModel row, bool accept)
     {
-        ThreatFeedbackText = "";
+        ShowFeedback("");
         if (!_logistics.Decide(row.Order.Id, accept)) return;
-        ShowThreatThwartedFeedback(row, false);
+        _tutorial.Report(TutorialEvent.OrderDecisionMade);
+        var score = _logistics.GetOrderDecisionScore(row.Order.Id);
+        if (score?.Correction is not null)
+        {
+            ShowFeedback($"Incorrect decision. {score.Correction}");
+            _sfx.PlayIncorrect();
+        }
+        else
+        {
+            ShowThreatThwartedFeedback(row, false);
+        }
         if (ReferenceEquals(Check?.Row, row)) Check = null;
     }
 
@@ -195,8 +212,26 @@ public sealed class OrdersPageViewModel : PageViewModelBase, IDisposable
     private void ShowThreatThwartedFeedback(OrderRowViewModel row, bool wasCorrect)
     {
         if (wasCorrect || !row.IsCorrectlyHandled || !row.IsDenied) return;
-        ThreatFeedbackText = $"Threat thwarted. You correctly denied {row.Order.OrderNumber}.";
+        ShowFeedback($"Threat thwarted. You correctly denied {row.Order.OrderNumber}.");
         _sfx.PlayCorrect();
+    }
+
+    private void ShowFeedback(string message)
+    {
+        _feedbackTimer?.Stop();
+        ThreatFeedbackText = message;
+        if (message.Length == 0) return;
+
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            if (!ReferenceEquals(_feedbackTimer, timer)) return;
+            _feedbackTimer = null;
+            ThreatFeedbackText = "";
+        };
+        _feedbackTimer = timer;
+        timer.Start();
     }
 
     // Ending the shift (only possible once every order has a decision) shows the results.
@@ -216,7 +251,9 @@ public sealed class OrdersPageViewModel : PageViewModelBase, IDisposable
     private void OpenCheck(OrderRowViewModel row)
     {
         var comparison = _logistics.CompareOrder(row.Order.Id);
-        if (comparison is not null) Check = new OrderCheckViewModel(row, comparison, () => Check = null);
+        if (comparison is null) return;
+        Check = new OrderCheckViewModel(row, comparison, () => Check = null);
+        _tutorial.Report(TutorialEvent.OrderCheckOpened);
     }
 
     private void NotifyScreen()
@@ -247,7 +284,7 @@ public sealed class OrdersPageViewModel : PageViewModelBase, IDisposable
         foreach (var order in orders)
         {
             if (_rowsById.TryGetValue(order.Id, out var row)) row.Update(order, shift);
-            else _rowsById[order.Id] = row = new OrderRowViewModel(order, shift, Decide, Flag, OpenCheck);
+            else _rowsById[order.Id] = row = new OrderRowViewModel(order, shift, Decide, Flag, OpenCheck, rows.Count == 0);
             rows.Add(row);
         }
 
