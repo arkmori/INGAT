@@ -24,10 +24,12 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
     private readonly RelayCommand _refreshCommand;
     private readonly GameViewModel? _gamePage;
     private readonly BrowserTabViewModel _systemTab;
+    private readonly BrowserTabViewModel _emailTab;
     private BrowserTabViewModel? _activeTab;
     private bool _isUpdatePromptVisible;
     private bool _isFakeUpdateSiteVisible;
     private string? _lastDownloadChoice;
+    private string _threatFeedbackText = "";
 
     public BrowserViewModel(ViewModelBase systemPage, ViewModelBase emailPage, bool showUpdatePrompt = false)
     {
@@ -35,29 +37,36 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
         _backCommand = new RelayCommand(_ => GoBack(), _ => CanGoBack);
         _refreshCommand = new RelayCommand(_ => Refresh(), _ => CanRefresh);
         AcceptUpdateCommand = new RelayCommand(AcceptUpdate);
-        DismissUpdateCommand = new RelayCommand(() => IsUpdatePromptVisible = false);
+        DismissUpdateCommand = new RelayCommand(DismissUpdate);
         ReturnFromFakeSiteCommand = new RelayCommand(ReturnFromFakeSite);
         DownloadButtons = new[]
         {
             "Download update", "Download now", "Install update", "Quick install",
             "Secure download", "Download manager", "Mirror 1", "Mirror 2"
-        }.Select(text => new ChoiceViewModel(text, new RelayCommand(() => LastDownloadChoice = text))).ToList();
+        }.Select(text => new ChoiceViewModel(text, new RelayCommand(() => SelectDownload(text)))).ToList();
 
         _gamePage = systemPage as GameViewModel;
         _systemTab = AddTab(SystemKey, "INGAT", SystemUrl, systemPage, false);
-        AddTab(EmailsKey, "Emails", "https://ingatmail.com", emailPage, false);
+        _emailTab = AddTab(EmailsKey, "Emails", "https://ingatmail.com", emailPage, false);
+        _emailTab.IsEnabled = _gamePage?.IsLoggedIn == true;
         Activate(_systemTab, recordHistory: false);
         IsUpdatePromptVisible = showUpdatePrompt;
 
         if (_gamePage is not null)
+        {
             _gamePage.LoginPhishingDomainEventChanged += OnLoginPhishingDomainEventChanged;
+            _gamePage.AuthenticationStateChanged += OnAuthenticationStateChanged;
+        }
     }
 
     // Called when the browser window closes: every page stops listening to the run and the mailbox
     public void Dispose()
     {
         if (_gamePage is not null)
+        {
             _gamePage.LoginPhishingDomainEventChanged -= OnLoginPhishingDomainEventChanged;
+            _gamePage.AuthenticationStateChanged -= OnAuthenticationStateChanged;
+        }
 
         foreach (var tab in Tabs) (tab.Content as IDisposable)?.Dispose();
     }
@@ -105,6 +114,18 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
         private set => SetProperty(ref _lastDownloadChoice, value);
     }
 
+    public string ThreatFeedbackText
+    {
+        get => _threatFeedbackText;
+        private set
+        {
+            if (!SetProperty(ref _threatFeedbackText, value)) return;
+            OnPropertyChanged(nameof(HasThreatFeedback));
+        }
+    }
+
+    public bool HasThreatFeedback => ThreatFeedbackText.Length > 0;
+
     public IReadOnlyList<ChoiceViewModel> DownloadButtons { get; }
     public ICommand AcceptUpdateCommand { get; }
     public ICommand DismissUpdateCommand { get; }
@@ -122,10 +143,13 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
     public ICommand BackCommand => _backCommand;
     public ICommand RefreshCommand => _refreshCommand;
 
-    public Task<bool> CompleteLoginPhishingDomainEventAsync() =>
-        IsLoginPhishingDomainEventActive && _gamePage is not null
-            ? _gamePage.CompleteLoginPhishingTutorialAsync()
-            : Task.FromResult(false);
+    public async Task<bool> CompleteLoginPhishingDomainEventAsync()
+    {
+        if (!IsLoginPhishingDomainEventActive || _gamePage is null) return false;
+        bool completed = await _gamePage.CompleteLoginPhishingTutorialAsync();
+        if (completed) ThreatFeedbackText = "Phishing address caught. The INGAT address is restored.";
+        return completed;
+    }
 
     private BrowserTabViewModel AddTab(string key, string title, string url, ViewModelBase content, bool canClose)
     {
@@ -156,13 +180,37 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(IsLoginPhishingDomainEventActive));
     }
 
+    private void OnAuthenticationStateChanged(bool isLoggedIn)
+    {
+        _emailTab.IsEnabled = isLoggedIn;
+        if (isLoggedIn) return;
+
+        _history.RemoveAll(step => ReferenceEquals(step.Tab, _emailTab));
+        if (ReferenceEquals(ActiveTab, _emailTab)) Activate(_systemTab, recordHistory: false);
+        UpdateNavigationState();
+    }
+
     // Called when the player clicks a tab
     private void SelectTab(BrowserTabViewModel tab) => Activate(tab, recordHistory: true);
 
     private void AcceptUpdate()
     {
+        ThreatFeedbackText = "";
         IsUpdatePromptVisible = false;
         IsFakeUpdateSiteVisible = true;
+    }
+
+    private void DismissUpdate()
+    {
+        IsUpdatePromptVisible = false;
+        _gamePage?.RecordThreatEvent("Fake download", false);
+        ThreatFeedbackText = "Fake update avoided. You kept the browser safe.";
+    }
+
+    private void SelectDownload(string text)
+    {
+        LastDownloadChoice = text;
+        _gamePage?.RecordThreatEvent("Fake download", true);
     }
 
     private void ReturnFromFakeSite()
@@ -173,6 +221,7 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
 
     private void Activate(BrowserTabViewModel tab, bool recordHistory)
     {
+        if (!tab.IsEnabled) return;
         var previous = ActiveTab;
         if (recordHistory && previous is not null && !ReferenceEquals(previous, tab))
             _history.Add(new HistoryStep(StepKind.TabSwitch, previous));
@@ -261,4 +310,4 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
         _backCommand.RaiseCanExecuteChanged();
         _refreshCommand.RaiseCanExecuteChanged();
     }
-}
+}

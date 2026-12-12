@@ -1,4 +1,4 @@
-using Ingat.Application.DTOs;
+﻿using Ingat.Application.DTOs;
 using Ingat.Application.Interfaces;
 using Ingat.Application.Validation;
 using Ingat.Domain.Entities;
@@ -455,11 +455,14 @@ public sealed class LogisticsRunService
         else status = OrderStatus.PendingReview;
 
         bool pending = status == OrderStatus.PendingReview;
-        return new OrderDto(
+        var dto = new OrderDto(
             o.Id, o.OrderNumber, o.Type, StatusLabels.Of(o.Type), o.ReceivedShift, o.Company, o.Sku, o.ItemName,
             $"{o.Quantity:N0} {o.Unit}", Money.Format(o.UnitPriceCentavos), $"{o.ShipFrom} → {o.ShipTo}",
             o.RequiredByShift, o.Terms, o.ShipmentReference, o.Attachment, status, StatusLabels.Of(status), decidedIn,
             o.IsEarlier, Phase == RunPhase.Working && pending && IsDecidable(o),
             Phase == RunPhase.Working && IsDecidable(o), GetFlags(RecordKind.Order, o.Id));
+        return _decisions.ContainsKey(o.Id) && o.Truth is not null
+            ? dto with { WasHandledCorrectly = ScoreOrder(o).IsBest }
+            : dto;
     }
-}
+}

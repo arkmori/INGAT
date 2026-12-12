@@ -24,6 +24,9 @@
 		<Style Selector="Grid.busy">
 			<Setter Property="Cursor" Value="{x:Static cur:RetroCursors.Busy}" />
 		</Style>
+		<Style Selector="TextBlock.note-done">
+			<Setter Property="Foreground" Value="#006000" />
+		</Style>
 	</Window.Styles>
 
 	<Grid>
@@ -93,7 +96,18 @@
 						<Path Data="M0,0 L7,7 M7,0 L0,7" Stroke="Black" StrokeThickness="1.5" />
 					</Button>
 					<TextBlock Grid.Row="1" Text="{Binding NoteText}" TextWrapping="Wrap" FontSize="13" Foreground="Black"
-							   Margin="0,4,6,0" />
+							   Margin="0,4,6,0" IsVisible="{Binding !HasNoteObjectives}" />
+					<StackPanel Grid.Row="1" Margin="0,4,6,0" Spacing="3" IsVisible="{Binding HasNoteObjectives}">
+						<TextBlock Text="Today's objectives:" FontSize="13" FontWeight="Bold" Foreground="Black" />
+						<ItemsControl ItemsSource="{Binding NoteObjectiveLines}">
+							<ItemsControl.ItemTemplate>
+								<DataTemplate>
+									<TextBlock Text="{Binding Text}" Classes.note-done="{Binding IsComplete}"
+										   TextWrapping="Wrap" FontSize="13" Foreground="Black" />
+								</DataTemplate>
+							</ItemsControl.ItemTemplate>
+						</ItemsControl>
+					</StackPanel>
 				</Grid>
 			</Border>
 

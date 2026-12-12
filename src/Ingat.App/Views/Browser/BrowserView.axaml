@@ -2,7 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="Ingat.App.Views.Browser.BrowserView"
              Background="#C0C0C0">
-	<Grid RowDefinitions="Auto,Auto,*">
+	<Grid RowDefinitions="Auto,Auto,Auto,*">
 
 		<!-- Tab strip -->
 		<Border Grid.Row="0" Background="#C0C0C0" Padding="6,6,6,0">
@@ -18,7 +18,7 @@
 						<DataTemplate>
 							<Border Classes="tab" Classes.active="{Binding IsActive}">
 								<StackPanel Orientation="Horizontal">
-									<Button Classes="plain" Padding="14,6,10,6" Command="{Binding SelectCommand}">
+									<Button Classes="plain" Padding="14,6,10,6" Command="{Binding SelectCommand}" IsEnabled="{Binding IsEnabled}">
 										<TextBlock Text="{Binding Title}" />
 									</Button>
 									<Button Classes="tabclose" Command="{Binding CloseCommand}" IsVisible="{Binding CanClose}">
@@ -67,8 +67,12 @@
 			</Grid>
 		</Border>
 
+		<Border Grid.Row="2" Background="#E3F1E3" Padding="8,4" IsVisible="{Binding HasThreatFeedback}">
+			<TextBlock Text="{Binding ThreatFeedbackText}" Foreground="#006000" FontWeight="Bold" TextWrapping="Wrap" />
+		</Border>
+
 		<!-- Page area -->
-		<Border Grid.Row="2" Classes="sunken" Margin="6,0,6,6" Padding="3">
+		<Border Grid.Row="3" Classes="sunken" Margin="6,0,6,6" Padding="3">
 			<Grid>
 				<Border Background="White" ClipToBounds="True" IsVisible="{Binding IsBrowserPageVisible}">
 					<ContentControl Content="{Binding ActiveTab.Content}" />

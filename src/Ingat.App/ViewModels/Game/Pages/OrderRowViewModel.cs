@@ -38,6 +38,7 @@ public sealed class OrderRowViewModel : ViewModelBase
     public bool IsFlagPanelOpen { get => _isFlagPanelOpen; set => SetProperty(ref _isFlagPanelOpen, value); }
 
     public bool IsPending => Order.Status == OrderStatus.PendingReview;
+    public bool IsCorrectlyHandled => Order.WasHandledCorrectly;
     public bool IsAccepted => Order.Status == OrderStatus.Accepted;
     public bool IsDenied => Order.Status == OrderStatus.Denied;
 
@@ -69,9 +70,15 @@ public sealed class OrderRowViewModel : ViewModelBase
     public void Update(OrderDto order, int currentShift)
     {
         Order = order;
+        if (order.WasHandledCorrectly)
+        {
+            IsDetailsOpen = false;
+            IsFlagPanelOpen = false;
+        }
         foreach (var option in FlagOptions) option.Update(order.Flags, order.CanFlag, currentShift);
 
         OnPropertyChanged(nameof(IsPending));
+        OnPropertyChanged(nameof(IsCorrectlyHandled));
         OnPropertyChanged(nameof(IsAccepted));
         OnPropertyChanged(nameof(IsDenied));
         OnPropertyChanged(nameof(HasFlags));

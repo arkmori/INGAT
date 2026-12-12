@@ -25,6 +25,7 @@ public sealed class OrdersPageViewModel : PageViewModelBase, IDisposable
     private readonly RelayCommand _endShiftCommand;
     private readonly Dictionary<string, OrderRowViewModel> _rowsById = new();
     private string _filter = All;
+    private string _threatFeedbackText = "";
     private OrderCheckViewModel? _check;
 
     public OrdersPageViewModel(LogisticsRunService logistics, ISoundEffects? sfx = null,
@@ -54,6 +55,18 @@ public sealed class OrdersPageViewModel : PageViewModelBase, IDisposable
         : _objectives is not null && !_objectives.HasReport
             ? "Generate the daily report before ending the shift."
             : "Every order has a decision. You can end the shift.";
+
+    public string ThreatFeedbackText
+    {
+        get => _threatFeedbackText;
+        private set
+        {
+            if (!SetProperty(ref _threatFeedbackText, value)) return;
+            OnPropertyChanged(nameof(HasThreatFeedback));
+        }
+    }
+
+    public bool HasThreatFeedback => ThreatFeedbackText.Length > 0;
 
     public bool IsWorking => _logistics.Phase == RunPhase.Working;
     public bool IsReviewing => _logistics.Phase == RunPhase.ReviewingResults;
@@ -164,14 +177,26 @@ public sealed class OrdersPageViewModel : PageViewModelBase, IDisposable
     // A decision made in the check screen takes the player back to the list
     private void Decide(OrderRowViewModel row, bool accept)
     {
-        if (_logistics.Decide(row.Order.Id, accept) && ReferenceEquals(Check?.Row, row))
-            Check = null;
+        ThreatFeedbackText = "";
+        if (!_logistics.Decide(row.Order.Id, accept)) return;
+        ShowThreatThwartedFeedback(row, false);
+        if (ReferenceEquals(Check?.Row, row)) Check = null;
     }
 
     // Flagging an order puts a mark on it: the "put down" sound
     private void Flag(OrderRowViewModel row, FlagReason reason)
     {
-        if (_logistics.ToggleFlag(RecordKind.Order, row.Order.Id, reason)) _sfx.PlayPutDown();
+        bool wasCorrect = row.IsCorrectlyHandled;
+        if (!_logistics.ToggleFlag(RecordKind.Order, row.Order.Id, reason)) return;
+        _sfx.PlayPutDown();
+        ShowThreatThwartedFeedback(row, wasCorrect);
+    }
+
+    private void ShowThreatThwartedFeedback(OrderRowViewModel row, bool wasCorrect)
+    {
+        if (wasCorrect || !row.IsCorrectlyHandled || !row.IsDenied) return;
+        ThreatFeedbackText = $"Threat thwarted. You correctly denied {row.Order.OrderNumber}.";
+        _sfx.PlayCorrect();
     }
 
     // Ending the shift (only possible once every order has a decision) shows the results.
@@ -227,7 +252,7 @@ public sealed class OrdersPageViewModel : PageViewModelBase, IDisposable
         }
 
         Rows.Clear();
-        foreach (var row in rows) Rows.Add(row);
+        foreach (var row in rows.OrderBy(row => row.IsCorrectlyHandled)) Rows.Add(row);
 
         _endShiftCommand.RaiseCanExecuteChanged();
         foreach (var name in new[]

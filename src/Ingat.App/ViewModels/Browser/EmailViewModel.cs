@@ -239,13 +239,19 @@ public sealed class EmailViewModel : ViewModelBase, IBrowserPage, IDisposable
         if ((updated?.Points ?? 0) >= bestPoints) _sfx.PlayCorrect();
         else _sfx.PlayIncorrect();
 
-        StatusText = action switch
-        {
-            Ingat.Domain.Enums.MailAction.MarkRead => $"Marked as read. +{updated?.Points ?? 0}.",
-            Ingat.Domain.Enums.MailAction.Report => $"Reported. +{updated?.Points ?? 0}.",
-            Ingat.Domain.Enums.MailAction.Delete => $"Deleted. +{updated?.Points ?? 0}.",
-            _ => ""
-        };
+        bool thwartedPhishing = updated?.Category == Ingat.Domain.Enums.MailCategory.Phishing &&
+            action is Ingat.Domain.Enums.MailAction.Report or Ingat.Domain.Enums.MailAction.Delete;
+        StatusText = thwartedPhishing
+            ? action == Ingat.Domain.Enums.MailAction.Report
+                ? $"Phishing threat thwarted. Reported for +{updated?.Points ?? 0} points."
+                : $"Phishing threat thwarted by deleting it. Reporting earns more points (+{updated?.Points ?? 0})."
+            : action switch
+            {
+                Ingat.Domain.Enums.MailAction.MarkRead => $"Marked as read. +{updated?.Points ?? 0}.",
+                Ingat.Domain.Enums.MailAction.Report => $"Reported. +{updated?.Points ?? 0}.",
+                Ingat.Domain.Enums.MailAction.Delete => $"Deleted. +{updated?.Points ?? 0}.",
+                _ => ""
+            };
 
         RefreshActionCommands();
     }

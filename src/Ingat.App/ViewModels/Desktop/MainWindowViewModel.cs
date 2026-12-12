@@ -43,6 +43,8 @@ public sealed class MainWindowViewModel : ViewModelBase
         {
             if (e.PropertyName == nameof(NoteService.Text)) OnPropertyChanged(nameof(NoteText));
             if (e.PropertyName == nameof(NoteService.IsVisible)) OnPropertyChanged(nameof(IsNoteVisible));
+            if (e.PropertyName == nameof(NoteService.HasObjectives)) OnPropertyChanged(nameof(HasNoteObjectives));
+            if (e.PropertyName == nameof(NoteService.ObjectiveLines)) OnPropertyChanged(nameof(NoteObjectiveLines));
         };
     }
 
@@ -54,6 +56,8 @@ public sealed class MainWindowViewModel : ViewModelBase
 
     public bool IsNoteVisible => _note.IsVisible;
     public string NoteText => _note.Text;
+    public bool HasNoteObjectives => _note.HasObjectives;
+    public IReadOnlyList<NoteObjectiveLine> NoteObjectiveLines => _note.ObjectiveLines;
 
     /// <summary>When true the whole desktop shows the Busy cursor (used later for database/CSV work).</summary>
     public bool IsBusy { get => _isBusy; set => SetProperty(ref _isBusy, value); }

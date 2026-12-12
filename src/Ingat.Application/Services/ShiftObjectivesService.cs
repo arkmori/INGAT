@@ -88,6 +88,14 @@ public sealed class ShiftObjectivesService
         Changed?.Invoke();
     }
 
+    public void RecordThreat(string source, bool accepted)
+    {
+        _threats.Record(CurrentShift, source, accepted);
+        if (_reports.TryGetValue(CurrentShift, out var report))
+            _reports[CurrentShift] = report with { AttemptsThwarted = ThreatsThwarted(CurrentShift) };
+        Changed?.Invoke();
+    }
+
     private IReadOnlyList<ObjectiveDto> BuildObjectives()
     {
         int shift = CurrentShift;

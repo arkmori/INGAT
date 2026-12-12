@@ -106,6 +106,7 @@ public sealed record OrderDto(
     IReadOnlyList<FlagStateDto> Flags)
 {
     public bool IsPending => Status == OrderStatus.PendingReview;
+    public bool WasHandledCorrectly { get; init; }
 }
 
 /// <summary>One row of the side-by-side check: the same thing on the order and on the inventory record.</summary>

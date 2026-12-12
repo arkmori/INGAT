@@ -1,4 +1,4 @@
-﻿using Ingat.App.Services;
+using Ingat.App.Services;
 using Ingat.App.ViewModels.Browser;
 using Ingat.Application.DTOs;
 using Ingat.Application.Services;
@@ -22,6 +22,7 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage, IDisposable
     private AccountDto? _activeAccount;
     private AccountDto? _phishingTutorialAccount;
     private bool _loginPhishingEventActive;
+    private readonly List<(string Source, bool Accepted)> _pendingThreats = new();
 
     public GameViewModel(AccountService accounts, LogisticsRunService logistics,
         ShiftObjectivesService? objectives = null, TicketService? tickets = null, ThreatLog? threats = null,
@@ -41,13 +42,23 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage, IDisposable
 
     public event Action<PageNavigationKind>? Navigated;
     public event Action<bool>? LoginPhishingDomainEventChanged;
-
+    public event Action<bool>? AuthenticationStateChanged;
     public bool IsLoginPhishingEventActive => _loginPhishingEventActive;
-
+    public bool IsLoggedIn => CurrentScreen is MainShellViewModel;
     public ViewModelBase CurrentScreen
     {
         get => _currentScreen;
-        private set => SetProperty(ref _currentScreen, value);
+        private set
+        {
+            bool wasLoggedIn = IsLoggedIn;
+            if (!SetProperty(ref _currentScreen, value)) return;
+            bool isLoggedIn = IsLoggedIn;
+            if (wasLoggedIn != isLoggedIn)
+            {
+                OnPropertyChanged(nameof(IsLoggedIn));
+                AuthenticationStateChanged?.Invoke(isLoggedIn);
+            }
+        }
     }
 
     // Returns to the previous screen. Back never crosses the login: it stops at the first view of each side.
@@ -89,8 +100,21 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage, IDisposable
 
         _phishingTutorialAccount = null;
         _loginPhishingEventActive = false;
+        RecordThreatEvent("Phishing domain", false);
         LoginPhishingDomainEventChanged?.Invoke(false);
         return true;
+    }
+
+    public void RecordThreatEvent(string source, bool accepted)
+    {
+        if (IsLoggedIn)
+        {
+            _objectives.RecordThreat(source, accepted);
+            return;
+        }
+
+        _pendingThreats.RemoveAll(threat => threat.Source == source);
+        _pendingThreats.Add((source, accepted));
     }
 
     private LoginViewModel NewLoginScreen(string username, string infoMessage) =>
@@ -141,6 +165,9 @@ public sealed class GameViewModel : ViewModelBase, IBrowserPage, IDisposable
         // Every login starts a new run at the opening state of Shift 1
         _logistics.Reset();
         _objectives.StartRun(account.Username);
+        foreach (var threat in _pendingThreats)
+            _objectives.RecordThreat(threat.Source, threat.Accepted);
+        _pendingThreats.Clear();
         var shell = new MainShellViewModel(account, _logistics, _objectives, _tickets, _sfx, _shiftScreen, () => ShowLogin(), _reportPresenter);
         shell.Navigated += kind => Navigated?.Invoke(kind);
 

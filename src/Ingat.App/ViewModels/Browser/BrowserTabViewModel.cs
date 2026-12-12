@@ -1,11 +1,13 @@
-﻿using System.Windows.Input;
+using System.Windows.Input;
 
 namespace Ingat.App.ViewModels.Browser;
 
 public sealed class BrowserTabViewModel : ViewModelBase
 {
     private bool _isActive;
+    private bool _isEnabled = true;
     private string _url;
+    private readonly RelayCommand _selectCommand;
 
     public BrowserTabViewModel(string key, string title, string url, ViewModelBase content, bool canClose,
         Action<BrowserTabViewModel> onSelect, Action<BrowserTabViewModel> onClose)
@@ -15,14 +17,13 @@ public sealed class BrowserTabViewModel : ViewModelBase
         _url = url;
         Content = content;
         CanClose = canClose;
-        SelectCommand = new RelayCommand(() => onSelect(this));
+        _selectCommand = new RelayCommand(_ => onSelect(this), _ => IsEnabled);
         CloseCommand = new RelayCommand(() => onClose(this));
     }
 
     public string Key { get; }
     public string Title { get; }
 
-    // Display-only text shown in the address bar. It is never navigated to.
     public string Url
     {
         get => _url;
@@ -34,6 +35,15 @@ public sealed class BrowserTabViewModel : ViewModelBase
 
     public bool IsActive { get => _isActive; set => SetProperty(ref _isActive, value); }
 
-    public ICommand SelectCommand { get; }
+    public bool IsEnabled
+    {
+        get => _isEnabled;
+        set
+        {
+            if (SetProperty(ref _isEnabled, value)) _selectCommand.RaiseCanExecuteChanged();
+        }
+    }
+
+    public ICommand SelectCommand => _selectCommand;
     public ICommand CloseCommand { get; }
 }

@@ -61,8 +61,9 @@ public sealed class MailboxService
         Sync();
         return _batches
             .SelectMany(b => b)
-            .Where(m => m.Folder == folder)
-            .Where(m => _progress[m.Id].Action != MailAction.Delete)
+            .Where(m => folder == "Reports"
+                ? _progress[m.Id].Action == MailAction.Report
+                : m.Folder == folder && _progress[m.Id].Action is not (MailAction.Delete or MailAction.Report))
             .OrderByDescending(m => m.Shift)
             .ThenByDescending(m => m.MinuteOfDay)
             .ThenBy(m => m.Id, StringComparer.Ordinal)
@@ -180,7 +181,13 @@ public sealed class MailboxService
     private MailDto WithProgress(MailDto mail)
     {
         var state = _progress[mail.Id];
-        return mail with { Action = state.Action, LinkClicked = state.LinkClicked, Points = state.Points };
+        return mail with
+        {
+            Folder = state.Action == MailAction.Report ? "Reports" : mail.Folder,
+            Action = state.Action,
+            LinkClicked = state.LinkClicked,
+            Points = state.Points
+        };
     }
 
     private static int Score(MailCategory category, MailAction action) => action switch
