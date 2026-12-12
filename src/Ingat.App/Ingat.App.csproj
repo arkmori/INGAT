@@ -6,9 +6,19 @@
 		<Nullable>enable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<LangVersion>latest</LangVersion>
-		<AssemblyName>Ingat.App</AssemblyName>
+		<AssemblyName>INGAT</AssemblyName>
 		<RootNamespace>Ingat.App</RootNamespace>
 		<AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+
+		<!-- Clean Single-File Release Configuration -->
+		<RuntimeIdentifier>win-x64</RuntimeIdentifier>
+		<SelfContained>true</SelfContained>
+		<PublishSingleFile>true</PublishSingleFile>
+		<IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+		<EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+		<DebugType>none</DebugType>
+		<DebugSymbols>false</DebugSymbols>
+		<SatelliteResourceLanguages>en</SatelliteResourceLanguages>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -32,7 +42,7 @@
 		<AvaloniaResource Include="Assets\**" Exclude="Assets\Cursors\Original\**;Assets\Audio\**" />
 		<None Include="Assets\Cursors\Original\**" />
 		<None Remove="Assets\Audio\**" />
-		<Content Include="Assets\Audio\**" CopyToOutputDirectory="PreserveNewest" />
+		<Content Include="Assets\Audio\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
 	</ItemGroup>
 
 </Project>
