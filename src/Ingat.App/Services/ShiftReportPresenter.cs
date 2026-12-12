@@ -7,7 +7,10 @@ public interface IShiftReportPresenter
 {
     void Show(ShiftReportViewModel report);
 
-    /// <summary>Closes the report window if it is open (for example when the player logs out).</summary>
+    /// <summary>The "Tutorial complete" window, shown when the player is done with the tutorial.</summary>
+    void Show(TutorialCompleteViewModel tutorial);
+
+    /// <summary>Closes the report and tutorial windows if they are open (for example when the player logs out).</summary>
     void Close();
 }
 
@@ -15,5 +18,6 @@ public interface IShiftReportPresenter
 public sealed class NullShiftReportPresenter : IShiftReportPresenter
 {
     public void Show(ShiftReportViewModel report) { }
+    public void Show(TutorialCompleteViewModel tutorial) { }
     public void Close() { }
 }

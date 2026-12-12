@@ -24,6 +24,7 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
     private readonly Action _onLogout;
     private readonly Action _saveProgress;
     private RunPhase _lastPhase;
+    private bool _tutorialCompleteShown;
     private readonly IReadOnlyList<IDisposable> _disposablePages;
     private readonly Stack<NavItemViewModel> _back = new();
     private NavItemViewModel _currentItem;
@@ -73,6 +74,7 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
         _currentItem.IsSelected = true;
 
         _logistics.Changed += OnLogisticsChanged;
+        _tutorial.Completed += OnTutorialCompleted;
     }
 
     public event Action<PageNavigationKind>? Navigated;
@@ -96,6 +98,7 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
     public void Dispose()
     {
         _logistics.Changed -= OnLogisticsChanged;
+        _tutorial.Completed -= OnTutorialCompleted;
         _orders.Dispose();
         foreach (var page in _disposablePages) page.Dispose();
     }
@@ -158,9 +161,40 @@ public sealed class MainShellViewModel : ViewModelBase, IBrowserPage, IDisposabl
 
     private void OpenReports() => Select(_reportsItem);
 
-    // NEXT SHIFT: advances, saves and logs out; after the last shift this shows the final score instead
+    // The tutorial shift has been ended and its report is up (the next shift has not started)
+    private bool IsTutorialEnding =>
+        _logistics.Phase == RunPhase.ReviewingResults && _logistics.CurrentShift == 1 && _logistics.LastShift > 1;
+
+    // Mane-san's last line is done: the "Tutorial complete" window pops out
+    private void OnTutorialCompleted()
+    {
+        if (IsTutorialEnding && !_tutorialCompleteShown) ShowTutorialComplete();
+    }
+
+    // BACK goes back to the shift report, START FIRST SHIFT carries on like NEXT SHIFT does
+    private void ShowTutorialComplete()
+    {
+        _tutorialCompleteShown = true;
+        _reportPresenter.Show(new TutorialCompleteViewModel(_logistics.LastShift,
+            back: () =>
+            {
+                _tutorialCompleteShown = false;
+                ShowShiftReport();
+            },
+            startFirstShift: ContinueFromReport));
+    }
+
+    // NEXT SHIFT: advances, saves and logs out; after the last shift this shows the final score instead.
+    // The tutorial shift shows the "Tutorial complete" window first.
     private void ContinueFromReport()
     {
+        if (IsTutorialEnding && !_tutorialCompleteShown)
+        {
+            ShowTutorialComplete();
+            return;
+        }
+
+        _tutorialCompleteShown = false;
         bool wasFinal = _logistics.LastResult?.IsFinalShift == true;
         if (wasFinal) _runHistory?.CompleteRun(_logistics.RunId, Username);
         _logistics.ContinueToNextShift();

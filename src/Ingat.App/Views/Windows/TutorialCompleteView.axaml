@@ -1,0 +1,171 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Ingat.App.Views.Windows.TutorialCompleteView">
+
+  <UserControl.Styles>
+    <Style Selector="TextBlock.mono">
+      <Setter Property="FontFamily" Value="Consolas, Courier New, monospace" />
+    </Style>
+
+    <Style Selector="Button.wbtn">
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="Foreground" Value="#111111" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="Face" Background="#C8C8C8" BorderBrush="#4A4A4A" BorderThickness="2" Padding="24,14"
+                  BoxShadow="3 3 0 0 #1A1A1A">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                              Content="{TemplateBinding Content}" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Button.wbtn:pointerover /template/ Border#Face">
+      <Setter Property="Background" Value="#E2E2E2" />
+    </Style>
+    <Style Selector="Button.wbtn:pressed /template/ Border#Face">
+      <Setter Property="Background" Value="#AFAFAF" />
+    </Style>
+    <Style Selector="Button.wbtn.primary">
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.wbtn.primary /template/ Border#Face">
+      <Setter Property="Background" Value="#0A1F9A" />
+      <Setter Property="BorderBrush" Value="#050B50" />
+    </Style>
+    <Style Selector="Button.wbtn.primary:pointerover /template/ Border#Face">
+      <Setter Property="Background" Value="#1A3AD0" />
+    </Style>
+    <Style Selector="Button.wbtn.primary:pressed /template/ Border#Face">
+      <Setter Property="Background" Value="#06147A" />
+    </Style>
+  </UserControl.Styles>
+
+  <!-- A fixed-size layout that scales with the window, so it always looks like the design -->
+  <Viewbox Stretch="Uniform">
+    <Grid Width="1080" Height="720" ColumnDefinitions="272,6,*" Background="#E8E8E8">
+
+      <!-- ===== Left column ===== -->
+      <Grid Grid.Column="0" Background="#0A1A8E" RowDefinitions="Auto,*,Auto">
+        <StackPanel Grid.Row="0" Margin="0,56,0,0" HorizontalAlignment="Center" Spacing="26">
+          <Border Width="112" Height="112" Background="#F2F2F2" HorizontalAlignment="Center"
+                  BoxShadow="8 8 0 0 #050B50">
+            <Viewbox Width="84" Height="84">
+              <Canvas Width="100" Height="100">
+                <Path Data="M50,6 L90,22 L90,50 C90,74 72,90 50,97 C28,90 10,74 10,50 L10,22 Z"
+                      Fill="#1565D8" Stroke="#0A1230" StrokeThickness="6" StrokeJoin="Round" />
+                <Path Data="M30,50 L45,65 L72,34" Stroke="White" StrokeThickness="10" StrokeLineCap="Round"
+                      StrokeJoin="Round" />
+              </Canvas>
+            </Viewbox>
+          </Border>
+
+          <StackPanel Spacing="0" HorizontalAlignment="Center">
+            <TextBlock Classes="mono" Text="TRAINING MODULE" Foreground="White" FontSize="13" FontWeight="Bold"
+                       HorizontalAlignment="Center" />
+            <Grid HorizontalAlignment="Center">
+              <TextBlock Text="01" FontFamily="Arial Black, Impact, Segoe UI" FontWeight="Black" FontSize="104"
+                         Foreground="#050B50" Margin="5,5,0,0" />
+              <TextBlock Text="01" FontFamily="Arial Black, Impact, Segoe UI" FontWeight="Black" FontSize="104"
+                         Foreground="#FFCC2E" />
+            </Grid>
+          </StackPanel>
+        </StackPanel>
+
+        <TextBlock Grid.Row="2" Text="Interactive Navigation for Guarding Against Threats" Foreground="White"
+                   FontSize="14" TextWrapping="Wrap" TextAlignment="Center" Margin="34,0,34,36" />
+      </Grid>
+
+      <!-- Yellow edge -->
+      <Border Grid.Column="1" Background="#F5C623" />
+
+      <!-- ===== Right side ===== -->
+      <Grid Grid.Column="2" RowDefinitions="Auto,Auto,*,Auto,Auto" Margin="40,34,36,30">
+
+        <TextBlock Grid.Row="0" Classes="mono" Text="SETUP COMPLETE" Foreground="#0A7A72" FontSize="13" FontWeight="Bold" />
+
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,*" Margin="0,2,0,0">
+          <StackPanel Grid.Column="0">
+            <Grid>
+              <TextBlock Text="TUTORIAL" FontFamily="Arial Black, Impact, Segoe UI" FontWeight="Black" FontSize="76"
+                         Foreground="#7F96E8" Margin="5,4,0,0" />
+              <TextBlock Text="TUTORIAL" FontFamily="Arial Black, Impact, Segoe UI" FontWeight="Black" FontSize="76"
+                         Foreground="#0A1A8E" />
+            </Grid>
+            <Grid Margin="0,-18,0,0">
+              <TextBlock Text="COMPLETE!" FontFamily="Arial Black, Impact, Segoe UI" FontWeight="Black" FontSize="76"
+                         Foreground="#7F96E8" Margin="5,4,0,0" />
+              <TextBlock Text="COMPLETE!" FontFamily="Arial Black, Impact, Segoe UI" FontWeight="Black" FontSize="76"
+                         Foreground="#0A1A8E" />
+            </Grid>
+          </StackPanel>
+          <TextBlock Grid.Column="1" Text="You're ready for your first shift." FontSize="16" Foreground="#222222"
+                     HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,0,14" />
+        </Grid>
+
+        <Border Grid.Row="1" BorderBrush="#9A9A9A" BorderThickness="0,0,0,2" VerticalAlignment="Bottom" Margin="0,0,0,-12" />
+
+        <!-- Skills installed -->
+        <Border Grid.Row="2" Margin="0,30,0,0" BorderBrush="#5A5A5A" BorderThickness="2" Background="White">
+          <DockPanel>
+            <Border DockPanel.Dock="Top" Background="#087A72" Padding="14,10">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="mono" Text="SKILLS INSTALLED" Foreground="White" FontWeight="Bold" FontSize="13" />
+                <TextBlock Grid.Column="1" Classes="mono" Text="{Binding SkillsCountText}" Foreground="White"
+                           FontWeight="Bold" FontSize="13" />
+              </Grid>
+            </Border>
+            <ItemsControl ItemsSource="{Binding Skills}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border BorderBrush="#D0D0D0" BorderThickness="0,0,0,1" Padding="14,13">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                      <Border Grid.Column="0" Width="26" Height="26" Background="#12906C" BorderBrush="#0A5A44"
+                              BorderThickness="1" Margin="0,0,14,0" BoxShadow="2 2 0 0 #1A1A1A" VerticalAlignment="Center">
+                        <Path Data="M5,13 L10,18 L20,7" Stroke="White" StrokeThickness="3" StrokeLineCap="Round"
+                              StrokeJoin="Round" />
+                      </Border>
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                        <TextBlock Text="{Binding Title}" Foreground="#0A1A8E" FontWeight="Bold" FontSize="18" />
+                        <TextBlock Text="{Binding Description}" Foreground="#222222" FontSize="13" />
+                      </StackPanel>
+                      <Border Grid.Column="2" Background="#D6FBF1" BorderBrush="#2A9A88" BorderThickness="1"
+                              Padding="9,4" VerticalAlignment="Center">
+                        <TextBlock Classes="mono" Text="READY" Foreground="#0A5A50" FontSize="11" />
+                      </Border>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </DockPanel>
+        </Border>
+
+        <!-- Mission -->
+        <Border Grid.Row="3" Margin="0,14,0,0" Background="#FFF9BF" BorderBrush="#E3D98A" BorderThickness="1"
+                Padding="14,12">
+          <Grid ColumnDefinitions="Auto,*">
+            <Border Grid.Column="0" Width="24" Height="24" Background="#12198F" Margin="0,0,10,0"
+                    VerticalAlignment="Center">
+              <TextBlock Text="!" Foreground="White" FontWeight="Bold" FontSize="15" HorizontalAlignment="Center"
+                         VerticalAlignment="Center" />
+            </Border>
+            <TextBlock Grid.Column="1" TextWrapping="Wrap" Foreground="#222222" FontSize="14" VerticalAlignment="Center">
+              <Run FontWeight="Bold" Text="Your mission:" /><Run Text=" Spot the warning signs, make the safe call, and protect the people who count on you." />
+            </TextBlock>
+          </Grid>
+        </Border>
+
+        <!-- Buttons -->
+        <Grid Grid.Row="4" Margin="0,16,0,0" ColumnDefinitions="Auto,*,Auto">
+          <Button Grid.Column="0" Classes="wbtn" Content="&#x2190; BACK" Command="{Binding BackCommand}" />
+          <TextBlock Grid.Column="1" Classes="mono" Text="{Binding ShiftText}" FontWeight="Bold" FontSize="14"
+                     HorizontalAlignment="Center" VerticalAlignment="Center" />
+          <Button Grid.Column="2" Classes="wbtn primary" Content="START FIRST SHIFT &#x2192;" Command="{Binding StartCommand}" />
+        </Grid>
+      </Grid>
+    </Grid>
+  </Viewbox>
+</UserControl>

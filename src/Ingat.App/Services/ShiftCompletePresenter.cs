@@ -27,16 +27,22 @@ public sealed class ShiftCompletePresenter : IShiftCompletePresenter
 
     public ShiftCompletePresenter(IMusicControl music) => _music = music;
 
-    /// <summary>Raised so the main window can play the fade for the sound's duration.</summary>
-    public event Action<TimeSpan>? ShowRequested;
+    /// <summary>
+    /// Raised so the main window can play the fade for the sound's duration. The task the handler returns completes
+    /// when the picture has faded out.
+    /// </summary>
+    public event Func<TimeSpan, Task>? ShowRequested;
 
     public void Show(TimeSpan soundLength, bool restoreMusicAfter = false)
     {
         _music.Suspend();
-        ShowRequested?.Invoke(soundLength);
+
+        // The music stays quiet through the sound and the fade out, and comes back once the picture is gone
+        var handler = ShowRequested;
+        Task finished = handler is null ? Task.Delay(soundLength) : handler(soundLength);
 
         if (restoreMusicAfter)
-            _ = Task.Delay(soundLength).ContinueWith(_ => _music.Resume(), TaskScheduler.Default);
+            _ = finished.ContinueWith(_ => _music.Resume(), TaskScheduler.Default);
     }
 
     public void RestoreMusic() => _music.Resume();

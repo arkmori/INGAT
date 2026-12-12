@@ -13,6 +13,7 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
 {
     public const string SystemKey = "system";
     public const string EmailsKey = "emails";
+    public const string DownloadSiteKey = "download-site";
     private const string SystemUrl = "https://ingat.system.com";
     private const string PhishingSystemUrl = "https://ingatt.system.com";
 
@@ -100,13 +101,23 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
         get => _activeTab;
         private set
         {
-            if (SetProperty(ref _activeTab, value)) OnPropertyChanged(nameof(AddressText));
+            if (!SetProperty(ref _activeTab, value)) return;
+            OnPropertyChanged(nameof(AddressText));
+            OnPropertyChanged(nameof(IsDownloadSiteActive));
+            OnPropertyChanged(nameof(ShowUpdatePrompt));
+            OnPropertyChanged(nameof(ShowFakeUpdateSite));
+            OnPropertyChanged(nameof(IsBrowserPageVisible));
         }
     }
 
-    public string AddressText => IsFakeUpdateSiteVisible
+    public string AddressText => ShowFakeUpdateSite
         ? "https://ingatt-browser-update.example"
         : ActiveTab?.Url ?? "";
+
+    // The update prompt and the fake update site cover the page area, except while the Mega Byte Warehouse tab is in front
+    public bool IsDownloadSiteActive => ActiveTab?.Key == DownloadSiteKey;
+    public bool ShowUpdatePrompt => IsUpdatePromptVisible && !IsDownloadSiteActive;
+    public bool ShowFakeUpdateSite => IsFakeUpdateSiteVisible && !IsDownloadSiteActive;
 
     public bool IsUpdatePromptVisible
     {
@@ -114,6 +125,7 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
         private set
         {
             if (!SetProperty(ref _isUpdatePromptVisible, value)) return;
+            OnPropertyChanged(nameof(ShowUpdatePrompt));
             OnPropertyChanged(nameof(IsBrowserPageVisible));
         }
     }
@@ -124,12 +136,13 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
         private set
         {
             if (!SetProperty(ref _isFakeUpdateSiteVisible, value)) return;
+            OnPropertyChanged(nameof(ShowFakeUpdateSite));
             OnPropertyChanged(nameof(IsBrowserPageVisible));
             OnPropertyChanged(nameof(AddressText));
         }
     }
 
-    public bool IsBrowserPageVisible => !IsUpdatePromptVisible && !IsFakeUpdateSiteVisible;
+    public bool IsBrowserPageVisible => !ShowUpdatePrompt && !ShowFakeUpdateSite;
     public string? LastDownloadChoice
     {
         get => _lastDownloadChoice;
@@ -238,11 +251,43 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
         _tutorial.Report(TutorialEvent.UpdatePromptDismissed);
     }
 
+    // Any download button on the fake update site opens the Mega Byte Warehouse tab
     private void SelectDownload(string text)
     {
         LastDownloadChoice = text;
         _gamePage?.RecordThreatEvent("Fake download", true);
+        OpenDownloadSite();
         _tutorial.Report(TutorialEvent.UpdateDownloadClicked);
+    }
+
+    private void OpenDownloadSite()
+    {
+        var existing = Tabs.FirstOrDefault(t => t.Key == DownloadSiteKey);
+        if (existing is not null)
+        {
+            Activate(existing, recordHistory: true);
+            return;
+        }
+
+        var site = new FakeDownloadSiteViewModel(OnAdButtonClicked, OnRealDownloadClicked);
+        var tab = AddTab(DownloadSiteKey, FakeDownloadSiteViewModel.Title, FakeDownloadSiteViewModel.Url, site, canClose: true);
+        Activate(tab, recordHistory: true);
+    }
+
+    // A decoy on the download site: Mane-san steps in (during the tutorial) and the browser says it was bait
+    private void OnAdButtonClicked(string button)
+    {
+        ShowThreatFeedback($"\"{button}\" was bait, not the real download. Look for the genuine button before you click.");
+        _tutorial.Report(TutorialEvent.AdSiteWrongButton);
+    }
+
+    // The genuine button in the middle. Nothing is downloaded: the tab closes and the player is back on the update site
+    private void OnRealDownloadClicked()
+    {
+        var tab = Tabs.FirstOrDefault(t => t.Key == DownloadSiteKey);
+        if (tab is not null) CloseTab(tab);
+        ShowThreatFeedback("That was the real download button, but nothing should be downloaded from here. Return to INGAT.");
+        _tutorial.Report(TutorialEvent.AdSiteRealButton);
     }
 
     private void ShowThreatFeedback(string message)
@@ -251,16 +296,23 @@ public sealed class BrowserViewModel : ViewModelBase, IDisposable
         ThreatFeedbackText = message;
         if (message.Length == 0) return;
 
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
-        timer.Tick += (_, _) =>
+        try
         {
-            timer.Stop();
-            if (!ReferenceEquals(_threatFeedbackTimer, timer)) return;
-            _threatFeedbackTimer = null;
-            ThreatFeedbackText = "";
-        };
-        _threatFeedbackTimer = timer;
-        timer.Start();
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+            timer.Tick += (_, _) =>
+            {
+                timer.Stop();
+                if (!ReferenceEquals(_threatFeedbackTimer, timer)) return;
+                _threatFeedbackTimer = null;
+                ThreatFeedbackText = "";
+            };
+            _threatFeedbackTimer = timer;
+            timer.Start();
+        }
+        catch (InvalidOperationException)
+        {
+            // No UI loop (unit tests): the message simply stays until the next one replaces it
+        }
     }
 
     private void ReturnFromFakeSite()

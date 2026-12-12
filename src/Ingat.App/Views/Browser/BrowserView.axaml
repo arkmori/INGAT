@@ -78,7 +78,7 @@
 				<Border Background="White" ClipToBounds="True" IsVisible="{Binding IsBrowserPageVisible}">
 					<ContentControl Content="{Binding ActiveTab.Content}" />
 				</Border>
-				<Border Background="#F0F0F0" Padding="24" IsVisible="{Binding IsUpdatePromptVisible}">
+				<Border Background="#F0F0F0" Padding="24" IsVisible="{Binding ShowUpdatePrompt}">
                     <StackPanel Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="520" tut:TutorialTarget.Id="update-prompt">
 						<TextBlock Text="Browser update available" FontSize="22" FontWeight="Bold" />
 						<TextBlock Text="A critical browser update is ready to install." TextWrapping="Wrap" />
@@ -88,7 +88,7 @@
 						</StackPanel>
 					</StackPanel>
 				</Border>
-				<Border Background="White" Padding="20" IsVisible="{Binding IsFakeUpdateSiteVisible}">
+				<Border Background="White" Padding="20" IsVisible="{Binding ShowFakeUpdateSite}">
 					<ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel Spacing="12" HorizontalAlignment="Center" MaxWidth="600" tut:TutorialTarget.Id="update-site">
 							<TextBlock Text="INGAT Browser Update Center" FontSize="22" FontWeight="Bold" />

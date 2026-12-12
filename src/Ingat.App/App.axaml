@@ -25,6 +25,9 @@
 		<DataTemplate DataType="vmwin:SettingsViewModel">
 			<shared:SettingsView />
 		</DataTemplate>
+		<DataTemplate DataType="vmwin:TutorialCompleteViewModel">
+			<winviews:TutorialCompleteView />
+		</DataTemplate>
 		<DataTemplate DataType="vmwin:ShiftReportViewModel">
 			<winviews:ShiftReportView />
 		</DataTemplate>
@@ -42,6 +45,9 @@
 		</DataTemplate>
 		<DataTemplate DataType="vmbrw:InventoryViewModel">
 			<browser:InventoryView />
+		</DataTemplate>
+		<DataTemplate DataType="vmbrw:FakeDownloadSiteViewModel">
+			<browser:FakeDownloadSiteView />
 		</DataTemplate>
 
 		<DataTemplate DataType="vmgame:GameViewModel">

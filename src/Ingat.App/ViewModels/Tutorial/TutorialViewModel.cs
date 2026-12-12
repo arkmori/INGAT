@@ -10,6 +10,9 @@ public enum TutorialStep
     OpenBrowser,
     UpdateChallenge,
     UpdateClosedOk,
+    AdSiteChallenge,
+    AdSiteWrongButton,
+    AdSiteFindReal,
     UpdateDownloadCaught,
     UpdateDownloadReply,
     UpdateLeaveSite,
@@ -65,6 +68,7 @@ public sealed class TutorialViewModel : ViewModelBase, ITutorialEvents
     }
 
     public event Action? StepChanged;
+    public event Action? Completed;
 
     public TutorialStep Step => _step;
     public bool IsActive => _step is not (TutorialStep.Off or TutorialStep.Done);
@@ -115,6 +119,13 @@ public sealed class TutorialViewModel : ViewModelBase, ITutorialEvents
                 GoTo(TutorialStep.UpdateSafety);
                 break;
             case (TutorialStep.UpdateChallenge, TutorialEvent.UpdateDownloadClicked):
+                GoTo(TutorialStep.AdSiteChallenge);
+                break;
+            case (TutorialStep.AdSiteChallenge, TutorialEvent.AdSiteWrongButton):
+                GoTo(TutorialStep.AdSiteWrongButton);
+                break;
+            case (TutorialStep.AdSiteChallenge, TutorialEvent.AdSiteRealButton):
+            case (TutorialStep.AdSiteFindReal, TutorialEvent.AdSiteRealButton):
                 GoTo(TutorialStep.UpdateDownloadCaught);
                 break;
             case (TutorialStep.UpdateChallenge, TutorialEvent.UpdateSiteClosed):
@@ -197,6 +208,7 @@ public sealed class TutorialViewModel : ViewModelBase, ITutorialEvents
             case TutorialStep.Intro: GoTo(TutorialStep.DesktopReply); break;
             case TutorialStep.DesktopReply: GoTo(TutorialStep.OpenBrowser); break;
             case TutorialStep.UpdateClosedOk: GoTo(TutorialStep.OpenCreateAccount); break;
+            case TutorialStep.AdSiteWrongButton: GoTo(TutorialStep.AdSiteFindReal); break;
             case TutorialStep.UpdateDownloadCaught: GoTo(TutorialStep.UpdateDownloadReply); break;
             case TutorialStep.UpdateDownloadReply: GoTo(TutorialStep.UpdateLeaveSite); break;
             case TutorialStep.UpdateSafety: GoTo(TutorialStep.OpenCreateAccount); break;
@@ -206,7 +218,10 @@ public sealed class TutorialViewModel : ViewModelBase, ITutorialEvents
             case TutorialStep.ReportsInstruction: GoTo(TutorialStep.ExplorePages); break;
             case TutorialStep.AfterShiftQuestion: GoTo(TutorialStep.AfterShiftReply); break;
             case TutorialStep.AfterShiftReply: GoTo(TutorialStep.AfterShiftPraise); break;
-            case TutorialStep.AfterShiftPraise: GoTo(TutorialStep.Done); break;
+            case TutorialStep.AfterShiftPraise:
+                GoTo(TutorialStep.Done);
+                Completed?.Invoke();
+                break;
         }
     }
 
@@ -238,8 +253,21 @@ public sealed class TutorialViewModel : ViewModelBase, ITutorialEvents
                 text = "Good work. It seems like I chose right, after all.";
                 next = true;
                 break;
+            case TutorialStep.AdSiteChallenge:
+                dialogue = false;
+                targets = new[] { TutorialIds.AdSite };
+                break;
+            case TutorialStep.AdSiteWrongButton:
+                text = "Hey, that's the wrong button! Almost everything on a site like this is bait: fake buttons, fake alerts and fake prizes, all made to get you to click.";
+                next = true;
+                break;
+            case TutorialStep.AdSiteFindReal:
+                text = "Look closer. The genuine download button is the big green one in the middle. Click that one.";
+                hint = "Click the big green button in the middle.";
+                targets = new[] { TutorialIds.AdRealButton };
+                break;
             case TutorialStep.UpdateDownloadCaught:
-                text = "Whoa there, don't download anything. It seems like somebody's trying to hijack our operations.";
+                text = "That was the real download button. But whoa there, don't download anything. It seems like somebody's trying to hijack our operations.";
                 next = true;
                 break;
             case TutorialStep.UpdateDownloadReply:

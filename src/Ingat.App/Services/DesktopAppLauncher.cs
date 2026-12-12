@@ -134,10 +134,31 @@ public sealed class DesktopAppLauncher : IShiftReportPresenter
         report.Close = () => _windows.Close(window);
     }
 
+    private const string TutorialCompleteKey = "tutorial-complete";
+
+    /// <summary>The tutorial is done: the "Setup Wizard" window pops out.</summary>
+    public void Show(TutorialCompleteViewModel tutorial)
+    {
+        Close();
+        var window = _windows.Open(
+            TutorialCompleteKey,
+            "INGAT Setup Wizard",
+            DesktopApps.Get(DesktopApp.Play).IconUri,
+            tutorial,
+            1000,
+            700,
+            canMinimize: false);
+
+        tutorial.Close = () => _windows.Close(window);
+    }
+
     public void Close()
     {
-        var existing = _windows.Windows.FirstOrDefault(w => w.Key == ShiftReportKey);
-        if (existing is not null) _windows.Close(existing);
+        foreach (var key in new[] { ShiftReportKey, TutorialCompleteKey })
+        {
+            var existing = _windows.Windows.FirstOrDefault(w => w.Key == key);
+            if (existing is not null) _windows.Close(existing);
+        }
     }
 
     public void ShowMessage(string title, string message)

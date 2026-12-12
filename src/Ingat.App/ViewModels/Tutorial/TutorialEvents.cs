@@ -12,7 +12,9 @@ public enum TutorialEvent
     TicketsOpened,           // the Tickets button in the sidebar was clicked
     UpdatePromptShown,       // the "browser update" challenge popped up
     UpdatePromptDismissed,   // "Remind me later"
-    UpdateDownloadClicked,   // a download button on the fake update site
+    UpdateDownloadClicked,   // a download button on the fake update site (opens the Mega Byte Warehouse tab)
+    AdSiteWrongButton,       // an ad or decoy button on the Mega Byte Warehouse tab
+    AdSiteRealButton,        // the genuine download button in the middle of that tab
     UpdateSiteClosed,        // "Return to INGAT" on the fake update site
     TicketOpened,            // the ticket card was clicked
     TicketAnswered,          // an answer was picked on a ticket
@@ -39,6 +41,9 @@ public interface ITutorialEvents
     bool ConcealFirstTicket { get; }
 
     event Action? StepChanged;
+
+    /// <summary>Raised once when the player gets through the last step (not when the tutorial is skipped).</summary>
+    event Action? Completed;
 }
 
 public sealed class NullTutorialEvents : ITutorialEvents
@@ -48,6 +53,7 @@ public sealed class NullTutorialEvents : ITutorialEvents
     public void Report(TutorialEvent tutorialEvent) { }
     public bool ConcealFirstTicket => false;
     public event Action? StepChanged { add { } remove { } }
+    public event Action? Completed { add { } remove { } }
 }
 
 /// <summary>Ids that Views put on the controls the tutorial can spotlight (TutorialTarget.Id).</summary>
@@ -61,6 +67,8 @@ public static class TutorialIds
     public const string UpdatePrompt = "update-prompt";
     public const string UpdateSite = "update-site";
     public const string UpdateSiteReturn = "update-site-return";
+    public const string AdSite = "ad-site";
+    public const string AdRealButton = "ad-real-button";
     public const string FirstTicket = "first-ticket";
     public const string EmailTab = "email-tab";
     public const string ObjectiveMail = "objective-mail";
